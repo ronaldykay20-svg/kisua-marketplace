@@ -327,35 +327,29 @@ const ProductGridCard = ({ product, onClick, onAdd }: { product: any; onClick: (
     <div className="relative flex flex-col min-w-0">
     <div className="absolute inset-x-0 top-0 pointer-events-none" style={{ aspectRatio: "1/1" }}>
     <button onClick={product.options?.hasOptions ? onClick : onAdd} aria-label={product.options?.hasOptions ? "Ver opções" : "Adicionar ao carrinho"}
-      className="pointer-events-auto absolute right-2 bottom-2 z-10 w-10 h-10 rounded-full bg-white shadow-md border flex items-center justify-center active:scale-90 transition-transform"
+      className="pointer-events-auto absolute right-2 bottom-2 z-10 w-9 h-9 rounded-full bg-white shadow-md border flex items-center justify-center active:scale-90 transition-transform"
       style={{ borderColor: LINK }}>
-      <ShoppingCart className="w-5 h-5" style={{ color: LINK }} />
+      <ShoppingCart className="w-4 h-4" style={{ color: LINK }} />
     </button>
     </div>
     <button onClick={onClick} className="text-left flex flex-col min-w-0 active:scale-[0.98] transition-transform">
       <div className="w-full rounded-lg overflow-hidden" style={{ aspectRatio: "1/1", background: "#F5F5F5" }}>
         <img src={product.image} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover mix-blend-multiply" />
       </div>
-      <span className="mt-2 text-[21px] font-extrabold leading-none whitespace-nowrap" style={{ color: red }}>{product.price}</span>
-      {product.oldPrice && <span className="mt-1 text-[12.5px] leading-none text-gray-400 line-through">{product.oldPrice}</span>}
-      {promo && (
-        <span className="mt-1.5 flex items-center gap-1 text-[13.5px] leading-none" style={{ color: red }}>
-          <svg viewBox="0 0 24 24" className="w-3.5 h-3.5" fill="currentColor" aria-hidden><path d="M13 2 4 14h7l-1 8 9-12h-7z" /></svg>
-          Promo · {product.discountPercent}% OFF
-        </span>
-      )}
-      <span className="mt-1.5 flex flex-wrap gap-1">
-        <span className="px-1.5 py-0.5 rounded text-[11.5px] font-bold" style={{ background: "#FBE38E", color: "#222" }}>Pague na entrega</span>
-        {product.free_shipping && <span className="px-1.5 py-0.5 rounded text-[11.5px] font-bold text-white" style={{ background: "#1F8A4C" }}>Frete grátis</span>}
-        {promo && <span className="px-1.5 py-0.5 rounded text-[11.5px] font-bold text-white" style={{ background: red }}>Promo</span>}
+      <span className="mt-1.5 w-full line-clamp-2 text-[13px] leading-snug text-gray-800">{product.title}</span>
+      <span className="mt-1 flex items-baseline gap-1.5 flex-wrap">
+        <span className="text-[17px] font-extrabold leading-none whitespace-nowrap" style={{ color: red }}>{product.price}</span>
+        {product.oldPrice && <span className="text-[11px] leading-none text-gray-400 line-through whitespace-nowrap">{product.oldPrice}</span>}
+        {promo && <span className="text-[11px] font-bold leading-none px-1 py-0.5 rounded" style={{ color: red, background: "#FDECEE" }}>-{product.discountPercent}%</span>}
       </span>
-      {(product.salesCount > 0 || (product.rating > 0 && product.total_reviews > 0)) && (
-        <span className="mt-1.5 flex items-center gap-2 text-[13.5px] leading-none text-gray-500">
-          {product.salesCount > 0 && <span>{product.salesCount} vendido(s)</span>}
-          {product.rating > 0 && product.total_reviews > 0 && <span><span style={{ color: "#F5A623" }}>★</span> {Number(product.rating).toFixed(1)} <span style={{ color: LINK }}>({product.total_reviews})</span></span>}
-        </span>
-      )}
-      <span className="mt-1.5 w-full line-clamp-2 text-[14px] leading-snug text-gray-700">{product.title}</span>
+      <span className="mt-1.5 flex items-center gap-1.5 flex-wrap text-[11px] leading-none text-gray-500">
+        {product.rating > 0 && product.total_reviews > 0 && (
+          <span><span style={{ color: "#F5A623" }}>★</span> {Number(product.rating).toFixed(1)} <span style={{ color: LINK }}>({product.total_reviews})</span></span>
+        )}
+        {product.salesCount > 0 && <span>{product.salesCount} vendido(s)</span>}
+        <span className="px-1 py-0.5 rounded font-semibold" style={{ background: "#FFF3C4", color: "#6B4E00" }}>Pague na entrega</span>
+        {product.free_shipping && <span className="font-semibold" style={{ color: "#1F8A4C" }}>Frete grátis</span>}
+      </span>
     </button>
     </div>
   );
@@ -1532,25 +1526,25 @@ const ProductDetail = () => {
         {salesCount > 0 && <span className="px-2 py-0.5 rounded border text-[11px] font-semibold" style={{ borderColor: "#93C5FD", color: "#1D4ED8" }}>{salesCount}+ vendidos</span>}
         {liveViewerCount > 1 && <span className="px-2 py-0.5 rounded border text-[11px] font-semibold" style={{ borderColor: "#86EFAC", color: N.palm }}>{liveViewerCount} a ver agora</span>}
       </div>
-      {/* loja e título à esquerda; no telemóvel, favorito e partilhar ocupam o lado direito */}
-      <div className="flex items-start gap-3">
-      <div className="flex-1 min-w-0">
-      {publisher && !loadingPublisher && (
-        <button onClick={handlePublisherNavigate} className="text-[13.5px] font-semibold underline underline-offset-2 flex items-center gap-1" style={{ color: LINK }}>
-          {publisher.name}{publisher.is_verified && <BadgeCheck className="w-3.5 h-3.5 text-blue-500" />}
-        </button>
-      )}
-      <h1 className="text-[17px] md:text-[24px] font-bold leading-snug text-gray-900 mt-0.5">{product.title}</h1>
+      {/* loja à esquerda, favorito e partilhar à direita; o título usa a largura toda */}
+      <div className="flex items-center justify-between gap-3 min-h-9">
+        <div className="min-w-0">
+          {publisher && !loadingPublisher && (
+            <button onClick={handlePublisherNavigate} className="text-[13.5px] font-semibold underline underline-offset-2 flex items-center gap-1 text-left" style={{ color: LINK }}>
+              {publisher.name}{publisher.is_verified && <BadgeCheck className="w-3.5 h-3.5 text-blue-500" />}
+            </button>
+          )}
+        </div>
+        <div className="flex md:hidden flex-shrink-0 gap-2">
+          <button onClick={handleFavorite} aria-label="Favorito" className="w-9 h-9 rounded-full border border-gray-200 flex items-center justify-center bg-white active:scale-90 transition-transform">
+            <Heart className="w-[18px] h-[18px]" style={{ color: isFavorited ? N.flame : LINK, fill: isFavorited ? N.flame : "none" }} />
+          </button>
+          <button onClick={handleShare} aria-label="Partilhar" className="w-9 h-9 rounded-full border border-gray-200 flex items-center justify-center bg-white active:scale-90 transition-transform">
+            <Share2 className="w-[18px] h-[18px]" style={{ color: LINK }} />
+          </button>
+        </div>
       </div>
-      <div className="flex md:hidden flex-shrink-0 gap-2">
-        <button onClick={handleFavorite} aria-label="Favorito" className="w-11 h-11 rounded-full border flex items-center justify-center bg-white active:scale-90 transition-transform" style={{ borderColor: LINK }}>
-          <Heart className="w-5 h-5" style={{ color: isFavorited ? N.flame : LINK, fill: isFavorited ? N.flame : "none" }} />
-        </button>
-        <button onClick={handleShare} aria-label="Partilhar" className="w-11 h-11 rounded-full border flex items-center justify-center bg-white active:scale-90 transition-transform" style={{ borderColor: LINK }}>
-          <Share2 className="w-5 h-5" style={{ color: LINK }} />
-        </button>
-      </div>
-      </div>
+      <h1 className="text-[21px] md:text-[26px] font-extrabold leading-tight tracking-tight text-gray-900 mt-1.5" style={{ textWrap: "balance" } as any}>{product.title}</h1>
       <button onClick={() => goToSection("avaliacoes")} className="flex items-center gap-1.5 mt-1.5 text-[12.5px] text-gray-600">
         <img src={ratingImg(product.rating || 0)} alt="" className="h-3.5 w-auto" draggable={false} />
         {product.rating
