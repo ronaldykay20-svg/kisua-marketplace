@@ -538,22 +538,17 @@ const Stars = ({ value, size = 15 }: { value: number; size?: number }) => (
   </span>
 );
 const DARK = "#3D1C08";
-/* Publicidade no computador: mostra o anúncio activo; sem anúncio, o espaço para anunciar. */
+/* Publicidade no computador: só aparece com um anúncio activo; sem anúncio a secção fica em pares. */
 const DesktopAd = ({ ad, className = "" }: { ad?: any; className?: string }) => {
-  const body = ad?.media_url ? (
-    ad.media_type === "video"
-      ? <video src={ad.media_url} autoPlay muted loop playsInline className="w-full h-full object-cover" />
-      : <img src={ad.media_url} alt={ad.title || "Anúncio"} loading="lazy" className="w-full h-full object-cover" />
-  ) : (
-    <span className="w-full h-full flex flex-col items-center justify-center text-center px-4 text-white" style={{ background: "linear-gradient(140deg,#4A2E0A,#FF6A00)" }}>
-      <span className="text-[22px] font-black leading-tight">O seu anúncio aqui</span>
-      <span className="mt-1 text-[13px]">Anuncie no Zangu Shopping</span>
-    </span>
-  );
+  if (!ad?.media_url) return null;
   return (
     <div className={`hidden lg:flex flex-col min-w-0 ${className}`}>
       <p className="text-[10px] text-right text-gray-400 uppercase tracking-wide">Publicidade</p>
-      <a href={ad?.destination_url || "/ajuda"} {...(ad?.destination_url ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="block flex-1 min-h-[220px] rounded-md overflow-hidden">{body}</a>
+      <a href={ad.destination_url || "/ajuda"} {...(ad.destination_url ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="block flex-1 min-h-[220px] rounded-md overflow-hidden">
+        {ad.media_type === "video"
+          ? <video src={ad.media_url} autoPlay muted loop playsInline className="w-full h-full object-cover" />
+          : <img src={ad.media_url} alt={ad.title || "Anúncio"} loading="lazy" className="w-full h-full object-cover" />}
+      </a>
     </div>
   );
 };
@@ -589,7 +584,7 @@ const CompareTable = ({ ad, items, onOpen, onAdd }: { ad?: any; items: CompareIt
 
   return (
     <div id="comparar" style={{ scrollMarginTop: 120, borderColor: "#F0EBDF" }} className="bg-white border-b px-2.5 md:px-6 pt-4 pb-5">
-      <div className="lg:grid lg:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_280px] lg:gap-5 lg:items-stretch">
+      <div className={`lg:grid lg:grid-cols-2 ${ad?.media_url ? "xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_280px]" : ""} lg:gap-5 lg:items-stretch`}>
         <div className="relative grid grid-cols-2 gap-3">
           {pair.map(c => (
             <div key={c.id} className="relative min-w-0 flex flex-col rounded-2xl border px-2 pt-9 pb-3 text-center"
@@ -2152,7 +2147,7 @@ const ProductDetail = () => {
         {/* ── SOBRE ESTE PRODUTO — acordeões como a Walmart (abre e fecha ao tocar) ── */}
         <div id="detalhes" style={{ scrollMarginTop: 120 }} className="bg-white px-3 md:px-6 py-5">
           <SectionTitle>Sobre este produto</SectionTitle>
-          <div className="space-y-2 lg:columns-2 xl:columns-3 lg:gap-5 [&>*]:break-inside-avoid">
+          <div className="space-y-2 lg:columns-2 lg:gap-5 [&>*]:break-inside-avoid">
             <Accordion title="Detalhes do produto" open={!!openAcc.detalhes} onToggle={() => setOpenAcc(o => ({ ...o, detalhes: !o.detalhes }))}>
               <RichDescription text={product.description || "Produto disponível no ZANGU."} />
               {(dbProduct as any)?.sales_count > 0 && (
@@ -2266,7 +2261,7 @@ const ProductDetail = () => {
             others={[...storeOtherProducts]
               .sort((x: any, y: any) => Number(y.categoryId === product.category_id) - Number(x.categoryId === product.category_id))
               .slice(0, 5).map((p: any) => ({ ...p, features: featureList(p.description) }))}
-            adSlot={<DesktopAd ad={productAds[1] || sideBannerAd} className="lg:col-start-2 lg:row-start-4 lg:mt-3" />}
+            adSlot={(productAds[1] || sideBannerAd)?.media_url ? <DesktopAd ad={productAds[1] || sideBannerAd} className="lg:col-start-2 lg:row-start-4 lg:mt-3" /> : null}
             rating={storeRating}
             productCount={storeProductCount}
             followers={publisherFollowersCount}
@@ -2551,6 +2546,7 @@ const StoreShowcase = ({ adSlot, publisher, current, others, rating, productCoun
   const province = publisher.province ? String(publisher.province).replace(/0+$/, "").trim() : "";
   const isExample = /exemplo/i.test(publisher.name);
   const dark = "#3D1C08", orange = "#FF6A00";
+  const paired = !adSlot && !!(publisher.cover_url || publisher.banner_url);
   return (
     <section className="border-b" style={{ background: "#FFF9F1", borderColor: "#F0EBDF" }}>
       <button onClick={onStore} className="w-full flex items-center gap-2.5 px-3 md:px-6 py-3 text-left" style={{ background: "#FDF1E2" }}>
@@ -2613,11 +2609,11 @@ const StoreShowcase = ({ adSlot, publisher, current, others, rating, productCoun
           ))}
         </div>
 
-        <div className="mt-3 lg:col-span-2 lg:row-start-3 flex items-center justify-between lg:justify-around rounded-xl px-2 py-2.5 text-[10.5px] lg:text-[13px] font-semibold" style={{ background: "#FDF1E2", color: dark }}>
+        <div className={`mt-3 ${paired ? "lg:col-start-2 lg:row-start-4 lg:flex-col lg:items-start lg:justify-center lg:gap-6 lg:px-8 lg:mb-10 lg:text-[16px]" : "lg:col-span-2 lg:row-start-3 lg:justify-around lg:text-[13px]"} flex items-center justify-between rounded-xl px-2 py-2.5 text-[10.5px] font-semibold`} style={{ background: "#FDF1E2", color: dark }}>
           <span className="flex items-center gap-1"><ShieldCheck className="w-4 h-4" />Compra segura</span>
-          <span className="w-px h-5" style={{ background: "#D9C7AE" }} />
+          <span className={`w-px h-5 ${paired ? "lg:hidden" : ""}`} style={{ background: "#D9C7AE" }} />
           <span className="flex items-center gap-1"><Truck className="w-4 h-4" />Entrega disponível</span>
-          <span className="w-px h-5" style={{ background: "#D9C7AE" }} />
+          <span className={`w-px h-5 ${paired ? "lg:hidden" : ""}`} style={{ background: "#D9C7AE" }} />
           <span className="flex items-center gap-1"><MessageCircle className="w-4 h-4" />Apoio ao cliente</span>
         </div>
 
@@ -2628,7 +2624,7 @@ const StoreShowcase = ({ adSlot, publisher, current, others, rating, productCoun
         )}
 
         {adSlot}
-        <div className="lg:col-span-2 flex items-center justify-center gap-5 mt-3 text-[14px] font-semibold underline underline-offset-2" style={{ color: LINK }}>
+        <div className={`${paired ? "lg:col-start-2 lg:row-start-4 lg:self-end" : "lg:col-span-2"} flex items-center justify-center gap-5 mt-3 text-[14px] font-semibold underline underline-offset-2`} style={{ color: LINK }}>
           <button onClick={onStore} className="py-1">Ver a loja completa</button>
           {canFollow && <button onClick={onFollow} disabled={followPending} className="py-1 disabled:opacity-60">{following ? "A seguir" : "Seguir a loja"}</button>}
         </div>
@@ -2664,7 +2660,7 @@ const ProductReviewsSection = ({ productId, product, dbReviews, userOrders, pend
   const [topic, setTopic] = useState("");
   const [search, setSearch] = useState("");
   const [order, setOrder] = useState("relevantes");
-  const firstPage = typeof window !== "undefined" && window.innerWidth >= 1024 ? 9 : 5;
+  const firstPage = typeof window !== "undefined" && window.innerWidth >= 1024 ? 8 : 5;
   const [visible, setVisible] = useState(firstPage);
   const [zoomPhoto, setZoomPhoto] = useState<{ list: string[]; i: number } | null>(null);
   const [expanded, setExpanded] = useState<string[]>([]);
@@ -2974,7 +2970,7 @@ const ProductReviewsSection = ({ productId, product, dbReviews, userOrders, pend
       </div>
       <div className="min-w-0">
       {reviews ? (
-        <div ref={listRef} className="space-y-2.5 lg:space-y-0 lg:grid lg:grid-cols-2 2xl:grid-cols-3 lg:gap-3 lg:items-start">
+        <div ref={listRef} className="space-y-2.5 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-3 lg:items-start">
           {shownReviews.length === 0 && <p className="text-[13px] text-gray-500 py-3 text-center lg:col-span-full">Nenhuma avaliação com este filtro.</p>}
           {shownReviews.slice(0, visible).map((review: any) => {
             const photos = photosOf(review);
