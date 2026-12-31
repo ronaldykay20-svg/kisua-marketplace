@@ -1,9 +1,10 @@
 import { useParams, useNavigate } from "react-router-dom";
 import {
   ArrowLeft, Heart, Share2, ShoppingCart, Star, Truck, Shield,
-  MapPin, ChevronRight, Minus, Plus, ZoomIn, Store, MessageCircle,
-  Send, Loader2, ShieldCheck, X, Building2, Check, Eye,
+  MapPin, ChevronRight, Minus, Plus, Store, MessageCircle,
+  Send, Loader2, ShieldCheck, X, Building2, Check,
   LayoutGrid, Flame, Tag, Ruler, Package, Crown, Weight,
+  Play, RotateCcw, Wallet, BadgeCheck,
 } from "lucide-react";
 import { useState, useRef, useEffect, useCallback, type ReactNode } from "react";
 import { allProducts } from "@/data/products";
@@ -18,8 +19,6 @@ import { useProductViewers } from "@/hooks/useProductViewers";
 import { toast } from "sonner";
 import { trackViewedProduct } from "@/lib/recentBrowsing";
 import { useCategoryTracking } from "@/hooks/useCategoryTracking";
-import comprarBtnImg from "@/assets/product-buttons/comprar-btn.webp";
-import carrinhoBtnImg from "@/assets/product-buttons/carrinho-btn.webp";
 import navegarCategoriasBtnImg from "@/assets/product-buttons/navegar-categorias-btn.webp";
 import badgeEnvioImg from "@/assets/product-badges/envio.webp";
 import badgePagamentoImg from "@/assets/product-badges/pagamento.webp";
@@ -183,28 +182,154 @@ const useProductTracking = () => {
 };
 
 // ─── Zoom Lightbox ─────────────────────────────────────────────────────────────
+// Ecrã inteiro, desliza com o dedo (scroll nativo com "snap", fluido mesmo em
+// Androids mais fracos) e toque duplo para ampliar 2,5×; ampliada, a foto
+// arrasta-se com o dedo para ver os detalhes.
 const ZoomLightbox = ({ images, index, onClose, onChange, onShare }: { images: { url: string; type: string }[]; index: number; onClose: () => void; onChange: (i: number) => void; onShare: () => void }) => {
-  const touchRef = useRef<number | null>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [zoomed, setZoomed] = useState(false);
+  const lastTap = useRef(0);
+
+  // Abre na foto certa, sem animação
+  useEffect(() => {
+    const el = trackRef.current;
+    if (el) el.scrollLeft = index * el.clientWidth;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = ""; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const onScroll = () => {
+    const el = trackRef.current;
+    if (!el || zoomed) return;
+    const i = Math.round(el.scrollLeft / el.clientWidth);
+    if (i !== index) onChange(i);
+  };
+
+  const goTo = (i: number) => {
+    setZoomed(false);
+    trackRef.current?.scrollTo({ left: i * (trackRef.current?.clientWidth || 0), behavior: "smooth" });
+  };
+
+  const handleTap = (e: React.MouseEvent<HTMLDivElement>) => {
+    const now = Date.now();
+    if (now - lastTap.current < 300) {
+      const box = e.currentTarget;
+      const rect = box.getBoundingClientRect();
+      const fx = (e.clientX - rect.left) / rect.width;
+      const fy = (e.clientY - rect.top) / rect.height;
+      setZoomed(z => {
+        const next = !z;
+        if (next) requestAnimationFrame(() => {
+          box.scrollLeft = fx * box.scrollWidth - rect.width / 2;
+          box.scrollTop = fy * box.scrollHeight - rect.height / 2;
+        });
+        return next;
+      });
+      lastTap.current = 0;
+    } else {
+      lastTap.current = now;
+    }
+  };
+
   return (
-    <div className="fixed inset-0 z-[100] bg-black flex flex-col" onClick={onClose}>
-      <div className="flex items-center justify-between px-4 py-3 flex-shrink-0" onClick={e => e.stopPropagation()}>
-        <button onClick={onClose} className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center"><X className="w-5 h-5 text-white" /></button>
-        <span className="text-white/60 text-xs font-medium">{index + 1} / {images.length}</span>
-        <button onClick={onShare} className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center"><Share2 className="w-4 h-4 text-white" /></button>
+    <div className="fixed inset-0 z-[100] bg-black flex flex-col">
+      <div className="flex items-center justify-between px-4 py-3 flex-shrink-0" style={{ paddingTop: "max(0.75rem, env(safe-area-inset-top))" }}>
+        <button onClick={onClose} aria-label="Fechar" className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center"><X className="w-5 h-5 text-white" /></button>
+        <span className="text-white/80 text-sm font-semibold tabular-nums">{index + 1} / {images.length}</span>
+        <button onClick={onShare} aria-label="Partilhar" className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center"><Share2 className="w-4 h-4 text-white" /></button>
       </div>
-      <div className="flex-1 flex items-center justify-center px-2 overflow-hidden" onClick={e => e.stopPropagation()}
-        onTouchStart={e => { touchRef.current = e.touches[0].clientX; }}
-        onTouchEnd={e => { if (touchRef.current === null) return; const diff = touchRef.current - e.changedTouches[0].clientX; if (Math.abs(diff) > 40) onChange(diff > 0 ? Math.min(index + 1, images.length - 1) : Math.max(index - 1, 0)); touchRef.current = null; }}>
-        {images[index]?.type === "video" ? <video src={images[index].url} controls className="max-w-full max-h-full rounded-lg" /> : <img src={images[index]?.url} alt="" className="max-w-full max-h-full object-contain" />}
+      <div ref={trackRef} onScroll={onScroll}
+        className={`flex-1 flex scrollbar-hide ${zoomed ? "overflow-hidden" : "overflow-x-auto snap-x snap-mandatory"}`}
+        style={{ overscrollBehavior: "contain" }}>
+        {images.map((img, i) => (
+          <div key={i} className="w-full h-full flex-shrink-0 snap-center snap-always flex items-center justify-center">
+            {img.type === "video"
+              ? <video src={img.url} controls playsInline className="max-w-full max-h-full" />
+              : (
+                <div onClick={handleTap}
+                  className={`w-full h-full ${zoomed && i === index ? "overflow-auto" : "overflow-hidden flex items-center justify-center"}`}>
+                  <img src={img.url} alt="" draggable={false}
+                    className={zoomed && i === index ? "max-w-none" : "max-w-full max-h-full object-contain"}
+                    style={zoomed && i === index ? { width: "250%", height: "auto" } : undefined} />
+                </div>
+              )}
+          </div>
+        ))}
       </div>
+      <p className="text-center text-white/50 text-[11px] pt-2">{zoomed ? "Toque duas vezes para voltar" : "Toque duas vezes para ampliar"}</p>
       {images.length > 1 && (
-        <div className="flex justify-center gap-2 py-5 flex-shrink-0" onClick={e => e.stopPropagation()}>
-          {images.map((_, i) => <button key={i} onClick={() => onChange(i)} className={`rounded-full transition-all duration-200 ${i === index ? "w-5 h-2 bg-white" : "w-2 h-2 bg-white/30"}`} />)}
+        <div className="flex justify-center gap-2 overflow-x-auto scrollbar-hide px-4 py-4 flex-shrink-0" style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}>
+          {images.map((img, i) => (
+            <button key={i} onClick={() => goTo(i)} aria-label={`Foto ${i + 1}`}
+              className="relative flex-shrink-0 w-12 h-12 rounded-md overflow-hidden transition-all"
+              style={{ outline: i === index ? "2px solid #fff" : "none", opacity: i === index ? 1 : 0.45 }}>
+              {img.type === "video"
+                ? <><video src={img.url} muted preload="metadata" className="w-full h-full object-cover" /><Play className="absolute inset-0 m-auto w-4 h-4 text-white" /></>
+                : <img src={img.url} alt="" className="w-full h-full object-cover" />}
+            </button>
+          ))}
         </div>
       )}
     </div>
   );
 };
+
+// ─── Cartão da grelha "Também pode gostar" ────────────────────────────────────
+// Largura fluida (ocupa a coluna da grelha), foto grande, preço em destaque.
+// Só mostra o que existe de facto: desconto, preço antigo, vendas e frete grátis
+// aparecem apenas quando o produto tem esses dados.
+const ProductGridCard = ({ product, onClick }: { product: any; onClick?: () => void }) => {
+  const status = pickStatusLabel(product);
+  const isHot = status?.toUpperCase() === "HOT";
+  const priceNum = String(product.price).replace(/\s*Kz$/, "");
+  return (
+    <button onClick={onClick} className="group text-left flex flex-col min-w-0 active:scale-[0.98] transition-transform">
+      <div className="relative w-full rounded-xl overflow-hidden" style={{ aspectRatio: "1/1", background: "#F3F1EC" }}>
+        <img src={product.image} alt={product.title} loading="lazy" decoding="async"
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+        {product.discountPercent > 0 && (
+          <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded-md text-[11px] font-black text-white" style={{ background: N.flame }}>-{product.discountPercent}%</span>
+        )}
+        {!(product.discountPercent > 0) && status && (
+          <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded-md text-[10px] font-black text-white flex items-center gap-0.5"
+            style={{ background: isHot ? N.flame : N.ink }}>
+            {isHot && <Flame className="w-2.5 h-2.5" />}{status}
+          </span>
+        )}
+      </div>
+      <p className="text-[13px] leading-snug line-clamp-2 mt-2 text-gray-800">{product.title}</p>
+      <div className="flex items-baseline gap-1.5 mt-1 flex-wrap">
+        <span className="text-[17px] font-black tracking-tight leading-none" style={{ color: N.flame, ...display }}>
+          {priceNum}<span className="text-[11px] font-bold ml-0.5">Kz</span>
+        </span>
+        {product.oldPrice && <span className="text-[11px] text-gray-400 line-through">{product.oldPrice}</span>}
+      </div>
+      <div className="flex items-center gap-1.5 mt-1 text-[11px] text-gray-500 flex-wrap">
+        {product.rating > 0 && (
+          <span className="flex items-center gap-0.5 font-semibold text-gray-700"><Star className="w-3 h-3 fill-amber-400 text-amber-400" />{Number(product.rating).toFixed(1)}</span>
+        )}
+        {product.salesCount > 0 && <span>{product.salesCount} vendidos</span>}
+        {product.free_shipping && <span className="font-semibold" style={{ color: N.palm }}>Frete grátis</span>}
+      </div>
+    </button>
+  );
+};
+
+// Esqueleto cinzento enquanto os produtos carregam (sem camadas por cima que
+// possam bloquear toques — só blocos simples).
+const GridSkeleton = ({ count = 4 }: { count?: number }) => (
+  <>
+    {Array.from({ length: count }).map((_, i) => (
+      <div key={i} className="flex flex-col pointer-events-none" aria-hidden>
+        <div className="w-full rounded-xl animate-pulse" style={{ aspectRatio: "1/1", background: "#EEEBE4" }} />
+        <div className="h-3 rounded mt-2.5 animate-pulse w-11/12" style={{ background: "#EEEBE4" }} />
+        <div className="h-3 rounded mt-1.5 animate-pulse w-2/3" style={{ background: "#EEEBE4" }} />
+        <div className="h-4 rounded mt-2 animate-pulse w-1/3" style={{ background: "#EEEBE4" }} />
+      </div>
+    ))}
+  </>
+);
 
 // ─── Avatar ────────────────────────────────────────────────────────────────────
 const AvatarWithFallback = ({ src, name, isCompany }: { src: string | null; name: string; isCompany: boolean }) => {
@@ -253,6 +378,35 @@ const ProductDetail = () => {
   const touchStartX = useRef<number | null>(null);
   const viewTracked = useRef(false);
   const isUuid = id && id.length > 10;
+  const galleryRef = useRef<HTMLDivElement>(null);
+  const galleryTrackRef = useRef<HTMLDivElement>(null);
+
+  // Cabeçalho transparente por cima da galeria; fica branco quando a pessoa desce.
+  const [headerSolid, setHeaderSolid] = useState(false);
+  useEffect(() => {
+    let raf = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const limit = (galleryRef.current?.offsetHeight || 320) - 64;
+        setHeaderSolid(window.scrollY > limit);
+      });
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => { window.removeEventListener("scroll", onScroll); cancelAnimationFrame(raf); };
+  }, []);
+
+  // WhatsApp da loja — o mesmo link que o rodapé usa (site_settings.social_whatsapp_url).
+  // Se não estiver configurado, o botão simplesmente não aparece.
+  const { data: whatsappUrl = null } = useQuery({
+    queryKey: ["site_settings_whatsapp"],
+    queryFn: async () => {
+      const { data } = await (supabase as any).from("site_settings").select("value").eq("key", "social_whatsapp_url").maybeSingle();
+      return (data?.value as string) || null;
+    },
+    staleTime: 5 * 60 * 1000,
+  });
 
   // Guarda em localStorage para alimentar "Recomendado para si"
   useEffect(() => {
@@ -574,6 +728,9 @@ const ProductDetail = () => {
   const [moreProductsLoading, setMoreProductsLoading] = useState(false);
   const [moreProductsDone, setMoreProductsDone] = useState(false);
   const [moreProductsError, setMoreProductsError] = useState(false);
+  // Primeiro mostra produtos da mesma família de categorias; quando acabam,
+  // continua com o resto da loja — a lista só termina quando não há mais nada.
+  const [moreScope, setMoreScope] = useState<"family" | "all">("family");
   const moreSentinelRef = useRef<HTMLDivElement>(null);
 
   const loadMoreProducts = useCallback(async () => {
@@ -585,7 +742,9 @@ const ProductDetail = () => {
       let q = supabase.from("products").select("*").eq("is_active", true)
         .order("created_at", { ascending: false })
         .range(moreProductsPage * MORE_PAGE_SIZE, moreProductsPage * MORE_PAGE_SIZE + MORE_PAGE_SIZE - 1);
-      if (familyCategoryIds.length) q = q.in("category_id", familyCategoryIds);
+      const useFamily = moreScope === "family" && familyCategoryIds.length > 0;
+      if (useFamily) q = q.in("category_id", familyCategoryIds);
+      else if (moreScope === "all" && familyCategoryIds.length > 0) q = q.or(`category_id.is.null,category_id.not.in.(${familyCategoryIds.join(",")})`);
       const { data, error } = await q;
       if (error) throw error;
       const fresh = (data || []).filter((p: any) => !seenIds.includes(p.id));
@@ -604,10 +763,15 @@ const ProductDetail = () => {
         oldPrice: p.old_price ? fmt(p.old_price) : null,
         discountPercent: p.discount_percent || 0,
         badge: p.badge || null,
+        salesCount: p.sales_count || 0,
       }));
       setMoreProducts(prev => [...prev, ...mapped]);
-      setMoreProductsPage(prev => prev + 1);
-      if (!data || data.length < MORE_PAGE_SIZE) setMoreProductsDone(true);
+      if (!data || data.length < MORE_PAGE_SIZE) {
+        if (useFamily) { setMoreScope("all"); setMoreProductsPage(0); }
+        else setMoreProductsDone(true);
+      } else {
+        setMoreProductsPage(prev => prev + 1);
+      }
     } catch (e: any) {
       console.error("[mais_produtos]", e?.message || e);
       // Erro passageiro (rede, etc.) — NÃO marca como concluído, para não
@@ -617,7 +781,7 @@ const ProductDetail = () => {
       setMoreProductsLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [moreProductsLoading, moreProductsDone, isUuid, id, moreProductsPage, familyCategoryIds.join(",")]);
+  }, [moreProductsLoading, moreProductsDone, isUuid, id, moreProductsPage, moreScope, familyCategoryIds.join(",")]);
 
   const moreProductsStartedRef = useRef(false);
   // Carrega a primeira página assim que o produto E a família de categorias estiverem prontos
@@ -729,7 +893,18 @@ const ProductDetail = () => {
   const handleZoom = () => { trackEvent(id!, "image_zoom", { image_index: selectedImage }); setZoomOpen(true); };
 
   if (!dbProduct && isUuid && loadingProduct)
-    return <div className="min-h-screen flex items-center justify-center bg-white"><Loader2 className="w-6 h-6 animate-spin" style={{ color: N.brown }} /></div>;
+    return (
+      // Esqueleto com a forma da página — parece mais rápido do que um ícone a girar
+      <div className="min-h-screen bg-white md:max-w-6xl md:mx-auto md:grid md:grid-cols-2 md:gap-10 md:px-6 md:pt-20" aria-busy>
+        <div className="w-full animate-pulse md:rounded-2xl" style={{ aspectRatio: "1/1", background: "#EEEBE4" }} />
+        <div className="px-4 pt-4 md:px-0 space-y-3">
+          <div className="h-9 w-40 rounded-lg animate-pulse" style={{ background: "#EEEBE4" }} />
+          <div className="h-4 w-full rounded animate-pulse" style={{ background: "#EEEBE4" }} />
+          <div className="h-4 w-3/4 rounded animate-pulse" style={{ background: "#EEEBE4" }} />
+          <div className="h-16 w-full rounded-xl animate-pulse" style={{ background: "#EEEBE4" }} />
+        </div>
+      </div>
+    );
 
   const staticProduct = allProducts.find(p => p.id === Number(id));
   const productBase: any = dbProduct || staticProduct;
@@ -794,6 +969,36 @@ const ProductDetail = () => {
   const displayImages = variantImage ? [{ url: variantImage, type: "image" }, ...images.filter(i => i.url !== variantImage)] : images;
   const currentImageUrl = displayImages[selectedImage]?.url || product.image;
   const isFavorited = isFavorite(id!);
+
+  // ── Galeria: índice da foto visível acompanha o dedo; botões levam a uma foto ──
+  const onGalleryScroll = () => {
+    const el = galleryTrackRef.current;
+    if (!el || !el.clientWidth) return;
+    const i = Math.round(el.scrollLeft / el.clientWidth);
+    if (i !== selectedImage) setSelectedImage(i);
+  };
+  const scrollGalleryTo = (i: number, smooth = true) => {
+    const el = galleryTrackRef.current;
+    setSelectedImage(i);
+    if (el) el.scrollTo({ left: i * el.clientWidth, behavior: smooth ? "smooth" : "auto" });
+  };
+  const videoIndex = displayImages.findIndex(img => img.type === "video");
+
+  // ── Preço: números reais para a faixa de oferta e o "Poupa X Kz" ──
+  const activePriceNum = Number(activeVariant?.price_override || productBase.price || 0);
+  const oldPriceNum = Number(productBase.old_price || 0);
+  const savingKz = oldPriceNum > activePriceNum ? oldPriceNum - activePriceNum : 0;
+  const hasDeal = !!product.discount || savingKz > 0;
+  const salesCount = Number(productBase.sales_count || 0);
+
+  // ── WhatsApp: abre a conversa já com o nome do produto e o link ──
+  const whatsappLink = (() => {
+    if (!whatsappUrl) return "";
+    const msg = `Olá! Tenho interesse neste produto: ${product.title} (${activePrice})\n${typeof window !== "undefined" ? window.location.href : ""}`;
+    const isWa = /^https:\/\/(wa\.me|api\.whatsapp\.com|(www\.)?whatsapp\.com)\//i.test(whatsappUrl);
+    if (!isWa) return whatsappUrl;
+    return `${whatsappUrl}${whatsappUrl.includes("?") ? "&" : "?"}text=${encodeURIComponent(msg)}`;
+  })();
 
   const typeLabels: Record<string, string> = { color: "Cor", size: "Tamanho", material: "Material", style: "Estilo", weight: "Peso", capacity: "Capacidade", model: "Modelo", voltage: "Voltagem", pack: "Pacote", other: "Opção" };
   const dimensionsStr = (product.length_cm && product.width_cm && product.height_cm) ? `${product.length_cm} × ${product.width_cm} × ${product.height_cm} cm` : null;
@@ -862,6 +1067,7 @@ const ProductDetail = () => {
   const activeGroupEntry = allVariantGroupEntries.find(g => g.key === currentTabKey) || null;
 
   const handleVariantSelect = (entry: { type: string; isChild: boolean }, v: any) => {
+    if (v.image_url) requestAnimationFrame(() => scrollGalleryTo(0, false));
     if (entry.isChild) {
       setSelectedSubVariants(p => ({ ...p, [entry.type]: selectedSubVariants[entry.type] === v.id ? "" : v.id }));
       trackEvent(id!, "variant_select", { variant_id: v.id, variant_type: entry.type, is_sub: true });
@@ -874,228 +1080,276 @@ const ProductDetail = () => {
 
   return (
     <div className="min-h-screen bg-white">
-      {zoomOpen && <ZoomLightbox images={displayImages} index={selectedImage} onClose={() => setZoomOpen(false)} onChange={setSelectedImage} onShare={handleShare} />}
+      {zoomOpen && <ZoomLightbox images={displayImages} index={selectedImage} onClose={() => { setZoomOpen(false); requestAnimationFrame(() => scrollGalleryTo(selectedImage, false)); }} onChange={setSelectedImage} onShare={handleShare} />}
 
-      {/* ── MINI HEADER ── */}
-      <div className="sticky top-0 z-50 flex items-center gap-2 px-3 h-12 bg-white border-b border-gray-200">
-        <button onClick={() => navigate(-1)} className="w-9 h-9 rounded-full flex items-center justify-center" style={{ background: N.brown }}>
-          <ArrowLeft className="w-4 h-4 text-white" />
-        </button>
-        {categoryName && (
-          <button onClick={() => navigate(`/categoria/${encodeURIComponent(categoryName)}`)}
-            className="flex-1 text-xs font-semibold truncate text-left flex items-center gap-1" style={{ color: N.ink }}>
-            <LayoutGrid className="w-3.5 h-3.5 flex-shrink-0" /> {categoryName}
+      {/* ── CABEÇALHO ── transparente por cima da galeria no telemóvel; fica branco ao descer.
+           No computador é sempre branco e fixo no topo. */}
+      <div
+        className={`fixed md:sticky top-0 inset-x-0 z-50 transition-colors duration-200 md:bg-white md:border-b md:border-gray-200 ${headerSolid ? "bg-white border-b border-gray-200 shadow-sm" : "bg-transparent border-b border-transparent"}`}
+        style={{ paddingTop: "env(safe-area-inset-top)" }}>
+        <div className="max-w-6xl mx-auto flex items-center gap-2 px-3 h-14">
+          <button onClick={() => navigate(-1)} aria-label="Voltar"
+            className="w-10 h-10 flex-shrink-0 rounded-full flex items-center justify-center bg-white/90 shadow-[0_1px_6px_rgba(0,0,0,0.12)]">
+            <ArrowLeft className="w-[18px] h-[18px] text-gray-800" />
           </button>
-        )}
-        <div className="flex items-center gap-1.5 ml-auto">
-          <button onClick={handleFavorite} className="w-9 h-9 rounded-full flex items-center justify-center border"
-            style={{ background: isFavorited ? N.brown : "#fff", borderColor: isFavorited ? N.brown : "#ddd" }}>
-            <Heart className="w-4 h-4" style={{ color: isFavorited ? "#fff" : "#333", fill: isFavorited ? "#fff" : "none" }} />
+          <div className="flex-1 min-w-0">
+            <p className={`text-sm font-semibold text-gray-900 truncate transition-opacity duration-200 md:hidden ${headerSolid ? "opacity-100" : "opacity-0"}`}>{product.title}</p>
+            {categoryName && (
+              <button onClick={() => navigate(`/categoria/${encodeURIComponent(categoryName)}`)}
+                className="hidden md:flex text-xs font-semibold truncate items-center gap-1" style={{ color: N.ink }}>
+                <LayoutGrid className="w-3.5 h-3.5 flex-shrink-0" /> {categoryName}
+              </button>
+            )}
+          </div>
+          <button onClick={handleShare} aria-label="Partilhar"
+            className="w-10 h-10 flex-shrink-0 rounded-full flex items-center justify-center bg-white/90 shadow-[0_1px_6px_rgba(0,0,0,0.12)]">
+            <Share2 className="w-[17px] h-[17px] text-gray-800" />
           </button>
-          <button onClick={() => navigate("/carrinho")} className="relative w-9 h-9 rounded-full flex items-center justify-center border border-gray-200 bg-white">
-            <ShoppingCart className="w-4 h-4 text-gray-700" />
+          <button onClick={handleFavorite} aria-label="Favorito"
+            className="w-10 h-10 flex-shrink-0 rounded-full flex items-center justify-center bg-white/90 shadow-[0_1px_6px_rgba(0,0,0,0.12)]">
+            <Heart className="w-[18px] h-[18px]" style={{ color: isFavorited ? N.flame : "#1f2937", fill: isFavorited ? N.flame : "none" }} />
+          </button>
+          <button onClick={() => navigate("/carrinho")} aria-label="Carrinho"
+            className="relative w-10 h-10 flex-shrink-0 rounded-full flex items-center justify-center bg-white/90 shadow-[0_1px_6px_rgba(0,0,0,0.12)]">
+            <ShoppingCart className="w-[18px] h-[18px] text-gray-800" />
             {cartCount > 0 && (
-              <span
-                className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center text-[10px] font-bold text-white leading-none"
-                style={{ background: N.brown }}
-              >
+              <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center text-[10px] font-bold text-white leading-none"
+                style={{ background: N.flame }}>
                 {cartCount > 99 ? "99+" : cartCount}
               </span>
             )}
           </button>
-          <button onClick={handleShare} className="w-9 h-9 rounded-full flex items-center justify-center border border-gray-200 bg-white">
-            <Share2 className="w-4 h-4 text-gray-700" />
-          </button>
         </div>
       </div>
 
-      {/* ── BLOCO TOPO ── */}
-      {/*
-        FIX 3 — Desktop layout:
-        - No desktop (md+), mostra info do produto em coluna esquerda e a imagem principal
-          em coluna direita (sem o banner lateral que era muito grande).
-        - O banner lateral só aparece em mobile (abaixo do título) para não ficar gigante.
-        - Usamos max-w-5xl mx-auto para centrar o conteúdo em ecrãs largos.
-      */}
       <div className="max-w-6xl mx-auto">
 
-        {/* ── LAYOUT DESKTOP: grid de 2 colunas ── */}
-        <div className="md:grid md:grid-cols-2 md:gap-8 md:px-6 md:pt-6 md:pb-4">
+        {/* ── TOPO: galeria + informação (2 colunas no computador) ── */}
+        <div className="md:grid md:grid-cols-2 md:gap-10 md:px-6 md:pt-6 md:pb-6">
 
-          {/* COLUNA ESQUERDA (desktop) — imagem principal + thumbnails */}
-          <div className="md:block">
-            {/* Imagem principal */}
-            <div className="relative bg-gray-50"
-              onTouchStart={e => { touchStartX.current = e.touches[0].clientX; }}
-              onTouchEnd={e => { if (touchStartX.current === null) return; const diff = touchStartX.current - e.changedTouches[0].clientX; if (Math.abs(diff) > 40) setSelectedImage(i => diff > 0 ? Math.min(i + 1, displayImages.length - 1) : Math.max(i - 1, 0)); touchStartX.current = null; }}>
-              {/* Mobile: full width; Desktop: rounded + max height controlled by grid */}
-              <div className="w-full md:rounded-[4px] md:overflow-hidden" style={{ aspectRatio: "1/1" }}>
-                {displayImages[selectedImage]?.type === "video"
-                  ? <video src={displayImages[selectedImage].url} controls className="w-full h-full object-contain" />
-                  : <img src={displayImages[selectedImage]?.url} alt={product.title} className="w-full h-full object-contain" />}
+          {/* GALERIA — desliza com o dedo (scroll nativo com snap), toque abre o ecrã inteiro com zoom */}
+          <div className="md:sticky md:top-20 md:self-start">
+            <div ref={galleryRef} className="relative md:rounded-2xl md:overflow-hidden" style={{ background: "#F6F4EF" }}>
+              <div ref={galleryTrackRef} onScroll={onGalleryScroll}
+                className="flex overflow-x-auto snap-x snap-mandatory scrollbar-hide"
+                style={{ overscrollBehaviorX: "contain" }}>
+                {displayImages.map((img, i) => (
+                  <div key={`${img.url}-${i}`} className="w-full flex-shrink-0 snap-center snap-always" style={{ aspectRatio: "1/1" }}>
+                    {img.type === "video"
+                      ? <video src={img.url} controls playsInline muted preload="metadata" className="w-full h-full object-contain bg-black" />
+                      : <img src={img.url} alt={i === 0 ? product.title : ""} onClick={handleZoom}
+                          loading={i === 0 ? "eager" : "lazy"} decoding="async" draggable={false}
+                          className="w-full h-full object-contain cursor-zoom-in select-none" />}
+                  </div>
+                ))}
               </div>
-              {product.discount && <div className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-xs font-black text-white" style={{ background: N.flame }}>{product.discount}</div>}
-              {product.badge === "HOT" && !product.discount && <div className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-xs font-black text-white flex items-center gap-1" style={{ background: N.flame }}><Flame className="w-3 h-3" /> Hot</div>}
-              <button onClick={handleZoom} className="absolute bottom-2 right-2 w-8 h-8 rounded-full flex items-center justify-center bg-white border border-gray-200 shadow">
-                <ZoomIn className="w-4 h-4 text-gray-600" />
-              </button>
+
+              {/* Etiquetas em cima da foto */}
+              <div className="absolute left-3 top-[72px] md:top-3 flex flex-col items-start gap-1.5 pointer-events-none">
+                {product.discount && <span className="px-2 py-1 rounded-md text-xs font-black text-white shadow" style={{ background: N.flame }}>{product.discount}</span>}
+                {product.badge && String(product.badge).trim() && (
+                  <span className="px-2 py-1 rounded-md text-[11px] font-black text-white shadow flex items-center gap-1"
+                    style={{ background: String(product.badge).toUpperCase() === "HOT" ? N.flame : N.ink }}>
+                    {String(product.badge).toUpperCase() === "HOT" && <Flame className="w-3 h-3" />}{product.badge}
+                  </span>
+                )}
+              </div>
+
+              {/* Vídeo + contador */}
+              <div className="absolute right-3 bottom-3 flex items-center gap-2">
+                {videoIndex >= 0 && videoIndex !== selectedImage && (
+                  <button onClick={() => scrollGalleryTo(videoIndex)}
+                    className="flex items-center gap-1 px-2.5 h-7 rounded-full text-[11px] font-bold text-white" style={{ background: "rgba(0,0,0,0.55)" }}>
+                    <Play className="w-3 h-3 fill-white" /> Vídeo
+                  </button>
+                )}
+                {displayImages.length > 1 && (
+                  <span className="px-2.5 h-7 flex items-center rounded-full text-[11px] font-bold text-white tabular-nums" style={{ background: "rgba(0,0,0,0.55)" }}>
+                    {selectedImage + 1}/{displayImages.length}
+                  </span>
+                )}
+              </div>
             </div>
 
-            {/* Thumbnails strip */}
+            {/* Miniaturas — no computador; no telemóvel desliza-se a foto */}
             {displayImages.length > 1 && (
-              <div className="flex gap-2 px-3 md:px-0 py-2 overflow-x-auto scrollbar-hide bg-white border-b border-gray-100 md:border-none">
+              <div className="hidden md:flex gap-2 pt-3 overflow-x-auto scrollbar-hide">
                 {displayImages.map((img, i) => (
-                  <button key={i} onClick={() => setSelectedImage(i)} className="flex-shrink-0 w-14 h-14 rounded-[4px] overflow-hidden border-2 transition-all"
-                    style={{ borderColor: i === selectedImage ? N.brown : "#ddd", opacity: i === selectedImage ? 1 : 0.6 }}>
-                    {img.type === "video" ? <video src={img.url} className="w-full h-full object-cover" /> : <img src={img.url} alt="" className="w-full h-full object-cover" />}
+                  <button key={i} onClick={() => scrollGalleryTo(i)} onMouseEnter={() => scrollGalleryTo(i)}
+                    className="relative flex-shrink-0 w-16 h-16 rounded-lg overflow-hidden transition-all"
+                    style={{ outline: i === selectedImage ? `2px solid ${N.flame}` : "1px solid #e5e7eb", outlineOffset: i === selectedImage ? 1 : 0 }}>
+                    {img.type === "video"
+                      ? <><video src={img.url} muted preload="metadata" className="w-full h-full object-cover" /><Play className="absolute inset-0 m-auto w-5 h-5 text-white fill-white drop-shadow" /></>
+                      : <img src={img.url} alt="" loading="lazy" className="w-full h-full object-cover" />}
                   </button>
                 ))}
-                <div className="flex items-center gap-1 ml-auto flex-shrink-0 md:hidden">
-                  {displayImages.map((_, i) => <span key={i} className="rounded-full transition-all" style={{ width: i === selectedImage ? 14 : 5, height: 5, background: i === selectedImage ? N.brown : "#ccc" }} />)}
-                </div>
               </div>
             )}
           </div>
 
-          {/* COLUNA DIREITA (desktop) — info do produto; em mobile fica abaixo da imagem */}
-          <div className={`px-3 pt-3 pb-2 md:px-0 md:pt-0 md:pb-0 ${sideBannerAd?.media_url ? "" : "border-b border-gray-100 md:border-none"}`}>
+          {/* INFORMAÇÃO */}
+          <div className="min-w-0">
 
-            {/* Cabeçalho em duas colunas: loja + nome do produto à esquerda;
-                avaliação e, por baixo dela na mesma coluna, o preço em grande, à direita. */}
-            <div className="flex items-start justify-between gap-3">
-              {/* Coluna esquerda — loja (link fino) + nome do produto (maior, mais destaque) */}
-              <div className="flex-1 min-w-0">
-                {publisher && !loadingPublisher && (
-                  <button onClick={handlePublisherNavigate} className="block text-left mb-1 max-w-full">
-                    <span className="text-xs text-gray-500 underline underline-offset-2 truncate block" style={{ textDecorationColor: "#ccc" }}>
-                      Visite a loja {publisher.name}
-                      {publisher.is_verified && <ShieldCheck className="w-3 h-3 text-blue-500 inline ml-1 -mt-0.5" />}
-                    </span>
-                  </button>
-                )}
-                <h1 className="text-2xl md:text-3xl font-black leading-snug" style={{ color: "#1A1A1A" }}>
-                  {product.title}
-                </h1>
-              </div>
-
-              {/* Coluna direita — avaliação (ou "sem avaliações") em cima, alinhada com a linha da loja;
-                  preço grande logo abaixo, alinhado com a linha do título; preço antigo por baixo dele. */}
-              <div className="flex-shrink-0 flex flex-col items-end text-right">
-                {product.rating ? (
-                  <div className="flex items-center gap-1">
-                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                    <span className="text-xs font-bold text-gray-700">{product.rating}</span>
-                    <span className="text-xs text-gray-400">({product.reviews?.toLocaleString()})</span>
-                  </div>
-                ) : (
-                  <span className="text-xs text-gray-400 whitespace-nowrap">Sem avaliações ainda</span>
-                )}
-                <span className="text-3xl md:text-5xl font-black tracking-tight mt-1 whitespace-nowrap" style={{ color: N.flame, ...display }}>
-                  {activePrice.replace(/\s*Kz$/, "")}
-                  <span className="text-base md:text-lg font-bold ml-1">Kz</span>
-                </span>
-                {product.oldPrice && <p className="text-sm line-through text-gray-400 mt-0.5">De: {product.oldPrice}</p>}
-              </div>
-            </div>
-
-            {/* Extras de preço/oferta — largura total, por baixo do cabeçalho */}
-            <div className="mt-2">
-              {product.discount && (
-                <div className="flex items-center gap-2 mb-0.5">
-                  <p className="text-[10px] font-bold uppercase text-red-600">Oferta por tempo limitado</p>
-                  <span className="text-xs font-bold px-2 py-0.5 rounded-full text-white" style={{ background: N.flame }}>{product.discount}</span>
-                </div>
-              )}
-              {product.freeShipping && (
-                <p className="text-xs font-bold text-green-700 flex items-center gap-1 mt-0.5"><Truck className="w-3.5 h-3.5" /> Frete grátis</p>
-              )}
-            </div>
-            {product.rating && popularityBadge && (
-              <span className="inline-flex mt-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold items-center gap-1" style={{ color: N.ink, background: N.inkLight }}>
-                <ShoppingCart className="w-3 h-3" /> {popularityBadge}
-              </span>
-            )}
-
-            {/* Pessoas a ver agora — contagem real via presença, não inventada.
-                Só aparece quando há de facto mais alguém além do próprio visitante. */}
-            {liveViewerCount > 1 && (
-              <div className="flex items-center gap-1 mt-1.5">
-                <span
-                  className="rounded-full"
-                  style={{
-                    width: 6, height: 6, background: "#5a8a5a",
-                    animation: "kw-live-pulse 1.6s infinite",
-                  }}
-                />
-                <Eye className="w-3 h-3" style={{ color: "#7fa87f" }} />
-                <span className="text-[11px] font-semibold" style={{ color: "#5a8a5a" }}>
-                  {liveViewerCount} pessoas a ver agora
-                </span>
-                <style>{`
-                  @keyframes kw-live-pulse {
-                    0%   { box-shadow: 0 0 0 0 rgba(90,138,90,0.55); }
-                    70%  { box-shadow: 0 0 0 5px rgba(90,138,90,0); }
-                    100% { box-shadow: 0 0 0 0 rgba(90,138,90,0); }
-                  }
-                `}</style>
-              </div>
-            )}
-
-            {/* FIX 3: banner lateral — só aparece em mobile (md:hidden) para não ficar gigante no desktop */}
-            {sideBannerAd?.media_url && (
-              <div className="md:hidden mt-3">
-                <p className="text-[10px] text-gray-400 text-right mb-0.5 uppercase tracking-wide">Pub</p>
-                {sideBannerAd.destination_url ? (
-                  <a href={sideBannerAd.destination_url} target="_blank" rel="noopener noreferrer" className="block">
-                    <SideBannerContent ad={sideBannerAd} />
-                  </a>
-                ) : (
-                  <SideBannerContent ad={sideBannerAd} />
-                )}
-              </div>
-            )}
-
-            {/* ── Botões de ação DESKTOP (visíveis só em md+) ── */}
-            <div className="hidden md:block mt-5">
-              {/* Quantidade */}
-              <div className="flex items-center gap-3 mb-4">
-                <span className="text-sm font-semibold text-gray-700">Quantidade:</span>
-                <div className="flex items-stretch h-9 rounded-lg overflow-hidden border border-gray-300">
-                  <button onClick={() => setQty(q => Math.max(1, q - 1))} className="w-9 flex items-center justify-center text-gray-600 hover:bg-gray-50"><Minus className="w-4 h-4" /></button>
-                  <span className="w-10 flex items-center justify-center text-sm font-bold text-gray-900 leading-none">{qty}</span>
-                  <button onClick={() => setQty(q => q + 1)} className="w-9 flex items-center justify-center text-gray-600 hover:bg-gray-50"><Plus className="w-4 h-4" /></button>
-                </div>
-              </div>
-              {/* Botões */}
-              <div className="flex gap-3">
-                <button onClick={handleAddToCart} disabled={addToCart.isPending}
-                  className="flex-1 relative disabled:opacity-60 transition hover:brightness-105 active:scale-[0.98]">
-                  <img src={carrinhoBtnImg} alt="Adicionar ao carrinho" draggable={false}
-                    className="w-full h-auto select-none pointer-events-none rounded-xl" />
-                  {addToCart.isPending && (
-                    <span className="absolute inset-0 flex items-center justify-center bg-white/70 rounded-xl">
-                      <Loader2 className="w-5 h-5 animate-spin" style={{ color: N.ink }} />
-                    </span>
+            {/* PREÇO — faixa de oferta quando há desconto/preço antigo; senão preço grande e limpo */}
+            {hasDeal ? (
+              <div className="px-4 py-3 text-white md:rounded-2xl" style={{ background: `linear-gradient(105deg, #FF6A2B 0%, ${N.flame} 45%, #C8102E 100%)` }}>
+                <p className="text-[11px] font-bold uppercase tracking-wide flex items-center gap-1 opacity-95">
+                  <Flame className="w-3.5 h-3.5" /> Oferta
+                </p>
+                <div className="flex items-end gap-2 mt-1 flex-wrap">
+                  <span className="text-[34px] md:text-5xl font-black leading-none tracking-tight" style={display}>
+                    {activePrice.replace(/\s*Kz$/, "")}<span className="text-base md:text-xl font-bold ml-1">Kz</span>
+                  </span>
+                  {product.discount && (
+                    <span className="mb-1 px-1.5 py-0.5 rounded-md text-xs font-black bg-white" style={{ color: N.flame }}>{product.discount}</span>
                   )}
+                </div>
+                {(product.oldPrice || savingKz > 0) && (
+                  <p className="text-xs mt-1.5 opacity-90">
+                    {product.oldPrice && <span className="line-through mr-2">{product.oldPrice}</span>}
+                    {savingKz > 0 && <span className="font-bold">Poupa {fmt(savingKz)}</span>}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <div className="px-4 pt-4 md:px-0 md:pt-0">
+                <span className="text-[32px] md:text-5xl font-black leading-none tracking-tight" style={{ color: N.flame, ...display }}>
+                  {activePrice.replace(/\s*Kz$/, "")}<span className="text-base md:text-xl font-bold ml-1">Kz</span>
+                </span>
+              </div>
+            )}
+
+            <div className="px-4 pt-3 md:px-0 md:pt-4">
+              {/* Título */}
+              <h1 className="text-[18px] md:text-[26px] font-bold leading-snug text-gray-900">{product.title}</h1>
+
+              {/* Avaliação real + vendas reais */}
+              <div className="flex items-center gap-2 mt-2 flex-wrap text-[13px]">
+                {product.rating ? (
+                  <button onClick={() => document.getElementById("avaliacoes")?.scrollIntoView({ behavior: "smooth" })} className="flex items-center gap-1">
+                    <span className="flex">
+                      {Array.from({ length: 5 }).map((_, i) => (
+                        <Star key={i} className="w-3.5 h-3.5" strokeWidth={1.5}
+                          style={i < Math.round(product.rating) ? { color: "#F5A623", fill: "#F5A623" } : { color: "#D1D5DB", fill: "#fff" }} />
+                      ))}
+                    </span>
+                    <span className="font-bold text-gray-800">{Number(product.rating).toFixed(1)}</span>
+                    {product.reviews ? <span className="text-gray-500 underline underline-offset-2">{product.reviews.toLocaleString()} avaliações</span> : null}
+                  </button>
+                ) : (
+                  <span className="text-gray-400">Sem avaliações ainda</span>
+                )}
+                {salesCount > 0 && (
+                  <>
+                    <span className="w-px h-3 bg-gray-300" />
+                    <span className="text-gray-600"><b className="text-gray-900">{salesCount}</b> vendidos</span>
+                  </>
+                )}
+              </div>
+
+              {/* Pessoas a ver agora — contagem real via presença, não inventada */}
+              {liveViewerCount > 1 && (
+                <div className="flex items-center gap-1.5 mt-2">
+                  <span className="rounded-full" style={{ width: 7, height: 7, background: N.palm, animation: "kw-live-pulse 1.6s infinite" }} />
+                  <span className="text-xs font-semibold" style={{ color: N.palm }}>{liveViewerCount} pessoas a ver agora</span>
+                  <style>{`@keyframes kw-live-pulse{0%{box-shadow:0 0 0 0 rgba(31,138,92,.5)}70%{box-shadow:0 0 0 6px rgba(31,138,92,0)}100%{box-shadow:0 0 0 0 rgba(31,138,92,0)}}`}</style>
+                </div>
+              )}
+
+              {/* Vantagens em etiquetas */}
+              <div className="flex gap-1.5 mt-3 overflow-x-auto scrollbar-hide -mx-4 px-4 md:mx-0 md:px-0 md:flex-wrap">
+                {[
+                  product.freeShipping ? { Icon: Truck, text: "Frete grátis", to: "/entrega-frete", strong: true } : null,
+                  { Icon: Wallet, text: "Pague na entrega", to: "/formas-pagamento" },
+                  { Icon: RotateCcw, text: "Devolução grátis 3 dias", to: "/devolucoes" },
+                  { Icon: ShieldCheck, text: "Compra segura", to: "/formas-pagamento" },
+                ].filter(Boolean).map((c: any) => (
+                  <button key={c.text} onClick={() => navigate(c.to)}
+                    className="flex-shrink-0 flex items-center gap-1 h-7 px-2.5 rounded-full text-[11.5px] font-semibold whitespace-nowrap"
+                    style={c.strong ? { background: "#E8F5EE", color: N.palm } : { background: "#F4F2ED", color: "#374151" }}>
+                    <c.Icon className="w-3.5 h-3.5" /> {c.text}
+                  </button>
+                ))}
+              </div>
+
+              {/* Entrega */}
+              <button onClick={() => navigate("/entrega-frete")} className="w-full text-left mt-3 rounded-xl px-3 py-3 flex items-start gap-3" style={{ background: N.paper, border: "1px solid #EEE6D8" }}>
+                <span className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: N.inkLight }}>
+                  <Truck className="w-[18px] h-[18px]" style={{ color: N.ink }} />
+                </span>
+                <span className="flex-1 min-w-0">
+                  <span className="block text-[13px] text-gray-900">Entrega <b>{formatDeliveryRange()}</b></span>
+                  <span className="block text-xs text-gray-500 mt-0.5">
+                    {product.freeShipping ? "Frete grátis" : "Frete calculado no checkout"} · Pode pagar quando receber
+                  </span>
+                </span>
+                <ChevronRight className="w-4 h-4 text-gray-400 mt-2.5" />
+              </button>
+
+              {/* Loja */}
+              {publisher && !loadingPublisher && (
+                <button onClick={handlePublisherNavigate} className="w-full mt-2 rounded-xl px-3 py-2.5 flex items-center gap-3 border border-gray-200 text-left">
+                  <AvatarWithFallback src={publisher.logo_url || publisher.avatar_url || null} name={publisher.name} isCompany={publisher.__type === "company"} />
+                  <span className="flex-1 min-w-0">
+                    <span className="flex items-center gap-1 text-[13px] font-bold text-gray-900 truncate">
+                      {publisher.name}
+                      {publisher.is_verified && <BadgeCheck className="w-4 h-4 text-blue-500 flex-shrink-0" />}
+                    </span>
+                    <span className="block text-[11px] text-gray-500">{publisherKindLabel}{storeProductCount > 0 ? ` · ${storeProductCount} produtos` : ""}</span>
+                  </span>
+                  <span className="text-xs font-bold flex items-center" style={{ color: N.flame }}>Ver loja <ChevronRight className="w-3.5 h-3.5" /></span>
+                </button>
+              )}
+
+              {/* Banner publicitário — só no telemóvel */}
+              {sideBannerAd?.media_url && (
+                <div className="md:hidden mt-3">
+                  <p className="text-[10px] text-gray-400 text-right mb-0.5 uppercase tracking-wide">Pub</p>
+                  {sideBannerAd.destination_url ? (
+                    <a href={sideBannerAd.destination_url} target="_blank" rel="noopener noreferrer" className="block">
+                      <SideBannerContent ad={sideBannerAd} />
+                    </a>
+                  ) : (
+                    <SideBannerContent ad={sideBannerAd} />
+                  )}
+                </div>
+              )}
+
+              {/* Quantidade */}
+              <div className="flex items-center justify-between mt-4 pb-4 md:pb-0">
+                <span className="text-sm font-semibold text-gray-700">Quantidade</span>
+                <div className="flex items-stretch h-9 rounded-full overflow-hidden border border-gray-300">
+                  <button onClick={() => setQty(q => Math.max(1, q - 1))} aria-label="Menos" className="w-10 flex items-center justify-center text-gray-700 active:bg-gray-100"><Minus className="w-4 h-4" /></button>
+                  <span className="w-9 flex items-center justify-center text-sm font-bold text-gray-900 leading-none tabular-nums">{qty}</span>
+                  <button onClick={() => setQty(q => q + 1)} aria-label="Mais" className="w-10 flex items-center justify-center text-gray-700 active:bg-gray-100"><Plus className="w-4 h-4" /></button>
+                </div>
+              </div>
+
+              {/* Botões — computador */}
+              <div className="hidden md:flex gap-3 mt-5">
+                <button onClick={handleAddToCart} disabled={addToCart.isPending}
+                  className="flex-1 h-12 rounded-full font-bold text-[15px] text-white flex items-center justify-center gap-2 disabled:opacity-60 transition hover:brightness-110 active:scale-[0.98]"
+                  style={{ background: N.ink }}>
+                  {addToCart.isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : <ShoppingCart className="w-5 h-5" />} Adicionar ao carrinho
                 </button>
                 <button onClick={handleBuyNow} disabled={buyingNow}
-                  className="flex-1 relative disabled:opacity-60 transition hover:brightness-105 active:scale-[0.98]">
-                  <img src={comprarBtnImg} alt="Comprar agora" draggable={false}
-                    className="w-full h-auto select-none pointer-events-none rounded-xl" />
-                  {buyingNow && (
-                    <span className="absolute inset-0 flex items-center justify-center bg-black/25 rounded-xl">
-                      <Loader2 className="w-5 h-5 animate-spin text-white" />
-                    </span>
-                  )}
+                  className="flex-1 h-12 rounded-full font-bold text-[15px] text-white flex items-center justify-center gap-2 disabled:opacity-60 transition hover:brightness-110 active:scale-[0.98]"
+                  style={{ background: `linear-gradient(90deg, #FF7A2F, ${N.flame})` }}>
+                  {buyingNow && <Loader2 className="w-5 h-5 animate-spin" />} Comprar agora
                 </button>
               </div>
+              {whatsappUrl && (
+                <a href={whatsappLink} target="_blank" rel="noopener noreferrer"
+                  className="hidden md:flex mt-3 h-11 rounded-full items-center justify-center gap-2 text-sm font-bold border-2"
+                  style={{ borderColor: "#25D366", color: "#128C4A" }}>
+                  <MessageCircle className="w-[18px] h-[18px]" /> Pedir no WhatsApp
+                </a>
+              )}
             </div>
           </div>
         </div>
 
-        {/* ── MOBILE: imagem principal fica ANTES da info (invertido no mobile via order) ── */}
-        {/* NOTE: A imagem mobile já está dentro do grid acima. Em mobile o CSS natural empilha
-            coluna 1 (imagem) depois coluna 2 (info). Perfeito. */}
+        <div className="h-2 md:hidden" style={{ background: "#F4F2ED" }} />
 
         {/* ── VARIANTES ── */}
         {totalVariantGroupCount > 0 && (
@@ -1370,42 +1624,6 @@ const ProductDetail = () => {
           </div>
         )}
 
-        {/* ── MAIS PRODUTOS — grelha 2 colunas, vai carregando ao descer, termina com "Navegar por categorias" ── */}
-        <div className="bg-white border-b px-3 md:px-6 py-4" style={{ borderColor: "#F0EBDF" }}>
-          <p className="text-lg font-bold text-gray-900 mb-3 text-center">Mais produtos</p>
-          {moreProducts.length > 0 && (
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-x-3 gap-y-5">
-              {moreProducts.map((p: any) => (
-                <MinimalProductCard key={p.id} product={p} onClick={() => { trackEvent(id!, "card_tap", { tapped_product_id: p.id, section: "more_products" }); navigate(`/produto/${p.id}`); }} />
-              ))}
-            </div>
-          )}
-
-          {!moreProductsDone && (
-            <div ref={moreSentinelRef} className="flex flex-col items-center gap-2 py-4">
-              {moreProductsLoading && <Loader2 className="w-5 h-5 animate-spin text-gray-400" />}
-              {!moreProductsLoading && moreProductsError && (
-                <>
-                  <p className="text-xs text-gray-400">Não foi possível carregar mais produtos.</p>
-                  <button onClick={() => loadMoreProducts()} className="text-xs font-bold px-3 py-1.5 rounded-lg text-white" style={{ background: N.brown }}>
-                    Tentar novamente
-                  </button>
-                </>
-              )}
-            </div>
-          )}
-
-          {moreProductsDone && (
-            <button
-              onClick={() => navigate("/categorias")}
-              className="w-full md:max-w-sm md:mx-auto mt-4 pt-4 relative transition hover:brightness-105 active:scale-[0.98] block"
-            >
-              <img src={navegarCategoriasBtnImg} alt="Navegar em categorias" draggable={false}
-                className="w-full h-auto select-none pointer-events-none rounded-2xl" />
-            </button>
-          )}
-        </div>
-
         {/* ── PRODUTOS EM PROMOÇÃO ── */}
         {activePromotions.length > 0 && (
           <div className="bg-white border-b px-3 md:px-6 py-4" style={{ borderColor: "#F0EBDF" }}>
@@ -1660,6 +1878,7 @@ const ProductDetail = () => {
         {/* /ZONA DE CONTEÚDO + BARRA LATERAL */}
 
         {/* ── AVALIAÇÕES ── */}
+        <div id="avaliacoes" style={{ scrollMarginTop: 72 }} />
         <ProductReviewsSection productId={id || ""} product={product} dbReviews={dbReviews} userOrders={userOrders} pendingReceiptOrders={pendingReceiptOrders} trackEvent={trackEvent} />
 
 
@@ -1689,45 +1908,80 @@ const ProductDetail = () => {
           </div>
         )}
 
+        {/* ── TAMBÉM PODE GOSTAR — grelha sem fim no fundo da página (como AliExpress/Shein).
+             Começa pela mesma família de categorias e continua com o resto da loja;
+             só acaba quando não há mais produtos. Fica no fim para não esconder
+             as avaliações e a loja. ── */}
+        <div className="px-3 md:px-6 pt-6 pb-4" style={{ background: "#FAF9F6" }}>
+          <div className="flex items-center gap-3 mb-4">
+            <span className="h-px flex-1 bg-gray-200" />
+            <p className="text-[17px] font-bold text-gray-900" style={display}>Também pode gostar</p>
+            <span className="h-px flex-1 bg-gray-200" />
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-x-3 gap-y-6">
+            {moreProducts.map((p: any) => (
+              <ProductGridCard key={p.id} product={p} onClick={() => { trackEvent(id!, "card_tap", { tapped_product_id: p.id, section: "more_products" }); navigate(`/produto/${p.id}`); }} />
+            ))}
+            {!moreProductsDone && !moreProductsError && (moreProductsLoading || moreProducts.length === 0) && <GridSkeleton count={4} />}
+          </div>
+
+          {!moreProductsDone && (
+            <div ref={moreSentinelRef} className="flex flex-col items-center gap-2 py-6">
+              {!moreProductsLoading && moreProductsError && (
+                <>
+                  <p className="text-xs text-gray-400">Não foi possível carregar mais produtos.</p>
+                  <button onClick={() => loadMoreProducts()} className="text-xs font-bold px-4 py-2 rounded-full text-white" style={{ background: N.ink }}>
+                    Tentar novamente
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+
+          {moreProductsDone && (
+            <div className="pt-6">
+              <p className="text-center text-xs text-gray-400 mb-3">Já viu todos os produtos</p>
+              <button
+                onClick={() => navigate("/categorias")}
+                className="w-full md:max-w-sm md:mx-auto relative transition hover:brightness-105 active:scale-[0.98] block"
+              >
+                <img src={navegarCategoriasBtnImg} alt="Navegar em categorias" draggable={false}
+                  className="w-full h-auto select-none pointer-events-none rounded-2xl" />
+              </button>
+            </div>
+          )}
+        </div>
+
       </div>{/* /max-w-6xl */}
 
-      <div className="h-28 md:hidden" aria-hidden />
+      <div className="h-24 md:hidden" aria-hidden />
 
-      {/* ── BARRA INFERIOR MOBILE (hidden no desktop) ── */}
+      {/* ── BARRA FIXA EM BAIXO (telemóvel) — loja, WhatsApp, carrinho e comprar sempre à mão ── */}
       <div className="fixed bottom-0 left-0 right-0 z-50 md:hidden bg-white border-t border-gray-200"
-        style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))", boxShadow: "0 -4px 16px rgba(0,0,0,0.06)" }}>
-        {/* Grid de 2 colunas: coluna esquerda = quantidade/carrinho, coluna direita = preço/comprar.
-            Isto garante que o stepper fica sempre alinhado por cima do botão carrinho, e o preço
-            por cima do botão comprar — mesma largura de coluna nas duas linhas. */}
-        <div className="grid grid-cols-2 gap-2 px-3 pt-2 pb-1 items-center">
-          <div className="flex items-stretch h-8 rounded-lg overflow-hidden border-2 w-full" style={{ borderColor: "#E5E1D8" }}>
-            <button onClick={() => setQty(q => Math.max(1, q - 1))} className="flex-1 flex items-center justify-center text-gray-600"><Minus className="w-4 h-4" /></button>
-            <span className="flex-1 flex items-center justify-center text-sm font-bold text-gray-900 leading-none">{qty}</span>
-            <button onClick={() => setQty(q => q + 1)} className="flex-1 flex items-center justify-center text-gray-600"><Plus className="w-4 h-4" /></button>
-          </div>
-          <span className="flex items-center justify-end h-8 text-lg font-extrabold leading-none text-right" style={{ color: N.flame, ...display }}>{activePrice}</span>
-        </div>
-        <div className="grid grid-cols-2 gap-2 px-3 pt-1">
-          {/* FIX 2: disabled INDEPENDENTE — carrinho e comprar agora não se bloqueiam mutuamente */}
+        style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))", boxShadow: "0 -6px 20px rgba(0,0,0,0.07)" }}>
+        <div className="flex items-center gap-1.5 px-2.5 pt-2">
+          {publisher && (
+            <button onClick={handlePublisherNavigate} className="w-12 flex-shrink-0 flex flex-col items-center justify-center gap-0.5 text-gray-700">
+              <Store className="w-5 h-5" />
+              <span className="text-[10px] font-semibold leading-none">Loja</span>
+            </button>
+          )}
+          {whatsappUrl && (
+            <a href={whatsappLink} target="_blank" rel="noopener noreferrer" className="w-14 flex-shrink-0 flex flex-col items-center justify-center gap-0.5" style={{ color: "#128C4A" }}>
+              <MessageCircle className="w-5 h-5" />
+              <span className="text-[10px] font-semibold leading-none">WhatsApp</span>
+            </a>
+          )}
+          {/* disabled INDEPENDENTE — carrinho e comprar agora não se bloqueiam mutuamente */}
           <button onClick={handleAddToCart} disabled={addToCart.isPending}
-            className="relative h-11 w-full disabled:opacity-60 active:scale-[0.98] transition">
-            <img src={carrinhoBtnImg} alt="Adicionar ao carrinho" draggable={false}
-              className="w-full h-full object-contain select-none pointer-events-none rounded-xl" />
-            {addToCart.isPending && (
-              <span className="absolute inset-0 flex items-center justify-center bg-white/70 rounded-xl">
-                <Loader2 className="w-4 h-4 animate-spin" style={{ color: N.ink }} />
-              </span>
-            )}
+            className="flex-1 min-w-0 h-12 rounded-full text-[13px] font-bold leading-tight text-white px-2 flex items-center justify-center disabled:opacity-60 active:scale-[0.97] transition"
+            style={{ background: N.ink }}>
+            {addToCart.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Adicionar ao carrinho"}
           </button>
           <button onClick={handleBuyNow} disabled={buyingNow}
-            className="relative h-11 w-full disabled:opacity-60 active:scale-[0.98] transition">
-            <img src={comprarBtnImg} alt="Comprar agora" draggable={false}
-              className="w-full h-full object-contain select-none pointer-events-none rounded-xl" />
-            {buyingNow && (
-              <span className="absolute inset-0 flex items-center justify-center bg-black/25 rounded-xl">
-                <Loader2 className="w-4 h-4 animate-spin text-white" />
-              </span>
-            )}
+            className="flex-1 min-w-0 h-12 rounded-full text-[13px] font-bold leading-tight text-white px-2 flex items-center justify-center disabled:opacity-60 active:scale-[0.97] transition"
+            style={{ background: `linear-gradient(90deg, #FF7A2F, ${N.flame})` }}>
+            {buyingNow ? <Loader2 className="w-4 h-4 animate-spin" /> : "Comprar agora"}
           </button>
         </div>
       </div>
