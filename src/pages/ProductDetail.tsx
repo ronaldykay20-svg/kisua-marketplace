@@ -1666,7 +1666,7 @@ const ProductDetail = () => {
         {/* Abas — por baixo do cabeçalho, sem empurrar a página */}
         <div className={`md:hidden absolute left-0 right-0 top-full border-b transition-all duration-200 ${headerSolid ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-2 pointer-events-none"}`}
           style={{ background: "#F7F0E6", borderColor: "rgba(74,46,10,0.10)" }}>
-          <div className="flex justify-between gap-1 px-2 h-10 items-center text-[12.5px] font-semibold overflow-x-auto scrollbar-hide">
+          <div className="flex justify-between gap-0.5 px-1 h-10 items-center text-[12px] font-semibold overflow-x-auto scrollbar-hide">
             {[
               { id: "produto", label: "Produto", Icon: Package },
               compareData?.items.length ? { id: "comparar", label: "Comparar", Icon: Scale } : { id: "detalhes", label: "Detalhes", Icon: LayoutGrid },
@@ -1674,9 +1674,9 @@ const ProductDetail = () => {
               { id: "recomendados", label: "Recomendados", Icon: ThumbsUp },
             ].map(t => (
               <button key={t.id} onClick={() => goToSection(t.id)}
-                className="flex items-center gap-1 h-8 mb-1 px-2.5 rounded-full transition-colors whitespace-nowrap"
+                className="flex items-center gap-1 h-8 mb-1 px-1.5 rounded-full transition-colors whitespace-nowrap"
                 style={activeTab === t.id ? { background: "#3D1C08", color: "#fff" } : { color: "#3D1C08" }}>
-                <t.Icon className="w-4 h-4" />{t.label}
+                <t.Icon className="w-3.5 h-3.5" />{t.label}
               </button>
             ))}
           </div>
