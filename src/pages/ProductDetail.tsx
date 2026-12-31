@@ -417,8 +417,10 @@ const CarouselCard = ({ product, onOpen, onAdd, liked, onLike, bestSeller, showC
           <img src={product.image} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
         </button>
         <button onClick={onLike} aria-label={liked ? "Tirar dos favoritos" : "Guardar nos favoritos"} aria-pressed={liked}
-          className="absolute top-0 right-0 w-10 h-10 rounded-full bg-white flex items-center justify-center active:scale-90 transition-transform">
-          <Heart className="w-[19px] h-[19px]" style={liked ? { fill: N.flame, color: N.flame } : { color: "#2B1A10" }} />
+          className="absolute top-0 right-0 w-11 h-11 flex items-center justify-center active:scale-90 transition-transform">
+          <span className="w-8 h-8 rounded-full flex items-center justify-center" style={{ background: "rgba(255,255,255,0.8)" }}>
+            <Heart className="w-[19px] h-[19px]" style={liked ? { fill: N.flame, color: N.flame } : { color: "#2B1A10" }} />
+          </span>
         </button>
       </div>
       {showColors && (
@@ -1344,7 +1346,8 @@ const ProductDetail = () => {
   // é tudo ou nada: mesma subcategoria, ponto final.
   const familyProducts = relatedDb.filter((p: any) => p.category_id && familyCategoryIds.includes(p.category_id));
   const relatedIsCategory = familyProducts.length >= 3;
-  const relatedProducts = (relatedIsCategory ? familyProducts : relatedDb).slice(0, 14);
+  const relatedProducts = [...(relatedIsCategory ? familyProducts : relatedDb)]
+    .sort((a: any, b: any) => b.salesCount - a.salesCount || b.discountPercent - a.discountPercent).slice(0, 14);
   const relatedHasSales = relatedProducts.some((p: any) => p.salesCount > 0);
 
   // Fila de cartões usada em "Mais nesta categoria" e em "Preços reduzidos"
