@@ -3,7 +3,7 @@ import {
   ArrowLeft, Heart, Share2, ShoppingCart, Star, Truck, Shield,
   MapPin, ChevronRight, Minus, Plus, Store, MessageCircle,
   Send, Loader2, ShieldCheck, X, Building2, Check,
-  LayoutGrid, Flame, Tag, Ruler, Package, Crown, Weight,
+  LayoutGrid, Flame, Package, 
   Play, RotateCcw, Wallet, BadgeCheck, Search,
 } from "lucide-react";
 import zanguLogo from "@/assets/navbar/zangu-logo.webp";
@@ -18,7 +18,7 @@ import { useAddToCart } from "@/hooks/useCartActions";
 import { useFavorites } from "@/hooks/useFavorites";
 import { useProductViewers } from "@/hooks/useProductViewers";
 import { toast } from "sonner";
-import { trackViewedProduct } from "@/lib/recentBrowsing";
+import { trackViewedProduct, getViewedProducts } from "@/lib/recentBrowsing";
 import { useCategoryTracking } from "@/hooks/useCategoryTracking";
 import navegarCategoriasBtnImg from "@/assets/product-buttons/navegar-categorias-btn.webp";
 import comprarBtnImg from "@/assets/product-buttons/comprar-btn.webp";
@@ -376,19 +376,35 @@ const colorKey = (v: string) => String(v || "").toLowerCase().normalize("NFD").r
 
 // Lê as variantes reais de vários produtos de uma vez: cores, se há opções e o preço mais baixo.
 const fetchCardOptions = async (ids: string[]) => {
-  const map: Record<string, { colors: { value: string; hex?: string; image?: string }[]; hasOptions: boolean; minPrice: number | null }> = {};
+  const map: Record<string, { colors: { value: string; hex?: string; image?: string }[]; sizes: string[]; allColors: string[]; hasOptions: boolean; minPrice: number | null }> = {};
   if (!ids.length) return map;
   const { data } = await supabase.from("product_variants").select("product_id,variant_type,value,image_url,price_override")
     .in("product_id", ids).eq("is_active", true).order("sort_order");
   (data || []).forEach((v: any) => {
-    const o = (map[v.product_id] ??= { colors: [], hasOptions: true, minPrice: null });
+    const o = (map[v.product_id] ??= { colors: [], sizes: [], allColors: [], hasOptions: true, minPrice: null });
     if (v.price_override > 0) o.minPrice = o.minPrice === null ? Number(v.price_override) : Math.min(o.minPrice, Number(v.price_override));
-    if (/^(cor|cores|color|colour)$/i.test(String(v.variant_type || "").trim())) {
+    const tipo = String(v.variant_type || "").trim();
+    if (/^(tamanho|tamanhos|size|numero|número)$/i.test(tipo) && v.value && !o.sizes.includes(v.value)) o.sizes.push(v.value);
+    if (/^(cor|cores|color|colour)$/i.test(tipo)) {
+      if (v.value && !o.allColors.includes(v.value)) o.allColors.push(v.value);
       const hex = COLOR_HEX[colorKey(v.value)];
       if ((hex || v.image_url) && !o.colors.some(c => c.value === v.value)) o.colors.push({ value: v.value, hex, image: v.image_url || undefined });
     }
   });
   return map;
+};
+
+// Nome da loja de cada produto (vendedor ou empresa).
+const fetchStoreNames = async (list: any[]) => {
+  const out: Record<string, string> = {};
+  const sIds = [...new Set(list.map(p => p.seller_id).filter(Boolean))]; const cIds = [...new Set(list.map(p => p.company_id).filter(Boolean))];
+  const [{ data: ss }, { data: cs }] = await Promise.all([
+    sIds.length ? supabase.from("sellers").select("id,name").in("id", sIds) : Promise.resolve({ data: [] as any[] }),
+    cIds.length ? (supabase as any).from("companies").select("id,name").in("id", cIds) : Promise.resolve({ data: [] as any[] }),
+  ]);
+  const names = Object.fromEntries([...(ss || []), ...(cs || [])].map((x: any) => [x.id, x.name]));
+  list.forEach(p => { const n = names[p.company_id] || names[p.seller_id]; if (n) out[p.id] = n; });
+  return out;
 };
 
 const deliveryLimit = () => {
@@ -458,6 +474,102 @@ const CarouselCard = ({ product, onOpen, onAdd, liked, onLike, bestSeller, showC
         )}
         <span className="block text-[12.5px] text-gray-700 leading-snug mt-1.5">{product.free_shipping ? "Frete grátis, chega" : "Entrega, chega"} <b>até {deliveryLimit()}</b></span>
       </button>
+    </div>
+  );
+};
+
+// ─── Tabela "Comparar com semelhantes" ─────────────────────────────────────────
+// Coluna dos nomes fixa à esquerda; os produtos deslizam para o lado e encaixam
+// sempre a seguir a ela. Linhas sem nenhum dado não aparecem; as que têm dados só
+// em alguns produtos mostram "-". As 4 primeiras ficam à vista, o resto em "Ver mais".
+interface CompareItem {
+  id: string; isCurrent?: boolean; image: string; title: string; price: string; oldPrice?: string | null;
+  rating: number; reviews: number; hasOptions: boolean; attrs: Record<string, string | null>;
+}
+const COMPARE_LABEL_W = 104;
+const COMPARE_COL_W = 128;
+const CompareTable = ({ items, onOpen, onAdd }: { items: CompareItem[]; onOpen: (c: CompareItem) => void; onAdd: (c: CompareItem) => void }) => {
+  const [open, setOpen] = useState(true);
+  const [all, setAll] = useState(false);
+  const scRef = useRef<HTMLDivElement>(null);
+  const [bar, setBar] = useState({ w: 100, x: 0 });
+  const measure = useCallback(() => {
+    const el = scRef.current;
+    if (!el || !el.scrollWidth) return;
+    setBar({ w: (el.clientWidth / el.scrollWidth) * 100, x: (el.scrollLeft / el.scrollWidth) * 100 });
+  }, []);
+  useEffect(() => { measure(); window.addEventListener("resize", measure); return () => window.removeEventListener("resize", measure); }, [measure, items.length, open]);
+
+  const labels = Object.keys(items[0]?.attrs || {}).filter(k => items.some(c => c.attrs[k]));
+  const shown = all ? labels : labels.slice(0, 4);
+  const line = "#E7DDD0";
+  const stick = "sticky left-0 z-10";
+
+  return (
+    <div className="bg-white border-b px-3 md:px-6 pt-5 pb-6" style={{ borderColor: "#F0EBDF" }}>
+      <button onClick={() => setOpen(o => !o)} aria-expanded={open} className="block w-full text-left">
+        <SectionTitle className={open ? "" : "!mb-0"} right={<ChevronRight className="w-6 h-6 flex-shrink-0 transition-transform duration-200" style={{ color: "#2B1A10", transform: open ? "rotate(-90deg)" : "rotate(90deg)" }} />}>
+          Comparar semelhantes
+        </SectionTitle>
+      </button>
+      {open && (
+        <div className="rounded-2xl border overflow-hidden md:w-fit md:max-w-full" style={{ borderColor: line }}>
+          <div ref={scRef} onScroll={measure} className="overflow-x-auto scrollbar-hide snap-x snap-proximity" style={{ scrollPaddingLeft: COMPARE_LABEL_W }}>
+            <table className="border-separate" style={{ borderSpacing: 0, tableLayout: "fixed", width: COMPARE_LABEL_W + COMPARE_COL_W * items.length }}>
+              <colgroup>
+                <col style={{ width: COMPARE_LABEL_W }} />
+                {items.map(c => <col key={c.id} style={{ width: COMPARE_COL_W }} />)}
+              </colgroup>
+              <thead>
+                <tr>
+                  <td className={`${stick} bg-white`} />
+                  {items.map(c => (
+                    <th key={c.id} scope="col" className="align-top text-left font-normal px-1.5 pt-2.5 pb-4 snap-start">
+                      <span className="block h-5 text-[12.5px] font-bold leading-5 whitespace-nowrap" style={{ color: N.flame }}>{c.isCurrent ? "Está a ver este" : ""}</span>
+                      <button onClick={() => onOpen(c)} disabled={c.isCurrent} aria-label={c.title} className="block w-full aspect-square overflow-hidden bg-white rounded-lg">
+                        <img src={c.image} alt="" loading="lazy" className="w-full h-full object-cover" />
+                      </button>
+                      <button onClick={() => (c.hasOptions && !c.isCurrent ? onOpen(c) : onAdd(c))}
+                        className="mt-1.5 h-10 px-3 rounded-full text-[13.5px] font-bold inline-flex items-center gap-1 text-white whitespace-nowrap active:scale-[0.96] transition" style={{ background: "#4a2812" }}>
+                        {c.hasOptions && !c.isCurrent ? "Ver opções" : <><Plus className="w-4 h-4" /> Adicionar</>}
+                      </button>
+                      <span className="block mt-2 text-[16px] font-bold leading-tight whitespace-nowrap" style={{ color: "#1f1611", ...display }}>{c.price}</span>
+                      <span className="block h-4 text-[12px] leading-4 text-gray-500 line-through whitespace-nowrap">{c.oldPrice || ""}</span>
+                      <button onClick={() => onOpen(c)} disabled={c.isCurrent} className={`block w-full text-left text-[13.5px] leading-snug line-clamp-2 min-h-[38px] mt-1 text-gray-700 ${c.isCurrent ? "" : "underline underline-offset-2"}`}>{c.title}</button>
+                      <span className="flex items-center gap-1 mt-1.5 h-4 text-[12px] text-gray-500 whitespace-nowrap">
+                        {c.reviews > 0
+                          ? <><img src={ratingImg(c.rating)} alt={`${c.rating} estrelas`} className="h-3.5 w-auto" draggable={false} />{c.reviews}</>
+                          : "Sem avaliações"}
+                      </span>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map(k => (
+                  <tr key={k}>
+                    <th scope="row" className={`${stick} px-2 py-3.5 text-center text-[13px] font-bold leading-snug border-t border-r`} style={{ background: "#FDF3E3", borderColor: line, color: "#2B1A10" }}>{k}</th>
+                    {items.map((c, i) => (
+                      <td key={c.id} className={`px-2.5 py-3.5 text-[13.5px] leading-snug align-middle border-t break-words ${i < items.length - 1 ? "border-r" : ""}`} style={{ borderColor: line, color: "#1f1611" }}>{c.attrs[k] || "-"}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {labels.length > 4 && (
+            <button onClick={() => setAll(a => !a)} aria-expanded={all} className="w-full h-[52px] flex items-center justify-center gap-2 text-[15px] font-bold border-t" style={{ borderColor: line, color: "#2B1A10" }}>
+              {all ? "Ver menos" : "Ver mais"}
+              <ChevronRight className="w-5 h-5 transition-transform duration-200" style={{ transform: all ? "rotate(-90deg)" : "rotate(90deg)" }} />
+            </button>
+          )}
+          {bar.w < 99 && (
+            <div className="px-1 pb-1.5 pt-1" aria-hidden>
+              <div className="h-1 rounded-full" style={{ width: `${bar.w}%`, marginLeft: `${bar.x}%`, background: "#D8CBBB" }} />
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 };
@@ -815,12 +927,12 @@ const ProductDetail = () => {
   // NOTA: este hook TEM de ficar aqui, antes dos "early returns" mais abaixo — chamar hooks
   // depois deles faz o número de hooks variar entre o render "a carregar" e o normal, e
   // rebenta a página com "Algo correu mal".
-  const { data: sameCategoryProducts = [] } = useQuery({
+  const { data: compareData } = useQuery({
     queryKey: ["compare_same_category", id, categoryId],
     queryFn: async () => {
       const { data } = await supabase.from("products").select("*")
         .eq("category_id", categoryId!).eq("is_active", true).neq("id", id!)
-        .order("sales_count", { ascending: false }).limit(4);
+        .order("sales_count", { ascending: false }).order("id").limit(6);
       const list = data || [];
       const ids = list.map((p: any) => p.id);
       const cMap: Record<string, string> = {};
@@ -828,13 +940,14 @@ const ProductDetail = () => {
         const { data: m } = await supabase.from("product_media").select("product_id,url").in("product_id", ids).eq("is_cover", true);
         (m || []).forEach((x: any) => { cMap[x.product_id] = x.url; });
       }
-      return list.map((p: any) => ({
-        id: p.id, title: p.title, price: fmt(p.price), rating: p.rating || 0,
-        image: cMap[p.id] || p.image_url || "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=400&h=400&fit=crop",
-        condition: p.condition || null, weight_kg: p.weight_kg || null,
-        length_cm: p.length_cm || null, width_cm: p.width_cm || null, height_cm: p.height_cm || null,
-        free_shipping: !!p.free_shipping, stock: typeof p.stock === "number" ? p.stock : null,
-      }));
+      const [opts, storeNames] = await Promise.all([fetchCardOptions([id!, ...ids]), fetchStoreNames(list)]);
+      return {
+        currentOptions: opts[id!] || null,
+        items: list.map((p: any) => ({
+          ...p, priceLabel: fmt(p.price), oldLabel: Number(p.old_price) > Number(p.price) ? fmt(p.old_price) : null,
+          image: cMap[p.id] || p.image_url || FALLBACK_IMG, options: opts[p.id] || null, storeName: storeNames[p.id] || null,
+        })),
+      };
     },
     enabled: !!isUuid && !!categoryId,
   });
@@ -909,6 +1022,27 @@ const ProductDetail = () => {
       }));
     },
     enabled: !!isUuid && !!dbProduct,
+  });
+
+  // ── Vistos recentemente — histórico guardado neste aparelho, do mais recente para o mais antigo ──
+  const { data: viewedDb = [] } = useQuery({
+    queryKey: ["recently_viewed_detail", id],
+    queryFn: async () => {
+      const ids = getViewedProducts().filter((x) => x !== id && /^[0-9a-f-]{36}$/i.test(x)).slice(0, 14);
+      if (!ids.length) return [];
+      const [{ data }, { data: m }, opts] = await Promise.all([
+        supabase.from("products").select("*").in("id", ids).eq("is_active", true),
+        supabase.from("product_media").select("product_id,url").in("product_id", ids).eq("is_cover", true),
+        fetchCardOptions(ids),
+      ]);
+      const cMap: Record<string, string> = {}; (m || []).forEach((x: any) => { cMap[x.product_id] = x.url; });
+      return (data || []).sort((a: any, b: any) => ids.indexOf(a.id) - ids.indexOf(b.id)).map((p: any) => ({
+        id: p.id, title: p.title, price: fmt(p.price), rawPrice: Number(p.price), rawOldPrice: Number(p.old_price) || 0, oldPrice: p.old_price ? fmt(p.old_price) : null,
+        image: cMap[p.id] || p.image_url || FALLBACK_IMG, rating: p.rating || 0, total_reviews: p.total_reviews || 0,
+        free_shipping: !!p.free_shipping, badge: p.badge || null, salesCount: p.sales_count || 0, options: opts[p.id] || null,
+      }));
+    },
+    enabled: !!isUuid,
   });
 
   // ── Preços reduzidos — produtos de outras categorias com desconto real (preço antigo na BD) ──
@@ -1867,125 +2001,35 @@ const ProductDetail = () => {
         </div>
 
         {/* ── COMPARAR COM PRODUTOS SEMELHANTES ── */}
-        {/* Componente 100% real (ícones + CSS), não uma imagem estática — assim o texto fica
-            sempre nítido em qualquer densidade de ecrã, as linhas alinham-se por construção
-            (mesma altura fixa nas duas colunas) e cresce sozinho para 3/4/5+ produtos sem
-            precisar de mais imagens. Só aparece quando há pelo menos 1 outro produto da MESMA
-            categoria e subcategoria. Cartões com largura fixa + scroll horizontal com snap:
-            no telemóvel cabem ~2 de cada vez (desliza para o lado para ver mais); em ecrãs
-            largos cabem 3–4 de uma vez, naturalmente, sem código extra. */}
-        {sameCategoryProducts.length >= 1 && (() => {
-          const raw = dbProduct as any;
-          const dims = (l?: number | null, w?: number | null, h?: number | null) => (l && w && h) ? `${l}×${w}×${h} cm` : "—";
-          const compareCols = [
+        {/* ── COMPARAR SEMELHANTES — só produtos exactamente da mesma categoria ── */}
+        {!!compareData?.items.length && (() => {
+          const attrs = (p: any, o: any, store: string | null): Record<string, string | null> => ({
+            "Cor": o?.allColors?.length ? o.allColors.join(", ") : null,
+            "Tamanhos": o?.sizes?.length ? o.sizes.join(", ") : null,
+            "Condição": p.condition ? (conditionLabels[p.condition] || p.condition) : null,
+            "Frete": p.free_shipping ? "Grátis" : "Pago pelo cliente",
+            "Peso": p.weight_kg ? `${String(p.weight_kg).replace(".", ",")} kg` : null,
+            "Disponível": typeof p.stock === "number" ? (p.stock > 0 ? `${p.stock} em stock` : "Esgotado") : null,
+            "Medidas": p.length_cm && p.width_cm && p.height_cm ? `${p.length_cm} × ${p.width_cm} × ${p.height_cm} cm` : null,
+            "Vendido por": store,
+            "Vendas": p.sales_count > 0 ? String(p.sales_count) : null,
+          });
+          const cur = dbProduct as any;
+          const items: CompareItem[] = [
             {
-              id: "current", isCurrent: true, image: displayImages[0]?.url, title: product.title,
-              price: activePrice, rating: product.rating || null,
-              condition: product.condition ? (conditionLabels[product.condition] || product.condition) : "—",
-              weight: product.weight_kg ? `${product.weight_kg} kg` : "—",
-              dimensions: dims(product.length_cm, product.width_cm, product.height_cm),
-              shipping: product.freeShipping ? "Grátis" : "Pago",
-              stock: typeof raw?.stock === "number" ? `${raw.stock} unid.` : "—",
+              id: id!, isCurrent: true, image: displayImages.find(i => i.type !== "video")?.url || product.image, title: product.title, price: activePrice,
+              oldPrice: product.oldPrice || null, rating: Number(cur?.rating) || 0, reviews: Number(cur?.total_reviews) || 0,
+              hasOptions: !!compareData.currentOptions?.hasOptions, attrs: attrs(cur || {}, compareData.currentOptions, publisher?.name || null),
             },
-            ...sameCategoryProducts.slice(0, 5).map((p: any) => ({
-              id: p.id, isCurrent: false, image: p.image, title: p.title,
-              price: p.price, rating: p.rating || null,
-              condition: p.condition ? (conditionLabels[p.condition] || p.condition) : "—",
-              weight: p.weight_kg ? `${p.weight_kg} kg` : "—",
-              dimensions: dims(p.length_cm, p.width_cm, p.height_cm),
-              shipping: p.free_shipping ? "Grátis" : "Pago",
-              stock: typeof p.stock === "number" ? `${p.stock} unid.` : "—",
+            ...compareData.items.map((p: any) => ({
+              id: p.id, image: p.image, title: p.title, price: p.priceLabel, oldPrice: p.oldLabel, rating: Number(p.rating) || 0, reviews: Number(p.total_reviews) || 0,
+              hasOptions: !!p.options?.hasOptions, attrs: attrs(p, p.options, p.storeName),
             })),
           ];
-
-          const ROWS = [
-            { key: "price",      label: "Preço",      Icon: Tag,        iconBg: "#DCFCE7", iconColor: "#16A34A" },
-            { key: "rating",     label: "Avaliação",   Icon: Star,       iconBg: "#FEF3C7", iconColor: "#D97706" },
-            { key: "condition",  label: "Condição",    Icon: ShieldCheck,iconBg: "#EDE9FE", iconColor: "#7C3AED" },
-            { key: "weight",     label: "Peso",        Icon: Weight,     iconBg: "#DBEAFE", iconColor: "#2563EB" },
-            { key: "dimensions", label: "Dimensões",   Icon: Ruler,      iconBg: "#FCE7F3", iconColor: "#DB2777" },
-            { key: "shipping",   label: "Frete",       Icon: Truck,      iconBg: "#FFEDD5", iconColor: "#EA580C" },
-            { key: "stock",      label: "Stock",       Icon: Package,    iconBg: "#CCFBF1", iconColor: "#0D9488" },
-          ] as const;
-          const cellValue = (c: typeof compareCols[number], key: typeof ROWS[number]["key"]) => {
-            if (key === "price") return <span className="font-black text-[13px] truncate" style={{ color: N.ink }}>{c.price}</span>;
-            if (key === "rating") return c.rating ? <span className="flex items-center gap-1 font-bold text-xs truncate" style={{ color: N.ink }}><Star className="w-3 h-3 fill-amber-400 text-amber-400 flex-shrink-0" />{Number(c.rating).toFixed(1)}</span> : <span className="text-gray-300">—</span>;
-            const v = c[key as "condition" | "weight" | "dimensions" | "shipping" | "stock"];
-            return <span className={`text-xs truncate ${v === "—" ? "text-gray-300" : "text-gray-700 font-medium"}`}>{v}</span>;
-          };
-
-          const PALETTE = [
-            { from: "#FDBA74", to: "#EA580C" }, // laranja
-            { from: "#93C5FD", to: "#2563EB" }, // azul
-            { from: "#6EE7B7", to: "#059669" }, // verde
-            { from: "#C4B5FD", to: "#7C3AED" }, // roxo
-            { from: "#FDA4AF", to: "#E11D48" }, // rosa
-            { from: "#FDE047", to: "#CA8A04" }, // amarelo
-          ];
-          const HEADER_H = 150; // altura do cabeçalho colorido+foto+nome — igual nas duas colunas, por isso tudo alinha
-          const ROW_H    = 38;  // altura de cada linha de atributo — igual nas duas colunas (mais compacto)
-
           return (
-            <div className="bg-white border-b px-3 md:px-6 py-4" style={{ borderColor: "#F0EBDF" }}>
-              <SectionTitle>Comparar semelhantes</SectionTitle>
-              <div className="overflow-x-auto snap-x snap-proximity scrollbar-hide">
-                <div className="flex items-start gap-2.5 pb-2 w-max md:mx-auto">
-
-                  {/* Coluna "Atributos" — à esquerda, ícones reais e nítidos (nunca uma foto pequena).
-                      NOTA: já não é "sticky" — ficar fixa durante o scroll horizontal estava a
-                      tapar o início do cartão do "Este produto" (o "P" e o "d" desapareciam). */}
-                  <div className="flex-shrink-0 bg-white" style={{ width: 114 }}>
-                    <div style={{ height: HEADER_H }} className="flex items-end pb-2.5">
-                      <div className="flex items-center gap-1.5">
-                        <span className="w-1 h-3.5 rounded-full flex-shrink-0" style={{ background: N.accent }} />
-                        <span className="text-[11px] font-black text-gray-900 uppercase tracking-wide">Atributos</span>
-                      </div>
-                    </div>
-                    <div className="rounded-[4px] border overflow-hidden" style={{ borderColor: "#EEE6D8" }}>
-                      {ROWS.map((r, ri) => (
-                        <div key={r.key} className="flex items-center gap-2 px-2.5" style={{ height: ROW_H, borderBottom: ri < ROWS.length - 1 ? "1px solid #F5F0E6" : "none", background: ri % 2 === 0 ? "#FBFAF7" : "#fff" }}>
-                          <div className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: r.iconBg }}>
-                            <r.Icon className="w-3.5 h-3.5" style={{ color: r.iconColor }} />
-                          </div>
-                          <span className="text-[10.5px] font-bold text-gray-600 leading-tight">{r.label}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Colunas de produtos — cabeçalho colorido com coroa + foto grande e nítida + nome, depois os valores */}
-                  {compareCols.map((c, i) => {
-                    const pal = PALETTE[i % PALETTE.length];
-                    return (
-                      <button
-                        key={c.id}
-                        onClick={() => { if (!c.isCurrent) { trackEvent(id!, "card_tap", { tapped_product_id: c.id, section: "compare" }); navigate(`/produto/${c.id}`); } }}
-                        className="flex-shrink-0 snap-start text-left rounded-[4px] overflow-hidden border shadow-sm bg-white"
-                        style={{ width: 160, borderColor: "#EEE6D8" }}
-                      >
-                        <div className="flex flex-col" style={{ height: HEADER_H }}>
-                          <div className="relative flex-shrink-0 bg-gray-50" style={{ height: 106 }}>
-                            <img src={c.image} alt={c.title} className="w-full h-full object-cover" />
-                            <div className="absolute top-1.5 left-1.5 flex items-center gap-1 px-1.5 py-0.5 rounded-full shadow-sm" style={{ background: `linear-gradient(135deg, ${pal.from}, ${pal.to})` }}>
-                              <Crown className="w-2.5 h-2.5 text-white flex-shrink-0" />
-                              <span className="text-[9px] font-bold text-white truncate max-w-[76px]">{c.isCurrent ? "Este produto" : `Opção ${i}`}</span>
-                            </div>
-                          </div>
-                          <div className="flex-1 flex items-center px-2.5" style={{ background: "#FAFAF7", borderBottom: "1px solid #F0EBDF" }}>
-                            <p className="text-[11px] font-bold text-gray-900 line-clamp-1 leading-tight w-full">{c.title}</p>
-                          </div>
-                        </div>
-                        {ROWS.map((r, ri) => (
-                          <div key={r.key} className="flex items-center justify-center px-2" style={{ height: ROW_H, borderBottom: ri < ROWS.length - 1 ? "1px solid #F5F0E6" : "none", background: ri % 2 === 0 ? "#FBFAF7" : "#fff" }}>
-                            {cellValue(c, r.key)}
-                          </div>
-                        ))}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
+            <CompareTable key={id} items={items}
+              onOpen={(c) => { trackEvent(id!, "card_tap", { tapped_product_id: c.id, section: "compare" }); navigate(`/produto/${c.id}`); }}
+              onAdd={(c) => (c.isCurrent ? handleAddToCart() : quickAdd(c))} />
           );
         })()}
 
@@ -2237,6 +2281,15 @@ const ProductDetail = () => {
             <SectionTitle className="!mb-1.5">Preços reduzidos</SectionTitle>
             <p className="text-[13.5px] mb-2.5" style={{ color: "#6b5a4d" }}>Aproveita também noutras categorias</p>
             {renderCarousel(reducedDb, "reduced")}
+          </div>
+        )}
+
+        {/* ── VISTOS RECENTEMENTE ── */}
+        {viewedDb.length >= 2 && (
+          <div className="bg-white border-b px-3 md:px-6 pt-5 pb-5" style={{ borderColor: "#F0EBDF" }}>
+            <SectionTitle className="!mb-1.5">Vistos recentemente</SectionTitle>
+            <p className="text-[13.5px] mb-2.5" style={{ color: "#6b5a4d" }}>Os últimos produtos que abriste</p>
+            {renderCarousel(viewedDb, "recently_viewed")}
           </div>
         )}
 
