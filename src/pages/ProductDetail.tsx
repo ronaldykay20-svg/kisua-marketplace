@@ -569,7 +569,7 @@ const CompareTable = ({ items, onOpen, onAdd }: { items: CompareItem[]; onOpen: 
 
   return (
     <div id="comparar" style={{ scrollMarginTop: 120, borderColor: "#F0EBDF" }} className="bg-white border-b px-2.5 md:px-6 pt-4 pb-5">
-      <div className="md:max-w-2xl">
+      <div className="lg:grid lg:grid-cols-2 lg:gap-x-6 lg:gap-y-3 lg:items-start lg:[&>*]:mt-0 lg:[&>*:first-child]:row-span-6 lg:[&>*:not(:first-child)]:col-start-2">
         <div className="relative grid grid-cols-2 gap-3">
           {pair.map(c => (
             <div key={c.id} className="relative min-w-0 flex flex-col rounded-2xl border px-2 pt-9 pb-3 text-center"
@@ -1677,14 +1677,14 @@ const ProductDetail = () => {
         boxShadow: headerSolid ? "0 2px 16px rgba(74,46,10,0.16)" : "0 1px 0 rgba(74,46,10,0.08)",
         transition: "box-shadow .25s ease",
       }}>
-        <div className="max-w-6xl mx-auto flex items-center gap-2 px-3 h-[68px]">
+        <div className="w-full flex items-center gap-2 md:gap-4 px-3 md:px-6 h-[68px]">
           <button onClick={() => navigate(-1)} aria-label="Voltar"
             className="w-10 h-10 flex-shrink-0 rounded-2xl flex items-center justify-center active:scale-95 transition-transform"
             style={{ background: "#4A2E0A", boxShadow: "0 2px 6px rgba(74,46,10,0.25)" }}>
             <ArrowLeft className="w-5 h-5 text-white" />
           </button>
 
-          <div className="relative flex-1 min-w-0 h-[52px]">
+          <div className="relative flex-1 md:flex-none md:w-[150px] min-w-0 h-[52px]">
             {/* Logótipo (no topo da página) */}
             <a href="/" aria-label="Zangu Shopping — início"
               className={`absolute inset-0 flex items-center justify-center transition-all duration-200 ${headerSolid ? "md:opacity-100 opacity-0 -translate-y-2 pointer-events-none md:pointer-events-auto md:translate-y-0" : "opacity-100 translate-y-0"}`}>
@@ -1702,6 +1702,14 @@ const ProductDetail = () => {
               </span>
             </button>
           </div>
+
+          {/* Pesquisa no computador */}
+          <form onSubmit={(e) => { e.preventDefault(); const q = String(new FormData(e.currentTarget).get("q") || "").trim(); if (q) navigate(`/pesquisa?q=${encodeURIComponent(q)}`); }}
+            className="hidden md:flex flex-1 min-w-0 items-center h-11 rounded-2xl bg-white" style={{ boxShadow: "0 1px 6px rgba(74,46,10,0.14)" }}>
+            <Search className="w-4 h-4 ml-3.5 flex-shrink-0" style={{ color: "#8A6A45" }} />
+            <input name="q" type="search" placeholder="Pesquisar no Zangu Shopping" className="flex-1 min-w-0 h-full px-2.5 bg-transparent text-[15px] focus:outline-none" style={{ color: "#4A2E0A" }} />
+            <button type="submit" className="h-9 px-6 mr-1 rounded-xl text-[13px] font-bold text-white flex-shrink-0" style={{ background: N.flame }}>Procurar</button>
+          </form>
 
           <button onClick={handleShare} aria-label="Partilhar"
             className="w-10 h-10 flex-shrink-0 rounded-2xl flex items-center justify-center bg-white active:scale-95 transition-transform"
@@ -1722,9 +1730,9 @@ const ProductDetail = () => {
         </div>
 
         {/* Abas — por baixo do cabeçalho, sem empurrar a página */}
-        <div className={`md:hidden absolute left-0 right-0 top-full border-b transition-all duration-200 ${headerSolid ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-2 pointer-events-none"}`}
+        <div className={`absolute left-0 right-0 top-full border-b transition-all duration-200 ${headerSolid ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-2 pointer-events-none"}`}
           style={{ background: "#FFF9F1", borderColor: "#FFD9B0" }}>
-          <div className="flex justify-between gap-0.5 px-1 h-12 items-center text-[12px] font-semibold overflow-x-auto scrollbar-hide">
+          <div className="flex justify-between md:justify-start gap-0.5 md:gap-4 px-1 md:px-6 h-12 items-center text-[12px] md:text-[14px] font-semibold overflow-x-auto scrollbar-hide">
             {[
               { id: "produto", label: "Produto", Icon: Package },
               compareData?.items.length ? { id: "comparar", label: "Comparar", Icon: Scale } : { id: "detalhes", label: "Detalhes", Icon: LayoutGrid },
@@ -1755,14 +1763,14 @@ const ProductDetail = () => {
         </form>
       </div>
 
-      <div className="pdp-body max-w-6xl mx-auto">
+      <div className="pdp-body w-full">
 
         {/* ── TOPO (ordem da Walmart): etiquetas, título e estrelas → galeria → preço →
              opções → destaques → como vai receber → botões → características. ── */}
-        <div className="md:grid md:grid-cols-2 md:gap-10 md:px-6 md:pt-6 md:pb-6">
+        <div className="md:grid md:grid-cols-2 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_minmax(320px,380px)] md:gap-6 2xl:gap-8 md:px-6 md:pt-5 md:pb-6">
 
           {/* GALERIA (+ no telemóvel, o título vem antes dela) */}
-          <div className="md:sticky md:top-20 md:self-start">
+          <div className="min-w-0 md:sticky md:top-[124px] md:self-start">
             <div className="md:hidden px-4 pt-3 pb-3">{titleBlock}</div>
 
             <div ref={galleryRef} className="relative md:rounded-2xl md:overflow-hidden" style={{ background: "#F6F4EF" }}>
@@ -1770,7 +1778,7 @@ const ProductDetail = () => {
                 className="flex overflow-x-auto snap-x snap-mandatory scrollbar-hide"
                 style={{ overscrollBehaviorX: "contain" }}>
                 {displayImages.map((img, i) => (
-                  <div key={`${img.url}-${i}`} className="w-full flex-shrink-0 snap-center snap-always" style={{ aspectRatio: "1/1" }}>
+                  <div key={`${img.url}-${i}`} className="w-full flex-shrink-0 snap-center snap-always md:!aspect-auto md:h-[calc(100vh-270px)] md:min-h-[400px]" style={{ aspectRatio: "1/1" }}>
                     {img.type === "video"
                       ? <video src={img.url} controls playsInline muted preload="metadata" className="w-full h-full object-contain bg-black" />
                       : <img src={img.url} alt={i === 0 ? product.title : ""} onClick={handleZoom}
@@ -1958,6 +1966,7 @@ const ProductDetail = () => {
               )}
 
               {/* QUANTIDADE + BOTÕES GRANDES */}
+              <div className="xl:hidden">
               <div className="flex items-center justify-between mt-5">
                 <span className="text-sm font-semibold text-gray-700">Quantidade</span>
                 <div className="flex items-stretch h-9 rounded-full overflow-hidden border border-gray-300">
@@ -1984,6 +1993,7 @@ const ProductDetail = () => {
                 </a>
               )}
               {lowStock && <p className="text-[13px] font-bold mt-2" style={{ color: "#C8102E" }}>Stock baixo: restam só {stockLeft}</p>}
+              </div>
 
               {/* Favoritos / partilhar (como "Adicionar à lista" da Walmart) */}
               <div className="flex items-center gap-6 mt-4 text-[13px] text-gray-700">
@@ -2019,6 +2029,47 @@ const ProductDetail = () => {
               </button>
             </div>
           </div>
+
+          {/* PAINEL DE COMPRA — só no ecrã grande; acompanha a página */}
+          <aside className="hidden xl:block xl:sticky xl:top-[124px] xl:self-start border border-gray-200 rounded-xl p-4 bg-white" style={{ boxShadow: "0 4px 18px rgba(74,46,10,0.08)" }}>
+            <p className="text-[36px] font-black leading-none tracking-tight" style={{ color: N.flame, ...display }}>{fmt(activePriceNum)}</p>
+            {hasDeal && (
+              <p className="mt-1.5 text-[13px] text-gray-500">
+                {product.oldPrice && <span className="line-through">{product.oldPrice}</span>}
+                {savingKz > 0 && <b className="ml-2" style={{ color: N.palm }}>Poupa {fmt(savingKz)}</b>}
+              </p>
+            )}
+            <p className="mt-3 text-[14px] text-gray-800">Chega <b>{formatDeliveryRange()}</b></p>
+            <p className="text-[12.5px] text-gray-500">{product.freeShipping ? "Frete grátis" : "Frete calculado no checkout"}</p>
+            {publisher && !loadingPublisher && (
+              <p className="mt-2 text-[13px] text-gray-700">Vendido por <button onClick={handlePublisherNavigate} className="font-bold underline underline-offset-2" style={{ color: LINK }}>{publisher.name}</button></p>
+            )}
+            {lowStock && <p className="text-[13px] font-bold mt-2" style={{ color: "#C8102E" }}>Stock baixo: restam só {stockLeft}</p>}
+            <div className="flex items-center justify-between mt-4">
+              <span className="text-sm font-semibold text-gray-700">Quantidade</span>
+              <div className="flex items-stretch h-9 rounded-full overflow-hidden border border-gray-300">
+                <button onClick={() => setQty(q => Math.max(1, q - 1))} aria-label="Menos" className="w-10 flex items-center justify-center text-gray-700 hover:bg-gray-100"><Minus className="w-4 h-4" /></button>
+                <span className="w-9 flex items-center justify-center text-sm font-bold text-gray-900 tabular-nums">{qty}</span>
+                <button onClick={() => setQty(q => q + 1)} aria-label="Mais" className="w-10 flex items-center justify-center text-gray-700 hover:bg-gray-100"><Plus className="w-4 h-4" /></button>
+              </div>
+            </div>
+            <button onClick={handleBuyNow} disabled={buyingNow} className="block w-full mt-3 disabled:opacity-60 transition hover:brightness-105">
+              <img src={comprarBtnImg} alt="Comprar agora" draggable={false} className="w-full h-auto" />
+            </button>
+            <button onClick={handleAddToCart} disabled={addToCart.isPending} className="block w-full mt-2 disabled:opacity-60 transition hover:brightness-105">
+              <img src={carrinhoBtnImg} alt="Adicionar ao carrinho" draggable={false} className="w-full h-auto" />
+            </button>
+            {whatsappUrl && (
+              <a href={whatsappLink} target="_blank" rel="noopener noreferrer" className="block mt-2 hover:brightness-105">
+                <img src={whatsappBtnImg} alt="Pedir no WhatsApp" className="w-full h-auto" draggable={false} />
+              </a>
+            )}
+            <div className="mt-4 pt-3 border-t border-gray-100 space-y-2 text-[13px] text-gray-700">
+              <p className="flex items-center gap-2"><ShieldCheck className="w-4 h-4 flex-shrink-0" /> Pague quando receber</p>
+              <p className="flex items-center gap-2"><Truck className="w-4 h-4 flex-shrink-0" /> Entrega em todo o país</p>
+              <p className="flex items-center gap-2"><RotateCcw className="w-4 h-4 flex-shrink-0" /> Devolução grátis até 3 dias</p>
+            </div>
+          </aside>
         </div>
 
         <div className="h-2" style={{ background: "#F4F2ED" }} />
@@ -2039,7 +2090,7 @@ const ProductDetail = () => {
         {/* ── SOBRE ESTE PRODUTO — acordeões como a Walmart (abre e fecha ao tocar) ── */}
         <div id="detalhes" style={{ scrollMarginTop: 120 }} className="bg-white px-3 md:px-6 py-5">
           <SectionTitle>Sobre este produto</SectionTitle>
-          <div className="space-y-2 md:max-w-3xl">
+          <div className="space-y-2 lg:columns-2 lg:gap-6 [&>*]:break-inside-avoid">
             <Accordion title="Detalhes do produto" open={!!openAcc.detalhes} onToggle={() => setOpenAcc(o => ({ ...o, detalhes: !o.detalhes }))}>
               <RichDescription text={product.description || "Produto disponível no ZANGU."} />
               {(dbProduct as any)?.sales_count > 0 && (
@@ -2139,7 +2190,7 @@ const ProductDetail = () => {
           );
         })()}
 
-        <div className="md:max-w-3xl">
+        <div>
         {/* ── SOBRE A LOJA / DONO DO PRODUTO — reaproveita dados que já eram pedidos
              à base de dados (nome, tipo, avaliação, vendas, seguidores, descrição
              própria da loja, outros produtos) mas nunca chegavam a aparecer no ecrã.
@@ -2281,7 +2332,7 @@ const ProductDetail = () => {
         {suggestedStores.length > 0 && (
           <div className="bg-white px-3 md:px-6 pt-6 pb-6">
             <SectionTitle>Lojas recomendadas</SectionTitle>
-            <div className="flex items-stretch gap-3 overflow-x-auto scrollbar-hide snap-x -mx-3 px-3 scroll-px-3 md:mx-0 md:px-0 md:scroll-px-0 pb-1">
+            <div className="flex items-stretch gap-3 overflow-x-auto scrollbar-hide snap-x -mx-3 px-3 scroll-px-3 md:mx-0 md:px-0 md:scroll-px-0 pb-1 md:grid md:grid-cols-[repeat(auto-fit,minmax(330px,1fr))] md:overflow-visible">
               {suggestedStores.map((st: any) => {
                 const goStore = () => { trackEvent(id!, "seller_view", { seller_id: st.id, section: "suggested_stores" }); navigate(st.__type === "company" ? `/empresa/${st.id}` : `/vendedor/${st.id}`); };
                 const cover = st.cover_url || st.banner_url;
@@ -2289,7 +2340,7 @@ const ProductDetail = () => {
                 const n = st.products.length;
                 return (
                   <div key={`${st.__type}-${st.id}`}
-                    className={`flex-shrink-0 snap-start flex flex-col rounded-2xl overflow-hidden border bg-white ${suggestedStores.length === 1 ? "w-full max-w-[420px]" : "w-[84%] max-w-[330px]"}`}
+                    className={`flex-shrink-0 snap-start flex flex-col rounded-2xl overflow-hidden border bg-white ${suggestedStores.length === 1 ? "w-full max-w-[420px]" : "w-[84%] max-w-[330px]"} md:w-full md:max-w-none`}
                     style={{ borderColor: LINK }}>
                     <button onClick={goStore} className="block w-full text-left">
                       <div className="relative w-full h-[112px]" style={{ background: "linear-gradient(120deg,#4a2812,#c8642a)" }}>
@@ -2340,7 +2391,7 @@ const ProductDetail = () => {
              as avaliações e a loja. ── */}
         <div id="recomendados" className="px-3 md:px-6 pt-6 pb-4 bg-white" style={{ scrollMarginTop: 120 }}>
           <SectionTitle className="mb-4">Também pode gostar</SectionTitle>
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-x-3 gap-y-6">
+          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-x-3 gap-y-6">
             {moreProducts.map((p: any) => (
               <ProductGridCard key={p.id} product={p} onAdd={() => quickAdd(p)}
                 onClick={() => { trackEvent(id!, "card_tap", { tapped_product_id: p.id, section: "more_products" }); navigate(`/produto/${p.id}`); }} />
@@ -2459,11 +2510,11 @@ const StoreShowcase = ({ publisher, current, others, rating, productCount, follo
         </span>
       </button>
 
-      <div className="px-3 md:px-6 py-3">
-        <p className="text-[11.5px] text-gray-500 mb-2">
+      <div className="px-3 md:px-6 py-3 lg:grid lg:grid-cols-2 lg:gap-x-6 lg:content-start">
+        <p className="text-[11.5px] text-gray-500 mb-2 lg:col-span-2">
           {productCount} {productCount === 1 ? "produto" : "produtos"} à venda{followers > 0 ? ` · ${followers} ${followers === 1 ? "seguidor" : "seguidores"}` : ""}
         </p>
-        <div className="grid grid-cols-3 gap-1.5 md:gap-3 items-stretch">
+        <div className="grid grid-cols-3 gap-1.5 md:gap-3 items-stretch lg:col-start-1 lg:row-start-2">
           {[current, ...others].map((p: any, i: number) => (
             <article key={p.id} className="relative flex flex-col min-w-0 rounded-xl bg-white overflow-hidden"
               style={{ border: i === 0 ? `2px solid ${orange}` : "1px solid #E8DFD2" }}>
@@ -2493,7 +2544,7 @@ const StoreShowcase = ({ publisher, current, others, rating, productCount, follo
           ))}
         </div>
 
-        <div className="mt-3 flex items-center justify-between rounded-xl px-2 py-2.5 text-[10.5px] font-semibold" style={{ background: "#FDF1E2", color: dark }}>
+        <div className="mt-3 lg:col-span-2 lg:row-start-3 flex items-center justify-between lg:justify-around rounded-xl px-2 py-2.5 text-[10.5px] lg:text-[13px] font-semibold" style={{ background: "#FDF1E2", color: dark }}>
           <span className="flex items-center gap-1"><ShieldCheck className="w-4 h-4" />Compra segura</span>
           <span className="w-px h-5" style={{ background: "#D9C7AE" }} />
           <span className="flex items-center gap-1"><Truck className="w-4 h-4" />Entrega disponível</span>
@@ -2502,12 +2553,12 @@ const StoreShowcase = ({ publisher, current, others, rating, productCount, follo
         </div>
 
         {(publisher.cover_url || publisher.banner_url) && (
-          <button onClick={onStore} className="block w-full mt-3 md:max-w-2xl" aria-label={`Abrir a loja ${publisher.name}`}>
+          <button onClick={onStore} className="block w-full mt-3 lg:mt-0 lg:col-start-2 lg:row-start-2 lg:self-center" aria-label={`Abrir a loja ${publisher.name}`}>
             <img src={publisher.cover_url || publisher.banner_url} alt={`Capa da loja ${publisher.name}`} loading="lazy" className="w-full rounded-xl object-cover" style={{ aspectRatio: "1200/460" }} />
           </button>
         )}
 
-        <div className="flex items-center justify-center gap-5 mt-3 text-[14px] font-semibold underline underline-offset-2" style={{ color: LINK }}>
+        <div className="lg:col-span-2 flex items-center justify-center gap-5 mt-3 text-[14px] font-semibold underline underline-offset-2" style={{ color: LINK }}>
           <button onClick={onStore} className="py-1">Ver a loja completa</button>
           {canFollow && <button onClick={onFollow} disabled={followPending} className="py-1 disabled:opacity-60">{following ? "A seguir" : "Seguir a loja"}</button>}
         </div>
@@ -2687,6 +2738,8 @@ const ProductReviewsSection = ({ productId, product, dbReviews, userOrders, pend
         <p className="text-xs mb-2 text-gray-400">Confirme que recebeu o produto para poder avaliá-lo.</p>
       )}
 
+      <div className="lg:grid lg:grid-cols-[minmax(340px,420px)_minmax(0,1fr)] lg:gap-6 lg:items-start">
+      <div className="min-w-0">
       {hasExamples && (
         <p className="mb-3 rounded-lg px-3 py-2 text-[12.5px] font-semibold" style={{ background: "#FFF1D6", color: "#7A4A00" }}>
           Site de teste: as avaliações marcadas "Exemplo" não são de clientes reais.
@@ -2847,8 +2900,10 @@ const ProductReviewsSection = ({ productId, product, dbReviews, userOrders, pend
 
       {alreadyReviewed && <p className="text-xs italic mb-2 text-gray-400">✓ Já avaliou este produto</p>}
 
+      </div>
+      <div className="min-w-0">
       {reviews ? (
-        <div ref={listRef} className="space-y-2.5">
+        <div ref={listRef} className="space-y-2.5 2xl:space-y-0 2xl:grid 2xl:grid-cols-2 2xl:gap-3 2xl:items-start">
           {shownReviews.length === 0 && <p className="text-[13px] text-gray-500 py-3 text-center">Nenhuma avaliação com este filtro.</p>}
           {shownReviews.slice(0, visible).map((review: any) => {
             const photos = photosOf(review);
@@ -2923,7 +2978,7 @@ const ProductReviewsSection = ({ productId, product, dbReviews, userOrders, pend
             );
           })}
           {shownReviews.length > visible && (
-            <button onClick={() => setVisible(v => v + 5)} className="w-full py-2 text-[14px] font-semibold underline underline-offset-2" style={{ color: LINK }}>
+            <button onClick={() => setVisible(v => v + 5)} className="w-full py-2 2xl:col-span-2 text-[14px] font-semibold underline underline-offset-2" style={{ color: LINK }}>
               Ver mais avaliações ({shownReviews.length - visible})
             </button>
           )}
@@ -2934,6 +2989,8 @@ const ProductReviewsSection = ({ productId, product, dbReviews, userOrders, pend
           <p className="text-xs mt-2 text-gray-500">Pode avaliar depois de receber a sua compra.</p>
         </div>
       )}
+      </div>
+      </div>
     </div>
   );
 };
