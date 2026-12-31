@@ -55,27 +55,27 @@ const CookieConsentBanner = () => {
 
   return (
     <div
-      className="fixed bottom-14 md:bottom-0 left-0 right-0 z-[55] px-4 py-4"
+      className="fixed bottom-14 md:bottom-0 left-0 right-0 z-[55] px-4 py-4 md:py-2"
       style={{ background: "#ffffff", borderTop: "1px solid #ecdfcf", boxShadow: "0 -4px 16px rgba(0,0,0,0.08)" }}
     >
-      <div className="max-w-screen-md mx-auto">
+      <div className="max-w-screen-md md:max-w-none mx-auto">
         {!managing ? (
-          <>
-            <p className="text-[12px] leading-relaxed mb-3 md:mb-2 md:text-center" style={{ color: "#4a3527" }}>
+          <div className="md:flex md:items-center md:justify-center md:gap-6">
+            <p className="text-[12px] leading-relaxed mb-3 md:mb-0" style={{ color: "#4a3527" }}>
               Utilizamos cookies para o site funcionar bem e para melhorar a tua experiência de compra.
               Podes aceitar tudo, rejeitar tudo, ou escolher as tuas preferências.
             </p>
             <div className="flex flex-col gap-2 md:flex-row md:justify-center md:items-center">
               <button
                 onClick={acceptAll}
-                className="w-full md:w-52 py-2.5 rounded-full font-bold text-[13px] text-white"
+                className="w-full md:w-36 py-2.5 md:py-1.5 rounded-full font-bold text-[13px] text-white"
                 style={{ background: "#1a0f07" }}
               >
                 Aceitar tudo
               </button>
               <button
                 onClick={rejectAll}
-                className="w-full md:w-52 py-2.5 rounded-full font-bold text-[13px] border"
+                className="w-full md:w-36 py-2.5 md:py-1.5 rounded-full font-bold text-[13px] border"
                 style={{ borderColor: "#1a0f07", color: "#1a0f07", background: "transparent" }}
               >
                 Rejeitar tudo
@@ -88,7 +88,7 @@ const CookieConsentBanner = () => {
                 Gerir cookies
               </button>
             </div>
-          </>
+          </div>
         ) : (
           <>
             <p className="text-[12px] leading-relaxed mb-3" style={{ color: "#4a3527" }}>

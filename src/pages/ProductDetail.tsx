@@ -538,7 +538,27 @@ const Stars = ({ value, size = 15 }: { value: number; size?: number }) => (
   </span>
 );
 const DARK = "#3D1C08";
-const CompareTable = ({ items, onOpen, onAdd }: { items: CompareItem[]; onOpen: (c: CompareItem) => void; onAdd: (c: CompareItem) => void }) => {
+/* Publicidade no computador: mostra o anúncio activo; sem anúncio, o espaço para anunciar. */
+const DesktopAd = ({ ad, className = "" }: { ad?: any; className?: string }) => {
+  const body = ad?.media_url ? (
+    ad.media_type === "video"
+      ? <video src={ad.media_url} autoPlay muted loop playsInline className="w-full h-full object-cover" />
+      : <img src={ad.media_url} alt={ad.title || "Anúncio"} loading="lazy" className="w-full h-full object-cover" />
+  ) : (
+    <span className="w-full h-full flex flex-col items-center justify-center text-center px-4 text-white" style={{ background: "linear-gradient(140deg,#4A2E0A,#FF6A00)" }}>
+      <span className="text-[22px] font-black leading-tight">O seu anúncio aqui</span>
+      <span className="mt-1 text-[13px]">Anuncie no Zangu Shopping</span>
+    </span>
+  );
+  return (
+    <div className={`hidden lg:flex flex-col min-w-0 ${className}`}>
+      <p className="text-[10px] text-right text-gray-400 uppercase tracking-wide">Publicidade</p>
+      <a href={ad?.destination_url || "/ajuda"} {...(ad?.destination_url ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="block flex-1 min-h-[220px] rounded-md overflow-hidden">{body}</a>
+    </div>
+  );
+};
+
+const CompareTable = ({ ad, items, onOpen, onAdd }: { ad?: any; items: CompareItem[]; onOpen: (c: CompareItem) => void; onAdd: (c: CompareItem) => void }) => {
   const [sel, setSel] = useState(0);
   const [current, ...others] = items;
   const other = others[sel] || others[0];
@@ -569,7 +589,7 @@ const CompareTable = ({ items, onOpen, onAdd }: { items: CompareItem[]; onOpen: 
 
   return (
     <div id="comparar" style={{ scrollMarginTop: 120, borderColor: "#F0EBDF" }} className="bg-white border-b px-2.5 md:px-6 pt-4 pb-5">
-      <div className="lg:grid lg:grid-cols-2 lg:gap-x-6 lg:gap-y-3 lg:items-start lg:[&>*]:mt-0 lg:[&>*:first-child]:row-span-6 lg:[&>*:not(:first-child)]:col-start-2">
+      <div className="lg:grid lg:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_280px] lg:gap-5 lg:items-stretch">
         <div className="relative grid grid-cols-2 gap-3">
           {pair.map(c => (
             <div key={c.id} className="relative min-w-0 flex flex-col rounded-2xl border px-2 pt-9 pb-3 text-center"
@@ -597,6 +617,7 @@ const CompareTable = ({ items, onOpen, onAdd }: { items: CompareItem[]; onOpen: 
             style={{ background: DARK, border: "3px solid #fff", boxShadow: "0 0 0 2px #FFB066, 0 4px 14px rgba(255,106,0,0.35)" }}>VS</span>
         </div>
 
+        <div className="min-w-0 lg:[&>*:first-child]:mt-0">
         <div className="mt-3 rounded-2xl border overflow-hidden" style={{ borderColor: line }}>
           {rows.map(({ label, Icon, cell }, i) => (
             <div key={label} className={`grid grid-cols-[1fr_104px_1fr] ${i ? "border-t" : ""}`} style={{ borderColor: line }}>
@@ -638,6 +659,8 @@ const CompareTable = ({ items, onOpen, onAdd }: { items: CompareItem[]; onOpen: 
             ))}
           </div>
         )}
+        </div>
+        <DesktopAd ad={ad} className="lg:hidden xl:flex" />
       </div>
     </div>
   );
@@ -2129,7 +2152,7 @@ const ProductDetail = () => {
         {/* ── SOBRE ESTE PRODUTO — acordeões como a Walmart (abre e fecha ao tocar) ── */}
         <div id="detalhes" style={{ scrollMarginTop: 120 }} className="bg-white px-3 md:px-6 py-5">
           <SectionTitle>Sobre este produto</SectionTitle>
-          <div className="space-y-2 lg:columns-2 lg:gap-6 [&>*]:break-inside-avoid">
+          <div className="space-y-2 lg:columns-2 xl:columns-3 lg:gap-5 [&>*]:break-inside-avoid">
             <Accordion title="Detalhes do produto" open={!!openAcc.detalhes} onToggle={() => setOpenAcc(o => ({ ...o, detalhes: !o.detalhes }))}>
               <RichDescription text={product.description || "Produto disponível no ZANGU."} />
               {(dbProduct as any)?.sales_count > 0 && (
@@ -2199,6 +2222,7 @@ const ProductDetail = () => {
                 ))}
               </div>
             </div>
+            <DesktopAd ad={productAds[2] || sideBannerAd} className="lg:h-[260px]" />
           </div>
         </div>
 
@@ -2223,7 +2247,7 @@ const ProductDetail = () => {
             })),
           ];
           return (
-            <CompareTable key={id} items={items}
+            <CompareTable key={id} items={items} ad={productAds[0] || sideBannerAd}
               onOpen={(c) => { trackEvent(id!, "card_tap", { tapped_product_id: c.id, section: "compare" }); navigate(`/produto/${c.id}`); }}
               onAdd={(c) => (c.isCurrent ? handleAddToCart() : quickAdd(c))} />
           );
@@ -2241,7 +2265,8 @@ const ProductDetail = () => {
             current={{ id: product.id, title: product.title, price: product.price, image: product.image, rating: Number(product.rating) || 0, reviews: Number(product.reviews) || 0, features: featureList(product.description) }}
             others={[...storeOtherProducts]
               .sort((x: any, y: any) => Number(y.categoryId === product.category_id) - Number(x.categoryId === product.category_id))
-              .slice(0, 2).map((p: any) => ({ ...p, features: featureList(p.description) }))}
+              .slice(0, 5).map((p: any) => ({ ...p, features: featureList(p.description) }))}
+            adSlot={<DesktopAd ad={productAds[1] || sideBannerAd} className="lg:col-start-2 lg:row-start-4 lg:mt-3" />}
             rating={storeRating}
             productCount={storeProductCount}
             followers={publisherFollowersCount}
@@ -2520,7 +2545,7 @@ const featureList = (text?: string | null): string[] => {
 };
 
 // Parte da loja: cabeçalho, este produto lado a lado com dois da loja, confiança e banner
-const StoreShowcase = ({ publisher, current, others, rating, productCount, followers, canFollow, following, followPending, onFollow, onStore, onOpen, onAdd }: any) => {
+const StoreShowcase = ({ adSlot, publisher, current, others, rating, productCount, followers, canFollow, following, followPending, onFollow, onStore, onOpen, onAdd }: any) => {
   const logo = publisher.logo_url || publisher.avatar_url;
   const about = publisher.description || publisher.bio;
   const province = publisher.province ? String(publisher.province).replace(/0+$/, "").trim() : "";
@@ -2532,13 +2557,13 @@ const StoreShowcase = ({ publisher, current, others, rating, productCount, follo
         <span className="w-[72px] h-[72px] rounded-full overflow-hidden flex-shrink-0 flex items-center justify-center text-2xl font-black text-white" style={{ background: dark }}>
           {logo ? <img src={logo} alt="" className="w-full h-full object-cover" /> : publisher.name.charAt(0)}
         </span>
-        <span className="flex-1 min-w-0">
+        <span className="flex-1 lg:flex-none lg:max-w-[520px] min-w-0">
           <span className="block text-[17px] leading-tight font-extrabold text-gray-900">
             {publisher.name}{publisher.is_verified && <BadgeCheck className="inline w-4 h-4 ml-1 -mt-0.5 text-white" style={{ fill: "#1D8CF0" }} />}
           </span>
           {about && <span className="block text-[11.5px] leading-snug italic text-gray-600 mt-1 line-clamp-3">{about}</span>}
         </span>
-        <span className="flex-shrink-0 w-[96px] pl-2.5 border-l flex flex-col gap-1" style={{ borderColor: "#D9C7AE" }}>
+        <span className="flex-shrink-0 w-[96px] pl-2.5 border-l flex flex-col gap-1 lg:w-auto lg:flex-row lg:items-center lg:gap-3 lg:pl-5 lg:ml-3" style={{ borderColor: "#D9C7AE" }}>
           {province && <span className="flex items-center gap-1 text-[12px] font-semibold text-gray-800"><MapPin className="w-3.5 h-3.5" />{province}</span>}
           {rating?.n ? (
             <>
@@ -2547,15 +2572,20 @@ const StoreShowcase = ({ publisher, current, others, rating, productCount, follo
             </>
           ) : <span className="text-[10.5px] leading-tight text-gray-500">Ainda sem avaliações</span>}
         </span>
+        <span className="hidden lg:flex ml-auto items-center gap-6 text-[13px] text-gray-700">
+          <span><b className="text-[18px] text-gray-900">{productCount}</b> produtos</span>
+          {followers > 0 && <span><b className="text-[18px] text-gray-900">{followers}</b> {followers === 1 ? "seguidor" : "seguidores"}</span>}
+          <span className="font-bold underline underline-offset-2" style={{ color: LINK }}>Visitar a loja</span>
+        </span>
       </button>
 
       <div className="px-3 md:px-6 py-3 lg:grid lg:grid-cols-2 lg:gap-x-6 lg:content-start">
         <p className="text-[11.5px] text-gray-500 mb-2 lg:col-span-2">
           {productCount} {productCount === 1 ? "produto" : "produtos"} à venda{followers > 0 ? ` · ${followers} ${followers === 1 ? "seguidor" : "seguidores"}` : ""}
         </p>
-        <div className="grid grid-cols-3 gap-1.5 md:gap-3 items-stretch lg:col-start-1 lg:row-start-2">
+        <div className="grid grid-cols-3 md:grid-cols-6 gap-1.5 md:gap-3 items-stretch lg:col-span-2 lg:row-start-2">
           {[current, ...others].map((p: any, i: number) => (
-            <article key={p.id} className="relative flex flex-col min-w-0 rounded-xl bg-white overflow-hidden"
+            <article key={p.id} className={`relative ${i > 2 ? "hidden md:flex" : "flex"} flex-col min-w-0 rounded-xl bg-white overflow-hidden`}
               style={{ border: i === 0 ? `2px solid ${orange}` : "1px solid #E8DFD2" }}>
               {i === 0 && <span className="absolute top-0 left-0 z-10 px-1.5 py-1 text-[9.5px] font-bold text-white rounded-br-lg flex items-center gap-0.5" style={{ background: orange }}><Star className="w-2.5 h-2.5 fill-white" />Este produto</span>}
               <button onClick={() => i > 0 && onOpen(p.id)} className="flex flex-col flex-1 text-center">
@@ -2592,11 +2622,12 @@ const StoreShowcase = ({ publisher, current, others, rating, productCount, follo
         </div>
 
         {(publisher.cover_url || publisher.banner_url) && (
-          <button onClick={onStore} className="block w-full mt-3 lg:mt-0 lg:col-start-2 lg:row-start-2 lg:self-center" aria-label={`Abrir a loja ${publisher.name}`}>
+          <button onClick={onStore} className="block w-full mt-3 lg:col-start-1 lg:row-start-4 lg:self-end" aria-label={`Abrir a loja ${publisher.name}`}>
             <img src={publisher.cover_url || publisher.banner_url} alt={`Capa da loja ${publisher.name}`} loading="lazy" className="w-full rounded-xl object-cover" style={{ aspectRatio: "1200/460" }} />
           </button>
         )}
 
+        {adSlot}
         <div className="lg:col-span-2 flex items-center justify-center gap-5 mt-3 text-[14px] font-semibold underline underline-offset-2" style={{ color: LINK }}>
           <button onClick={onStore} className="py-1">Ver a loja completa</button>
           {canFollow && <button onClick={onFollow} disabled={followPending} className="py-1 disabled:opacity-60">{following ? "A seguir" : "Seguir a loja"}</button>}
@@ -2633,7 +2664,8 @@ const ProductReviewsSection = ({ productId, product, dbReviews, userOrders, pend
   const [topic, setTopic] = useState("");
   const [search, setSearch] = useState("");
   const [order, setOrder] = useState("relevantes");
-  const [visible, setVisible] = useState(5);
+  const firstPage = typeof window !== "undefined" && window.innerWidth >= 1024 ? 9 : 5;
+  const [visible, setVisible] = useState(firstPage);
   const [zoomPhoto, setZoomPhoto] = useState<{ list: string[]; i: number } | null>(null);
   const [expanded, setExpanded] = useState<string[]>([]);
   const [openReplies, setOpenReplies] = useState<string[]>([]);
@@ -2644,8 +2676,8 @@ const ProductReviewsSection = ({ productId, product, dbReviews, userOrders, pend
     const text = `${r.rating}/5 — ${r.comment || ""}\n${window.location.href}`;
     try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); toast.success("Copiado."); } } catch { /* a pessoa fechou a janela de partilha */ }
   };
-  const pickFilter = (k: string) => { setFilter(k); setVisible(5); };
-  useEffect(() => { setFilter("todas"); setTopic(""); setSearch(""); setOrder("relevantes"); setVisible(5); setZoomPhoto(null); }, [productId]);
+  const pickFilter = (k: string) => { setFilter(k); setVisible(firstPage); };
+  useEffect(() => { setFilter("todas"); setTopic(""); setSearch(""); setOrder("relevantes"); setVisible(firstPage); setZoomPhoto(null); }, [productId]);
 
   // Votos "Útil": um por pessoa em cada avaliação
   const reviewIds = dbReviews.map((r: any) => r.id);
@@ -2693,7 +2725,7 @@ const ProductReviewsSection = ({ productId, product, dbReviews, userOrders, pend
     return !search.trim() || (r.comment || "").toLowerCase().includes(search.trim().toLowerCase());
   };
   const filtering = filter !== "todas" || !!topic || !!search.trim();
-  const clearFilters = () => { setFilter("todas"); setTopic(""); setSearch(""); setVisible(5); };
+  const clearFilters = () => { setFilter("todas"); setTopic(""); setSearch(""); setVisible(firstPage); };
   const byDate = (a: any, b: any) => +new Date(b.created_at) - +new Date(a.created_at);
   const shownReviews = dbReviews.filter(matches).sort((a: any, b: any) =>
     order === "melhores" ? b.rating - a.rating || byDate(a, b)
@@ -2778,7 +2810,7 @@ const ProductReviewsSection = ({ productId, product, dbReviews, userOrders, pend
       )}
 
       <div className="lg:grid lg:grid-cols-[minmax(340px,420px)_minmax(0,1fr)] lg:gap-6 lg:items-start">
-      <div className="min-w-0">
+      <div className="min-w-0 lg:sticky lg:top-[124px] lg:max-h-[calc(100vh-132px)] lg:overflow-y-auto scrollbar-hide">
       {hasExamples && (
         <p className="mb-3 rounded-lg px-3 py-2 text-[12.5px] font-semibold" style={{ background: "#FFF1D6", color: "#7A4A00" }}>
           Site de teste: as avaliações marcadas "Exemplo" não são de clientes reais.
@@ -2862,19 +2894,19 @@ const ProductReviewsSection = ({ productId, product, dbReviews, userOrders, pend
                 const n = dbReviews.filter((r: any) => re.test(r.comment || "")).length;
                 if (!n) return null;
                 return (
-                  <button key={label} onClick={() => { setTopic(topic === label ? "" : label); setVisible(5); }} aria-pressed={topic === label} className={`h-8 px-1.5 rounded text-[13.5px] ${topic === label ? "font-extrabold" : "font-semibold underline underline-offset-2"}`}
+                  <button key={label} onClick={() => { setTopic(topic === label ? "" : label); setVisible(firstPage); }} aria-pressed={topic === label} className={`h-8 px-1.5 rounded text-[13.5px] ${topic === label ? "font-extrabold" : "font-semibold underline underline-offset-2"}`}
                     style={{ color: LINK, background: topic === label ? "#E6F0FF" : "transparent" }}>
                     {label} ({n})
                   </button>
                 );
               })}
             </div>
-            <input value={search} onChange={e => { setSearch(e.target.value); setVisible(5); }} placeholder="Procurar nos comentários" aria-label="Procurar nos comentários"
+            <input value={search} onChange={e => { setSearch(e.target.value); setVisible(firstPage); }} placeholder="Procurar nos comentários" aria-label="Procurar nos comentários"
               className="w-full h-10 mt-3 px-3 rounded-lg border border-gray-300 text-[16px] text-gray-900 focus:outline-none" />
           </div>
           <div className="flex items-center justify-between gap-2 mb-2 text-[12.5px] text-gray-600">
             <span aria-live="polite">{shownReviews.length} de {totalReviews}{!TYPES.some(t => t[0] === filter) ? ` · ${filter} estrelas` : ""}</span>
-            <select aria-label="Ordenar" value={order} onChange={e => { setOrder(e.target.value); setVisible(5); }} className="h-8 rounded-md border border-gray-300 bg-white px-2 text-[12.5px] text-gray-900">
+            <select aria-label="Ordenar" value={order} onChange={e => { setOrder(e.target.value); setVisible(firstPage); }} className="h-8 rounded-md border border-gray-300 bg-white px-2 text-[12.5px] text-gray-900">
               <option value="relevantes">Fotos primeiro</option>
               <option value="recentes">Mais recentes</option>
               <option value="uteis">Mais úteis</option>
@@ -2942,8 +2974,8 @@ const ProductReviewsSection = ({ productId, product, dbReviews, userOrders, pend
       </div>
       <div className="min-w-0">
       {reviews ? (
-        <div ref={listRef} className="space-y-2.5 2xl:space-y-0 2xl:grid 2xl:grid-cols-2 2xl:gap-3 2xl:items-start">
-          {shownReviews.length === 0 && <p className="text-[13px] text-gray-500 py-3 text-center">Nenhuma avaliação com este filtro.</p>}
+        <div ref={listRef} className="space-y-2.5 lg:space-y-0 lg:grid lg:grid-cols-2 2xl:grid-cols-3 lg:gap-3 lg:items-start">
+          {shownReviews.length === 0 && <p className="text-[13px] text-gray-500 py-3 text-center lg:col-span-full">Nenhuma avaliação com este filtro.</p>}
           {shownReviews.slice(0, visible).map((review: any) => {
             const photos = photosOf(review);
             const votes = votesBy[review.id] || [];
@@ -2974,9 +3006,9 @@ const ProductReviewsSection = ({ productId, product, dbReviews, userOrders, pend
                   </p>
                 )}
                 {photos.length > 0 && (
-                  <div className={`grid gap-2 mt-2 ${photos.length === 1 ? "grid-cols-1 max-w-[220px]" : photos.length === 2 ? "grid-cols-2" : "grid-cols-3"}`}>
+                  <div className={`grid gap-2 mt-2 lg:flex lg:flex-wrap lg:max-w-none ${photos.length === 1 ? "grid-cols-1 max-w-[220px]" : photos.length === 2 ? "grid-cols-2" : "grid-cols-3"}`}>
                     {photos.map((url, i) => (
-                      <button key={i} onClick={() => setZoomPhoto({ list: photos, i })} aria-label={`Ver foto ${i + 1}`} className="aspect-square rounded-lg overflow-hidden border border-gray-200 bg-white">
+                      <button key={i} onClick={() => setZoomPhoto({ list: photos, i })} aria-label={`Ver foto ${i + 1}`} className="aspect-square lg:w-[104px] rounded-lg overflow-hidden border border-gray-200 bg-white">
                         <img src={url} alt="" loading="lazy" className="w-full h-full object-contain" />
                       </button>
                     ))}
@@ -3017,7 +3049,7 @@ const ProductReviewsSection = ({ productId, product, dbReviews, userOrders, pend
             );
           })}
           {shownReviews.length > visible && (
-            <button onClick={() => setVisible(v => v + 5)} className="w-full py-2 2xl:col-span-2 text-[14px] font-semibold underline underline-offset-2" style={{ color: LINK }}>
+            <button onClick={() => setVisible(v => v + 5)} className="w-full py-2 lg:col-span-full text-[14px] font-semibold underline underline-offset-2" style={{ color: LINK }}>
               Ver mais avaliações ({shownReviews.length - visible})
             </button>
           )}
