@@ -20,6 +20,22 @@ import { toast } from "sonner";
 import { trackViewedProduct } from "@/lib/recentBrowsing";
 import { useCategoryTracking } from "@/hooks/useCategoryTracking";
 import navegarCategoriasBtnImg from "@/assets/product-buttons/navegar-categorias-btn.webp";
+import comprarBtnImg from "@/assets/product-buttons/comprar-btn.webp";
+import carrinhoBtnImg from "@/assets/product-buttons/carrinho-btn.webp";
+import verLojaBtnImg from "@/assets/product-buttons/ver-loja-btn.webp";
+import freteGratisImg from "@/assets/product-badges/frete-gratis.webp";
+import badgeGarantiaImg from "@/assets/product-badges/garantia.webp";
+import rating0Img from "@/assets/product-badges/rating-0.webp";
+import rating05Img from "@/assets/product-badges/rating-0-5.webp";
+import rating1Img from "@/assets/product-badges/rating-1.webp";
+import rating15Img from "@/assets/product-badges/rating-1-5.webp";
+import rating2Img from "@/assets/product-badges/rating-2.webp";
+import rating25Img from "@/assets/product-badges/rating-2-5.webp";
+import rating3Img from "@/assets/product-badges/rating-3.webp";
+import rating35Img from "@/assets/product-badges/rating-3-5.webp";
+import rating4Img from "@/assets/product-badges/rating-4.webp";
+import rating45Img from "@/assets/product-badges/rating-4-5.webp";
+import rating5Img from "@/assets/product-badges/rating-5.webp";
 import badgeEnvioImg from "@/assets/product-badges/envio.webp";
 import badgePagamentoImg from "@/assets/product-badges/pagamento.webp";
 import badgeSuporteImg from "@/assets/product-badges/suporte.webp";
@@ -52,6 +68,10 @@ const N = {
 };
 
 const display = { fontFamily: "'Space Grotesk', sans-serif" };
+
+// Imagens das estrelas (feitas pelo Ronaldo), de meia em meia estrela.
+const RATING_IMGS = [rating0Img, rating05Img, rating1Img, rating15Img, rating2Img, rating25Img, rating3Img, rating35Img, rating4Img, rating45Img, rating5Img];
+const ratingImg = (r: number) => RATING_IMGS[Math.max(0, Math.min(10, Math.round((Number(r) || 0) * 2)))];
 
 const fmt = (n: number) =>
   Number(n).toLocaleString("pt-AO").replace(/,/g, ".") + " Kz";
@@ -307,7 +327,7 @@ const ProductGridCard = ({ product, onClick }: { product: any; onClick?: () => v
       </div>
       <div className="flex items-center gap-1.5 mt-1 text-[11px] text-gray-500 flex-wrap">
         {product.rating > 0 && (
-          <span className="flex items-center gap-0.5 font-semibold text-gray-700"><Star className="w-3 h-3 fill-amber-400 text-amber-400" />{Number(product.rating).toFixed(1)}</span>
+          <img src={ratingImg(product.rating)} alt={`${product.rating} estrelas`} className="h-3 w-auto" draggable={false} />
         )}
         {product.salesCount > 0 && <span>{product.salesCount} vendidos</span>}
         {product.free_shipping && <span className="font-semibold" style={{ color: N.palm }}>Frete grátis</span>}
@@ -1227,17 +1247,15 @@ const ProductDetail = () => {
               <div className="flex items-center gap-2 mt-2 flex-wrap text-[13px]">
                 {product.rating ? (
                   <button onClick={() => document.getElementById("avaliacoes")?.scrollIntoView({ behavior: "smooth" })} className="flex items-center gap-1">
-                    <span className="flex">
-                      {Array.from({ length: 5 }).map((_, i) => (
-                        <Star key={i} className="w-3.5 h-3.5" strokeWidth={1.5}
-                          style={i < Math.round(product.rating) ? { color: "#F5A623", fill: "#F5A623" } : { color: "#D1D5DB", fill: "#fff" }} />
-                      ))}
-                    </span>
+                    <img src={ratingImg(product.rating)} alt={`${product.rating} estrelas`} className="h-4 w-auto" draggable={false} />
                     <span className="font-bold text-gray-800">{Number(product.rating).toFixed(1)}</span>
                     {product.reviews ? <span className="text-gray-500 underline underline-offset-2">{product.reviews.toLocaleString()} avaliações</span> : null}
                   </button>
                 ) : (
-                  <span className="text-gray-400">Sem avaliações ainda</span>
+                  <span className="flex items-center gap-1.5">
+                    <img src={rating0Img} alt="" className="h-4 w-auto opacity-80" draggable={false} />
+                    <span className="text-gray-400">Sem avaliações ainda</span>
+                  </span>
                 )}
                 {salesCount > 0 && (
                   <>
@@ -1256,27 +1274,32 @@ const ProductDetail = () => {
                 </div>
               )}
 
-              {/* Vantagens em etiquetas */}
-              <div className="flex gap-1.5 mt-3 overflow-x-auto scrollbar-hide -mx-4 px-4 md:mx-0 md:px-0 md:flex-wrap">
+              {/* Frete grátis — imagem do Ronaldo, só quando o produto tem frete grátis */}
+              {product.freeShipping && (
+                <img src={freteGratisImg} alt="Frete grátis" className="h-9 w-auto mt-3" draggable={false} />
+              )}
+
+              {/* Vantagens — ícones ilustrados (imagens do Ronaldo), a deslizar para o lado */}
+              <div className="flex gap-2 mt-3 overflow-x-auto scrollbar-hide -mx-4 px-4 md:mx-0 md:px-0">
                 {[
-                  product.freeShipping ? { Icon: Truck, text: "Frete grátis", to: "/entrega-frete", strong: true } : null,
-                  { Icon: Wallet, text: "Pague na entrega", to: "/formas-pagamento" },
-                  { Icon: RotateCcw, text: "Devolução grátis 3 dias", to: "/devolucoes" },
-                  { Icon: ShieldCheck, text: "Compra segura", to: "/formas-pagamento" },
-                ].filter(Boolean).map((c: any) => (
+                  { img: badgePagamentoImg, text: "Pague na entrega", to: "/formas-pagamento" },
+                  { img: badgeEnvioImg, text: "Envio para todo o país", to: "/entrega-frete" },
+                  { img: badgeDevolucaoImg, text: "Devolução grátis 3 dias", to: "/devolucoes" },
+                  { img: badgeGarantiaImg, text: "Compra segura", to: "/formas-pagamento" },
+                  { img: badgeSuporteImg, text: "Suporte 24/7", to: "/ajuda" },
+                ].map(c => (
                   <button key={c.text} onClick={() => navigate(c.to)}
-                    className="flex-shrink-0 flex items-center gap-1 h-7 px-2.5 rounded-full text-[11.5px] font-semibold whitespace-nowrap"
-                    style={c.strong ? { background: "#E8F5EE", color: N.palm } : { background: "#F4F2ED", color: "#374151" }}>
-                    <c.Icon className="w-3.5 h-3.5" /> {c.text}
+                    className="flex-shrink-0 w-[92px] flex flex-col items-center text-center rounded-xl pt-1.5 pb-2 px-1 active:scale-[0.96] transition"
+                    style={{ background: N.paper, border: "1px solid #EEE6D8" }}>
+                    <img src={c.img} alt="" className="w-[72px] h-auto" draggable={false} />
+                    <span className="text-[10.5px] font-bold leading-tight text-gray-800 mt-0.5">{c.text}</span>
                   </button>
                 ))}
               </div>
 
               {/* Entrega */}
               <button onClick={() => navigate("/entrega-frete")} className="w-full text-left mt-3 rounded-xl px-3 py-3 flex items-start gap-3" style={{ background: N.paper, border: "1px solid #EEE6D8" }}>
-                <span className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: N.inkLight }}>
-                  <Truck className="w-[18px] h-[18px]" style={{ color: N.ink }} />
-                </span>
+                <img src={badgeEnvioImg} alt="" className="w-14 h-auto flex-shrink-0 -my-1" draggable={false} />
                 <span className="flex-1 min-w-0">
                   <span className="block text-[13px] text-gray-900">Entrega <b>{formatDeliveryRange()}</b></span>
                   <span className="block text-xs text-gray-500 mt-0.5">
@@ -1297,7 +1320,7 @@ const ProductDetail = () => {
                     </span>
                     <span className="block text-[11px] text-gray-500">{publisherKindLabel}{storeProductCount > 0 ? ` · ${storeProductCount} produtos` : ""}</span>
                   </span>
-                  <span className="text-xs font-bold flex items-center" style={{ color: N.flame }}>Ver loja <ChevronRight className="w-3.5 h-3.5" /></span>
+                  <img src={verLojaBtnImg} alt="Ver loja" className="h-9 w-auto flex-shrink-0" draggable={false} />
                 </button>
               )}
 
@@ -1325,17 +1348,17 @@ const ProductDetail = () => {
                 </div>
               </div>
 
-              {/* Botões — computador */}
+              {/* Botões — computador (imagens do Ronaldo) */}
               <div className="hidden md:flex gap-3 mt-5">
                 <button onClick={handleAddToCart} disabled={addToCart.isPending}
-                  className="flex-1 h-12 rounded-full font-bold text-[15px] text-white flex items-center justify-center gap-2 disabled:opacity-60 transition hover:brightness-110 active:scale-[0.98]"
-                  style={{ background: N.ink }}>
-                  {addToCart.isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : <ShoppingCart className="w-5 h-5" />} Adicionar ao carrinho
+                  className="flex-1 relative disabled:opacity-60 transition hover:brightness-105 active:scale-[0.98]">
+                  <img src={carrinhoBtnImg} alt="Adicionar ao carrinho" draggable={false} className="w-full h-auto select-none pointer-events-none" />
+                  {addToCart.isPending && <span className="absolute inset-0 flex items-center justify-center bg-white/70 rounded-xl"><Loader2 className="w-5 h-5 animate-spin" style={{ color: N.ink }} /></span>}
                 </button>
                 <button onClick={handleBuyNow} disabled={buyingNow}
-                  className="flex-1 h-12 rounded-full font-bold text-[15px] text-white flex items-center justify-center gap-2 disabled:opacity-60 transition hover:brightness-110 active:scale-[0.98]"
-                  style={{ background: `linear-gradient(90deg, #FF7A2F, ${N.flame})` }}>
-                  {buyingNow && <Loader2 className="w-5 h-5 animate-spin" />} Comprar agora
+                  className="flex-1 relative disabled:opacity-60 transition hover:brightness-105 active:scale-[0.98]">
+                  <img src={comprarBtnImg} alt="Comprar agora" draggable={false} className="w-full h-auto select-none pointer-events-none" />
+                  {buyingNow && <span className="absolute inset-0 flex items-center justify-center bg-black/25 rounded-xl"><Loader2 className="w-5 h-5 animate-spin text-white" /></span>}
                 </button>
               </div>
               {whatsappUrl && (
@@ -1956,32 +1979,26 @@ const ProductDetail = () => {
 
       <div className="h-24 md:hidden" aria-hidden />
 
-      {/* ── BARRA FIXA EM BAIXO (telemóvel) — loja, WhatsApp, carrinho e comprar sempre à mão ── */}
+      {/* ── BARRA FIXA EM BAIXO (telemóvel) — WhatsApp, carrinho e comprar sempre à mão ── */}
       <div className="fixed bottom-0 left-0 right-0 z-50 md:hidden bg-white border-t border-gray-200"
         style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))", boxShadow: "0 -6px 20px rgba(0,0,0,0.07)" }}>
         <div className="flex items-center gap-1.5 px-2.5 pt-2">
-          {publisher && (
-            <button onClick={handlePublisherNavigate} className="w-12 flex-shrink-0 flex flex-col items-center justify-center gap-0.5 text-gray-700">
-              <Store className="w-5 h-5" />
-              <span className="text-[10px] font-semibold leading-none">Loja</span>
-            </button>
-          )}
           {whatsappUrl && (
             <a href={whatsappLink} target="_blank" rel="noopener noreferrer" className="w-14 flex-shrink-0 flex flex-col items-center justify-center gap-0.5" style={{ color: "#128C4A" }}>
               <MessageCircle className="w-5 h-5" />
               <span className="text-[10px] font-semibold leading-none">WhatsApp</span>
             </a>
           )}
-          {/* disabled INDEPENDENTE — carrinho e comprar agora não se bloqueiam mutuamente */}
-          <button onClick={handleAddToCart} disabled={addToCart.isPending}
-            className="flex-1 min-w-0 h-12 rounded-full text-[13px] font-bold leading-tight text-white px-2 flex items-center justify-center disabled:opacity-60 active:scale-[0.97] transition"
-            style={{ background: N.ink }}>
-            {addToCart.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Adicionar ao carrinho"}
+          {/* Imagens do Ronaldo; disabled INDEPENDENTE — carrinho e comprar agora não se bloqueiam */}
+          <button onClick={handleAddToCart} disabled={addToCart.isPending} aria-label="Adicionar ao carrinho"
+            className="flex-1 min-w-0 relative h-12 disabled:opacity-60 active:scale-[0.97] transition">
+            <img src={carrinhoBtnImg} alt="Adicionar ao carrinho" draggable={false} className="w-full h-full object-contain select-none pointer-events-none" />
+            {addToCart.isPending && <span className="absolute inset-0 flex items-center justify-center bg-white/70 rounded-xl"><Loader2 className="w-4 h-4 animate-spin" style={{ color: N.ink }} /></span>}
           </button>
-          <button onClick={handleBuyNow} disabled={buyingNow}
-            className="flex-1 min-w-0 h-12 rounded-full text-[13px] font-bold leading-tight text-white px-2 flex items-center justify-center disabled:opacity-60 active:scale-[0.97] transition"
-            style={{ background: `linear-gradient(90deg, #FF7A2F, ${N.flame})` }}>
-            {buyingNow ? <Loader2 className="w-4 h-4 animate-spin" /> : "Comprar agora"}
+          <button onClick={handleBuyNow} disabled={buyingNow} aria-label="Comprar agora"
+            className="flex-1 min-w-0 relative h-12 disabled:opacity-60 active:scale-[0.97] transition">
+            <img src={comprarBtnImg} alt="Comprar agora" draggable={false} className="w-full h-full object-contain select-none pointer-events-none" />
+            {buyingNow && <span className="absolute inset-0 flex items-center justify-center bg-black/25 rounded-xl"><Loader2 className="w-4 h-4 animate-spin text-white" /></span>}
           </button>
         </div>
       </div>
