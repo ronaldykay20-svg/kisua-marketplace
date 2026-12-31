@@ -448,7 +448,7 @@ const CarouselCard = ({ product, onOpen, onAdd, liked, onLike, bestSeller, showC
   const saving = product.rawOldPrice > product.rawPrice ? product.rawOldPrice - product.rawPrice : 0;
   const opt = product.options;
   return (
-    <div className="flex-shrink-0 snap-start w-[160px] md:w-[190px] flex flex-col">
+    <div className="flex-shrink-0 snap-start w-[160px] md:w-full min-w-0 flex flex-col">
       <div className="h-7 mb-1.5 flex items-center">
         {bestSeller
           ? <span className="px-2.5 py-1 rounded-md text-[12px] font-bold leading-none" style={{ background: "#FDE8D3", color: "#8A3A10" }}>Mais vendido</span>
@@ -1592,7 +1592,7 @@ const ProductDetail = () => {
     const top = Math.max(0, ...items.map((p: any) => p.salesCount || 0));
     const showColors = items.some((p: any) => p.options?.colors?.length);
     return (
-      <div className="flex gap-4 overflow-x-auto scrollbar-hide snap-x pb-1 -mx-3 px-3 scroll-px-3 md:mx-0 md:px-0 md:scroll-px-0">
+      <div className="flex gap-4 overflow-x-auto scrollbar-hide snap-x pb-1 -mx-3 px-3 scroll-px-3 md:mx-0 md:px-0 md:grid md:grid-cols-[repeat(auto-fill,minmax(158px,1fr))] md:gap-x-3 md:gap-y-5 md:overflow-visible">
         {items.map((p: any) => (
           <CarouselCard key={p.id} product={p} showColors={showColors} bestSeller={top > 0 && p.salesCount === top}
             liked={isFavorite(p.id)}
@@ -1745,6 +1745,12 @@ const ProductDetail = () => {
                 <t.Icon className="w-3.5 h-3.5" style={{ color: "#FF6A00" }} />{t.label}
               </button>
             ))}
+            <div className="hidden md:flex ml-auto items-center gap-3">
+              <span className="hidden lg:block max-w-[260px] truncate text-[13px]" style={{ color: "#3D1C08" }}>{product.title}</span>
+              <span className="text-[19px] font-black whitespace-nowrap" style={{ color: "#FF6A00" }}>{fmt(activePriceNum)}</span>
+              <button onClick={handleAddToCart} disabled={addToCart.isPending} className="h-9 px-4 rounded-lg border-2 font-bold text-[13px] whitespace-nowrap disabled:opacity-60" style={{ borderColor: "#3D1C08", color: "#3D1C08" }}>Carrinho</button>
+              <button onClick={handleBuyNow} disabled={buyingNow} className="h-9 px-5 rounded-lg font-bold text-[13px] text-white whitespace-nowrap disabled:opacity-60" style={{ background: N.flame }}>Comprar agora</button>
+            </div>
           </div>
         </div>
       </div>
@@ -1773,7 +1779,7 @@ const ProductDetail = () => {
           <div className="min-w-0 md:sticky md:top-[124px] md:self-start">
             <div className="md:hidden px-4 pt-3 pb-3">{titleBlock}</div>
 
-            <div ref={galleryRef} className="relative md:rounded-2xl md:overflow-hidden" style={{ background: "#F6F4EF" }}>
+            <div ref={galleryRef} className="relative md:rounded-xl md:overflow-hidden md:border md:border-gray-200 md:!bg-white" style={{ background: "#F6F4EF" }}>
               <div ref={galleryTrackRef} onScroll={onGalleryScroll}
                 className="flex overflow-x-auto snap-x snap-mandatory scrollbar-hide"
                 style={{ overscrollBehaviorX: "contain" }}>
@@ -1843,7 +1849,7 @@ const ProductDetail = () => {
               <div className="mx-4 md:mx-0 px-4 py-3 text-white rounded-2xl" style={{ backgroundColor: N.flame, backgroundImage: `url(${faixaOfertaImg})`, backgroundSize: "cover", backgroundPosition: "center" }}>
                 <div className="flex items-end gap-2 flex-wrap">
                   <span className="text-sm font-bold mb-1">Agora</span>
-                  <span className="text-[34px] md:text-5xl font-black leading-none tracking-tight" style={display}>
+                  <span className="text-[34px] md:text-[38px] font-black leading-none tracking-tight" style={display}>
                     {activePrice.replace(/\s*Kz$/, "")}<span className="text-base md:text-xl font-bold ml-1">Kz</span>
                   </span>
                 </div>
@@ -1920,6 +1926,23 @@ const ProductDetail = () => {
                 </div>
               )}
 
+              {/* FICHA RÁPIDA — só no computador */}
+              {specRows.length > 0 && (
+                <div className="hidden lg:block mt-4">
+                  <p className="text-[13px] font-bold text-gray-900 mb-1.5">Ficha rápida</p>
+                  <div className="grid grid-cols-2 gap-x-5 text-[12.5px] border-t border-gray-100">
+                    {specRows.map(row => (
+                      <div key={row.label} className="flex justify-between gap-2 py-1.5 border-b border-gray-100 min-w-0">
+                        <span className="text-gray-500">{row.label}</span>
+                        {row.onClick
+                          ? <button onClick={row.onClick} className="font-semibold underline truncate" style={{ color: LINK }}>{row.value}</button>
+                          : <span className="font-semibold text-gray-900 truncate">{row.value}</span>}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {/* COMO VAI RECEBER */}
               <div className="mt-5">
                 <p className="text-[15px] font-bold text-gray-900 mb-2">Como vai receber</p>
@@ -1932,7 +1955,7 @@ const ProductDetail = () => {
                     <button key={c.title} onClick={() => navigate(c.to)}
                       className="rounded-xl px-1 pt-1.5 pb-2 flex flex-col items-center text-center active:scale-[0.97] transition"
                       style={{ background: "#FDF6E6", border: c.active ? `2px solid ${N.ink}` : "2px solid transparent" }}>
-                      <img src={c.img} alt="" className="w-full max-w-[64px] h-auto" draggable={false} />
+                      <img src={c.img} alt="" className="w-full max-w-[64px] md:max-w-[40px] h-auto" draggable={false} />
                       <span className="text-[12px] font-bold text-gray-900 leading-tight mt-0.5">{c.title}</span>
                       <span className="text-[10.5px] text-gray-500 leading-tight">{c.sub}</span>
                     </button>
@@ -2031,7 +2054,8 @@ const ProductDetail = () => {
           </div>
 
           {/* PAINEL DE COMPRA — só no ecrã grande; acompanha a página */}
-          <aside className="hidden xl:block xl:sticky xl:top-[124px] xl:self-start border border-gray-200 rounded-xl p-4 bg-white" style={{ boxShadow: "0 4px 18px rgba(74,46,10,0.08)" }}>
+          <aside className="hidden xl:block xl:self-start min-w-0 space-y-3">
+          <div className="border border-gray-200 rounded-xl p-4 bg-white" style={{ boxShadow: "0 4px 18px rgba(74,46,10,0.08)" }}>
             <p className="text-[36px] font-black leading-none tracking-tight" style={{ color: N.flame, ...display }}>{fmt(activePriceNum)}</p>
             {hasDeal && (
               <p className="mt-1.5 text-[13px] text-gray-500">
@@ -2069,6 +2093,21 @@ const ProductDetail = () => {
               <p className="flex items-center gap-2"><Truck className="w-4 h-4 flex-shrink-0" /> Entrega em todo o país</p>
               <p className="flex items-center gap-2"><RotateCcw className="w-4 h-4 flex-shrink-0" /> Devolução grátis até 3 dias</p>
             </div>
+          </div>
+          {relatedProducts.length > 0 && (
+            <div className="border border-gray-200 rounded-xl p-3 bg-white">
+              <p className="text-[14px] font-bold text-gray-900 mb-1">Veja também</p>
+              {relatedProducts.slice(0, 4).map((p: any) => (
+                <button key={p.id} onClick={() => navigate(`/produto/${p.id}`)} className="w-full flex items-center gap-3 py-2 border-t border-gray-100 text-left hover:bg-gray-50">
+                  <img src={p.image} alt="" loading="lazy" className="w-16 h-16 object-contain flex-shrink-0" />
+                  <span className="min-w-0">
+                    <span className="block text-[12.5px] leading-tight text-gray-800 line-clamp-2">{p.title}</span>
+                    <span className="block text-[15px] font-extrabold mt-0.5" style={{ color: N.flame }}>{p.price}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
           </aside>
         </div>
 

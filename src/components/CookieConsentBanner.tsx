@@ -61,28 +61,28 @@ const CookieConsentBanner = () => {
       <div className="max-w-screen-md mx-auto">
         {!managing ? (
           <>
-            <p className="text-[12px] leading-relaxed mb-3" style={{ color: "#4a3527" }}>
+            <p className="text-[12px] leading-relaxed mb-3 md:mb-2 md:text-center" style={{ color: "#4a3527" }}>
               Utilizamos cookies para o site funcionar bem e para melhorar a tua experiência de compra.
               Podes aceitar tudo, rejeitar tudo, ou escolher as tuas preferências.
             </p>
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2 md:flex-row md:justify-center md:items-center">
               <button
                 onClick={acceptAll}
-                className="w-full py-2.5 rounded-full font-bold text-[13px] text-white"
+                className="w-full md:w-52 py-2.5 rounded-full font-bold text-[13px] text-white"
                 style={{ background: "#1a0f07" }}
               >
                 Aceitar tudo
               </button>
               <button
                 onClick={rejectAll}
-                className="w-full py-2.5 rounded-full font-bold text-[13px] border"
+                className="w-full md:w-52 py-2.5 rounded-full font-bold text-[13px] border"
                 style={{ borderColor: "#1a0f07", color: "#1a0f07", background: "transparent" }}
               >
                 Rejeitar tudo
               </button>
               <button
                 onClick={() => setManaging(true)}
-                className="w-full py-2 text-[12px] font-semibold underline"
+                className="w-full md:w-auto md:px-3 py-2 text-[12px] font-semibold underline"
                 style={{ color: "#7a5a44" }}
               >
                 Gerir cookies
