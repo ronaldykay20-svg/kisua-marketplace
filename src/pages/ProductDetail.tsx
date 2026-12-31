@@ -2275,7 +2275,7 @@ const ProductDetail = () => {
                 return (
                   <div key={`${st.__type}-${st.id}`}
                     className={`flex-shrink-0 snap-start flex flex-col rounded-2xl overflow-hidden border bg-white ${suggestedStores.length === 1 ? "w-full max-w-[420px]" : "w-[84%] max-w-[330px]"}`}
-                    style={{ borderColor: "#EADFCF" }}>
+                    style={{ borderColor: LINK }}>
                     <button onClick={goStore} className="block w-full text-left">
                       <div className="relative w-full h-[112px]" style={{ background: "linear-gradient(120deg,#4a2812,#c8642a)" }}>
                         {cover && <img src={cover} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />}
