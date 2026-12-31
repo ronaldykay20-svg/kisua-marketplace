@@ -1664,7 +1664,7 @@ const ProductDetail = () => {
   };
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="pdp-texto min-h-screen bg-white">
       {zoomOpen && <ZoomLightbox images={displayImages} index={selectedImage} onClose={() => { setZoomOpen(false); requestAnimationFrame(() => scrollGalleryTo(selectedImage, false)); }} onChange={setSelectedImage} onShare={handleShare} />}
 
       {/* ── CABEÇALHO ── com as cores da marca (creme + castanho), igual ao resto do site.

@@ -118,3 +118,11 @@
 .pdp-body .rounded-xl,
 .pdp-body .rounded-2xl,
 .pdp-body .rounded-3xl { border-radius: 3px !important; }
+
+/* Página do produto: textos corridos de uma borda à outra do cartão */
+.pdp-texto p:not(.text-center):not(.text-right):not(.truncate),
+.pdp-texto li {
+  text-align: justify;
+  -webkit-hyphens: auto;
+  hyphens: auto;
+}
