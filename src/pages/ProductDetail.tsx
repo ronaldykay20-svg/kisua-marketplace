@@ -365,29 +365,100 @@ const Accordion = ({ title, open, onToggle, children }: { title: string; open: b
   </div>
 );
 
-// Cartão dos carrosséis (Itens semelhantes): foto, "+ Adicionar", preço, título, estrelas e entrega.
-const CarouselCard = ({ product, onOpen, onAdd }: { product: any; onOpen: () => void; onAdd: () => void }) => (
-  <div className="flex-shrink-0 snap-start w-[150px] md:w-[180px] flex flex-col">
-    <button onClick={onOpen} className="relative w-full rounded-xl overflow-hidden" style={{ aspectRatio: "1/1", background: "#F3F1EC" }}>
-      <img src={product.image} alt={product.title} loading="lazy" decoding="async" className="w-full h-full object-cover" />
-      {product.discountPercent > 0 && <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded-md text-[11px] font-black text-white" style={{ background: N.flame }}>-{product.discountPercent}%</span>}
-    </button>
-    <button onClick={onAdd} className="self-start mt-2 h-8 px-3 rounded-full text-[12px] font-bold flex items-center gap-1 text-white active:scale-[0.96] transition" style={{ background: N.ink }}>
-      <Plus className="w-3.5 h-3.5" /> Adicionar
-    </button>
-    <button onClick={onOpen} className="text-left mt-1.5">
-      <span className="block text-[16px] font-black leading-tight" style={{ color: N.flame, ...display }}>{product.price}</span>
-      {product.oldPrice && <span className="block text-[11px] text-gray-400 line-through">{product.oldPrice}</span>}
-      <span className="block text-[12.5px] text-gray-800 leading-snug line-clamp-2 mt-0.5">{product.title}</span>
-      {product.rating > 0 && (
-        <span className="flex items-center gap-1 mt-1 text-[11px] text-gray-500">
-          <img src={ratingImg(product.rating)} alt="" className="h-3 w-auto" draggable={false} />{product.total_reviews > 0 ? product.total_reviews : ""}
-        </span>
+// Cores que os vendedores escrevem nas variantes → bolinha no cartão.
+const COLOR_HEX: Record<string, string> = {
+  preto: "#111111", branco: "#FFFFFF", cinzento: "#8A8A8A", cinza: "#8A8A8A", prateado: "#C9CCD1", prata: "#C9CCD1",
+  dourado: "#C9A227", vermelho: "#D32020", bordo: "#6E1423", rosa: "#F27D9B", lilas: "#B7A3D9", roxo: "#6B3FA0",
+  azul: "#1F5FD0", "azul-escuro": "#15254A", "azul-claro": "#8FB8F0", verde: "#2E7D4F", "verde-escuro": "#17442F",
+  amarelo: "#F2C318", laranja: "#EE7A1B", castanho: "#6B4226", bege: "#D9BF97", creme: "#F0E3CB",
+};
+const colorKey = (v: string) => String(v || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().replace(/\s+/g, "-");
+
+// Lê as variantes reais de vários produtos de uma vez: cores, se há opções e o preço mais baixo.
+const fetchCardOptions = async (ids: string[]) => {
+  const map: Record<string, { colors: { value: string; hex?: string; image?: string }[]; hasOptions: boolean; minPrice: number | null }> = {};
+  if (!ids.length) return map;
+  const { data } = await supabase.from("product_variants").select("product_id,variant_type,value,image_url,price_override")
+    .in("product_id", ids).eq("is_active", true).order("sort_order");
+  (data || []).forEach((v: any) => {
+    const o = (map[v.product_id] ??= { colors: [], hasOptions: true, minPrice: null });
+    if (v.price_override > 0) o.minPrice = o.minPrice === null ? Number(v.price_override) : Math.min(o.minPrice, Number(v.price_override));
+    if (/^(cor|cores|color|colour)$/i.test(String(v.variant_type || "").trim())) {
+      const hex = COLOR_HEX[colorKey(v.value)];
+      if ((hex || v.image_url) && !o.colors.some(c => c.value === v.value)) o.colors.push({ value: v.value, hex, image: v.image_url || undefined });
+    }
+  });
+  return map;
+};
+
+const deliveryLimit = () => {
+  const d = new Date(); d.setDate(d.getDate() + 3);
+  return new Intl.DateTimeFormat("pt-PT", { day: "numeric", month: "long" }).format(d);
+};
+
+// Cartão dos carrosséis: etiqueta, foto com coração, cores, botão, preço, poupança, título, estrelas e entrega.
+// "Mais vendido" só aparece com vendas reais; cada linha só existe quando há dados.
+const CarouselCard = ({ product, onOpen, onAdd, liked, onLike, bestSeller, showColors }: { product: any; onOpen: () => void; onAdd: () => void; liked: boolean; onLike: () => void; bestSeller?: boolean; showColors?: boolean }) => {
+  const saving = product.rawOldPrice > product.rawPrice ? product.rawOldPrice - product.rawPrice : 0;
+  const opt = product.options;
+  return (
+    <div className="flex-shrink-0 snap-start w-[160px] md:w-[190px] flex flex-col">
+      <div className="h-7 mb-1.5 flex items-center">
+        {bestSeller
+          ? <span className="px-2.5 py-1 rounded-md text-[12px] font-bold leading-none" style={{ background: "#FDE8D3", color: "#8A3A10" }}>Mais vendido</span>
+          : saving > 0
+            ? <span className="px-2.5 py-[3px] rounded-md text-[12px] font-semibold leading-tight border" style={{ borderColor: "#B4501E", color: "#B4501E" }}>Preço reduzido</span>
+            : product.badge
+              ? <span className="px-2.5 py-1 rounded-md text-[12px] font-bold leading-none truncate" style={{ background: N.inkLight, color: N.ink }}>{product.badge}</span>
+              : null}
+      </div>
+      <div className="relative w-full">
+        <button onClick={onOpen} aria-label={product.title} className="block w-full rounded-xl overflow-hidden bg-white" style={{ aspectRatio: "1/1" }}>
+          <img src={product.image} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
+        </button>
+        <button onClick={onLike} aria-label={liked ? "Tirar dos favoritos" : "Guardar nos favoritos"} aria-pressed={liked}
+          className="absolute top-0 right-0 w-10 h-10 rounded-full bg-white flex items-center justify-center active:scale-90 transition-transform">
+          <Heart className="w-[19px] h-[19px]" style={liked ? { fill: N.flame, color: N.flame } : { color: "#2B1A10" }} />
+        </button>
+      </div>
+      {showColors && (
+        <div className="h-5 mt-2 flex items-center gap-2.5" aria-label={opt?.colors?.length ? `Cores: ${opt.colors.map((c: any) => c.value).join(", ")}` : undefined}>
+          {(opt?.colors || []).slice(0, 5).map((c: any) => (
+            <span key={c.value} className="w-[17px] h-[17px] rounded-full border border-black/15 bg-cover bg-center"
+              style={c.hex ? { background: c.hex } : { backgroundImage: `url(${c.image})` }} />
+          ))}
+          {(opt?.colors?.length || 0) > 5 && <span className="text-[12px] text-gray-500">+{opt.colors.length - 5}</span>}
+        </div>
       )}
-      <span className="block text-[11px] text-gray-600 mt-1">{product.free_shipping ? "Frete grátis · " : ""}Chega {formatDeliveryRange()}</span>
-    </button>
-  </div>
-);
+      <button onClick={opt?.hasOptions ? onOpen : onAdd}
+        className="self-start mt-2 h-10 px-4 rounded-full text-[14px] font-bold flex items-center gap-1.5 text-white active:scale-[0.96] transition" style={{ background: "#4a2812" }}>
+        {opt?.hasOptions ? "Ver opções" : <><Plus className="w-[18px] h-[18px]" /> Adicionar</>}
+      </button>
+      <button onClick={onOpen} className="text-left mt-2.5">
+        <span className="flex items-baseline gap-1 whitespace-nowrap" style={{ color: saving ? N.palm : "#2B1A10", ...display }}>
+          {saving > 0 && <span className="text-[14px] font-bold">Agora</span>}
+          <span className="text-[19px] font-bold leading-tight">{product.price}</span>
+        </span>
+        {saving > 0 && (
+          <>
+            <span className="block text-[13px] text-gray-500 line-through leading-tight">{product.oldPrice}</span>
+            <span className="flex items-center gap-1.5 mt-1 text-[12.5px] font-bold whitespace-nowrap" style={{ color: N.palm }}>
+              <span className="px-1.5 py-0.5 rounded" style={{ background: "#E6F4EC" }}>Poupa</span>{fmt(saving)}
+            </span>
+          </>
+        )}
+        {opt?.minPrice != null && opt.minPrice < product.rawPrice && <span className="block text-[12.5px] text-gray-600 mt-1">Opções desde {fmt(opt.minPrice)}</span>}
+        <span className="block text-[14px] text-gray-900 leading-snug line-clamp-3 mt-1.5">{product.title}</span>
+        {product.rating > 0 && product.total_reviews > 0 && (
+          <span className="flex items-center gap-1.5 mt-1.5 text-[12.5px] text-gray-500">
+            <img src={ratingImg(product.rating)} alt={`${product.rating} estrelas`} className="h-3.5 w-auto" draggable={false} />{product.total_reviews}
+          </span>
+        )}
+        <span className="block text-[12.5px] text-gray-700 leading-snug mt-1.5">{product.free_shipping ? "Frete grátis, chega" : "Entrega, chega"} <b>até {deliveryLimit()}</b></span>
+      </button>
+    </div>
+  );
+};
 
 // Esqueleto cinzento enquanto os produtos carregam (sem camadas por cima que
 // possam bloquear toques — só blocos simples).
@@ -820,8 +891,9 @@ const ProductDetail = () => {
 
       const ids = collected.map((p: any) => p.id); const cMap: Record<string, string> = {};
       if (ids.length) { const { data: m } = await supabase.from("product_media").select("product_id,url").in("product_id", ids).eq("is_cover", true); (m || []).forEach((x: any) => { cMap[x.product_id] = x.url; }); }
+      const opts = await fetchCardOptions(ids);
       return collected.map((p: any) => ({
-        id: p.id, title: p.title, price: fmt(p.price), rawPrice: p.price, rating: p.rating || 0,
+        id: p.id, title: p.title, price: fmt(p.price), rawPrice: Number(p.price), rating: p.rating || 0,
         image: cMap[p.id] || p.image_url || "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=400&h=400&fit=crop",
         condition: p.condition || null, weight_kg: p.weight_kg || null,
         length_cm: p.length_cm || null, width_cm: p.width_cm || null, height_cm: p.height_cm || null,
@@ -830,9 +902,34 @@ const ProductDetail = () => {
         oldPrice: p.old_price ? fmt(p.old_price) : null,
         discountPercent: p.discount_percent || 0,
         badge: p.badge || null,
+        category_id: p.category_id || null, salesCount: p.sales_count || 0,
+        rawOldPrice: Number(p.old_price) || 0, options: opts[p.id] || null,
       }));
     },
     enabled: !!isUuid && !!dbProduct,
+  });
+
+  // ── Preços reduzidos — produtos de outras categorias com desconto real (preço antigo na BD) ──
+  const { data: reducedDb = [] } = useQuery({
+    queryKey: ["reduced_products", id, familyCategoryIds.join(",")],
+    queryFn: async () => {
+      let q = supabase.from("products").select("*").eq("is_active", true).neq("id", id!).gt("discount_percent", 0).not("old_price", "is", null);
+      if (familyCategoryIds.length) q = q.not("category_id", "in", `(${familyCategoryIds.join(",")})`);
+      const { data } = await q.order("discount_percent", { ascending: false }).order("id").limit(14);
+      const ids = (data || []).map((p: any) => p.id); const cMap: Record<string, string> = {};
+      const [{ data: m }, opts] = await Promise.all([
+        ids.length ? supabase.from("product_media").select("product_id,url").in("product_id", ids).eq("is_cover", true) : Promise.resolve({ data: [] as any[] }),
+        fetchCardOptions(ids),
+      ]);
+      (m || []).forEach((x: any) => { cMap[x.product_id] = x.url; });
+      return (data || []).map((p: any) => ({
+        id: p.id, title: p.title, price: fmt(p.price), rawPrice: Number(p.price), rawOldPrice: Number(p.old_price) || 0, oldPrice: fmt(p.old_price),
+        image: cMap[p.id] || p.image_url || FALLBACK_IMG, rating: p.rating || 0, total_reviews: p.total_reviews || 0,
+        free_shipping: !!p.free_shipping, badge: p.badge || null, salesCount: p.sales_count || 0, options: opts[p.id] || null,
+      }));
+    },
+    enabled: !!isUuid && !!dbProduct,
+    staleTime: 5 * 60 * 1000,
   });
 
   useEffect(() => {
@@ -1245,7 +1342,27 @@ const ProductDetail = () => {
   // a categoria-mãe bate automaticamente). Query própria, sem os fallbacks relaxados de
   // "related_products" (mesmo vendedor, título parecido, mais vendidos em geral) — aqui
   // é tudo ou nada: mesma subcategoria, ponto final.
-  const relatedProducts = relatedDb.slice(0, 20);
+  const familyProducts = relatedDb.filter((p: any) => p.category_id && familyCategoryIds.includes(p.category_id));
+  const relatedIsCategory = familyProducts.length >= 3;
+  const relatedProducts = (relatedIsCategory ? familyProducts : relatedDb).slice(0, 14);
+  const relatedHasSales = relatedProducts.some((p: any) => p.salesCount > 0);
+
+  // Fila de cartões usada em "Mais nesta categoria" e em "Preços reduzidos"
+  const renderCarousel = (items: any[], section: string) => {
+    const top = Math.max(0, ...items.map((p: any) => p.salesCount || 0));
+    const showColors = items.some((p: any) => p.options?.colors?.length);
+    return (
+      <div className="flex gap-4 overflow-x-auto scrollbar-hide snap-x pb-1 -mx-3 px-3 scroll-px-3 md:mx-0 md:px-0 md:scroll-px-0">
+        {items.map((p: any) => (
+          <CarouselCard key={p.id} product={p} showColors={showColors} bestSeller={top > 0 && p.salesCount === top}
+            liked={isFavorite(p.id)}
+            onLike={() => { if (!user) { navigate("/auth"); return; } toggleFavorite(p.id); }}
+            onOpen={() => { trackEvent(id!, "card_tap", { tapped_product_id: p.id, section }); navigate(`/produto/${p.id}`); }}
+            onAdd={() => quickAdd(p)} />
+        ))}
+      </div>
+    );
+  };
   const popularityBadge = product.reviews && product.reviews > 200 ? `Em ${Math.floor(product.reviews / 5)}+ carrinhos` : null;
 
   const VariantPill = ({ v, selected, onSelect, type }: { v: any; selected: boolean; onSelect: () => void; type: string }) => {
@@ -1666,17 +1783,14 @@ const ProductDetail = () => {
 
         <div className="h-2" style={{ background: "#F4F2ED" }} />
 
-        {/* ── ITENS SEMELHANTES — carrossel com "+ Adicionar" (como a Walmart) ── */}
+        {/* ── MAIS NESTA CATEGORIA — só diz "mais vendidos" quando há vendas reais ── */}
         {relatedProducts.length > 0 && (
-          <div className="bg-white px-3 md:px-6 pt-5 pb-4">
-            <SectionTitle>Itens semelhantes</SectionTitle>
-            <div className="flex gap-3 overflow-x-auto scrollbar-hide snap-x pb-1 -mx-3 px-3 md:mx-0 md:px-0">
-              {relatedProducts.map((p: any) => (
-                <CarouselCard key={p.id} product={p}
-                  onOpen={() => { trackEvent(id!, "card_tap", { tapped_product_id: p.id, section: "related" }); navigate(`/produto/${p.id}`); }}
-                  onAdd={() => quickAdd(p)} />
-              ))}
-            </div>
+          <div className="bg-white px-3 md:px-6 pt-5 pb-5">
+            <SectionTitle className="!mb-1.5">{relatedIsCategory ? (relatedHasSales ? "Populares nesta categoria" : "Mais nesta categoria") : "Itens semelhantes"}</SectionTitle>
+            <p className="text-[13.5px] mb-2.5" style={{ color: "#6b5a4d" }}>
+              {relatedIsCategory ? (relatedHasSales ? "Os mais vendidos primeiro" : "Compara e escolhe o melhor para ti") : "Produtos parecidos com este"}
+            </p>
+            {renderCarousel(relatedProducts, "related")}
           </div>
         )}
 
@@ -2113,6 +2227,15 @@ const ProductDetail = () => {
           </div>
         )}
 
+
+        {/* ── PREÇOS REDUZIDOS — descontos noutras categorias ── */}
+        {reducedDb.length >= 3 && (
+          <div className="bg-white border-b px-3 md:px-6 pt-5 pb-5" style={{ borderColor: "#F0EBDF" }}>
+            <SectionTitle className="!mb-1.5">Preços reduzidos</SectionTitle>
+            <p className="text-[13.5px] mb-2.5" style={{ color: "#6b5a4d" }}>Aproveita também noutras categorias</p>
+            {renderCarousel(reducedDb, "reduced")}
+          </div>
+        )}
 
         {/* ── AVALIAÇÕES ── */}
         <div id="avaliacoes" style={{ scrollMarginTop: 104 }} />
