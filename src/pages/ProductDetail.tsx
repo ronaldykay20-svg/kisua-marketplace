@@ -2589,7 +2589,7 @@ const StoreShowcase = ({ adSlot, publisher, current, others, rating, productCoun
               style={{ border: i === 0 ? `2px solid ${orange}` : "1px solid #E8DFD2" }}>
               {i === 0 && <span className="absolute top-0 left-0 z-10 px-1.5 py-1 text-[9.5px] font-bold text-white rounded-br-lg flex items-center gap-0.5" style={{ background: orange }}><Star className="w-2.5 h-2.5 fill-white" />Este produto</span>}
               <button onClick={() => i > 0 && onOpen(p.id)} className="flex flex-col flex-1 text-center">
-                <span className="relative block w-full mt-3" style={{ paddingTop: "100%" }}>
+                <span className="relative block w-full mt-3 lg:!pt-0 lg:h-[170px]" style={{ paddingTop: "100%" }}>
                   <img src={p.image} alt={p.title} loading="lazy" className="absolute inset-0 w-full h-full object-contain p-1" />
                 </span>
                 <span className="block px-1 mt-1 text-[12px] leading-tight text-gray-900 line-clamp-2 min-h-[30px]">{p.title}</span>
