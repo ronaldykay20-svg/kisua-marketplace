@@ -571,37 +571,35 @@ const ProductDetail = () => {
     enabled: !!publisher?.id && !!isUuid,
   });
 
-  // ── Lojas recomendadas — lojas verificadas com mais vendas (dados reais),
-  // cada uma com 3 produtos mais vendidos. Nunca inclui a loja deste produto.
+  // ── Lojas recomendadas — lojas activas verificadas ou em destaque, cada uma
+  // com os seus 3 produtos mais vendidos e o número real de produtos.
+  // Nunca inclui a loja deste produto.
   const { data: suggestedStores = [] } = useQuery({
     queryKey: ["suggested_stores", publisher?.__type, publisher?.id],
     queryFn: async () => {
-      const [{ data: comps }, { data: sells }] = await Promise.all([
-        (supabase as any).from("companies").select("id,name,logo_url,banner_url,is_verified,rating,total_sales").eq("is_verified", true).order("total_sales", { ascending: false }).limit(6),
-        supabase.from("sellers").select("id,name,logo_url,avatar_url,banner_url,is_verified,rating,total_sales").eq("is_verified", true).order("total_sales", { ascending: false }).limit(6),
-      ]);
-      const stores = [
-        ...((comps as any[]) || []).map((c: any) => ({ ...c, __type: "company" })),
-        ...((sells as any[]) || []).map((x: any) => ({ ...x, __type: "seller" })),
-      ].filter((x: any) => !(x.id === publisher?.id && x.__type === publisher?.__type))
-        .sort((a: any, b: any) => (b.total_sales || 0) - (a.total_sales || 0))
-        .slice(0, 8);
+      const load = async (table: "companies" | "sellers", type: "company" | "seller") => {
+        const { data } = await (supabase as any).from(table).select("*").eq("is_active", true)
+          .or("is_verified.eq.true,is_featured.eq.true")
+          .order("total_sales", { ascending: false }).order("featured_order", { ascending: true }).limit(7);
+        return ((data as any[]) || []).map((x: any) => ({ ...x, __type: type }));
+      };
+      const [comps, sells] = await Promise.all([load("companies", "company"), load("sellers", "seller")]);
+      const stores = [...comps, ...sells]
+        .filter((x: any) => !(x.id === publisher?.id && x.__type === publisher?.__type))
+        .sort((x: any, y: any) => (y.total_sales || 0) - (x.total_sales || 0) || (x.featured_order || 0) - (y.featured_order || 0))
+        .slice(0, 6);
       if (!stores.length) return [];
-      const compIds = stores.filter((x: any) => x.__type === "company").map((x: any) => x.id);
-      const sellIds = stores.filter((x: any) => x.__type === "seller").map((x: any) => x.id);
-      const [{ data: pc }, { data: ps }] = await Promise.all([
-        compIds.length ? supabase.from("products").select("id,company_id,image_url,price").eq("is_active", true).in("company_id", compIds).order("sales_count", { ascending: false }).limit(40) : Promise.resolve({ data: [] as any[] }),
-        sellIds.length ? supabase.from("products").select("id,seller_id,image_url,price").eq("is_active", true).in("seller_id", sellIds).order("sales_count", { ascending: false }).limit(40) : Promise.resolve({ data: [] as any[] }),
-      ]);
-      const prods = [...((pc as any[]) || []), ...((ps as any[]) || [])];
-      const ids = prods.map((x: any) => x.id); const cMap: Record<string, string> = {};
+      const lists = await Promise.all(stores.map((st: any) =>
+        supabase.from("products").select("id,title,image_url,price", { count: "exact" }).eq("is_active", true)
+          .eq(st.__type === "company" ? "company_id" : "seller_id", st.id)
+          .order("sales_count", { ascending: false }).order("created_at", { ascending: false }).limit(3)
+      ));
+      const ids = lists.flatMap((l: any) => (l.data || []).map((x: any) => x.id)); const cMap: Record<string, string> = {};
       if (ids.length) { const { data: m } = await supabase.from("product_media").select("product_id,url").in("product_id", ids).eq("is_cover", true); (m || []).forEach((x: any) => { cMap[x.product_id] = x.url; }); }
-      return stores.map((st: any) => ({
+      return stores.map((st: any, i: number) => ({
         ...st,
-        products: prods
-          .filter((x: any) => (st.__type === "company" ? x.company_id : x.seller_id) === st.id)
-          .slice(0, 3)
-          .map((x: any) => ({ id: x.id, image: cMap[x.id] || x.image_url || FALLBACK_IMG, price: fmt(x.price) })),
+        productCount: lists[i].count || 0,
+        products: ((lists[i].data as any[]) || []).map((x: any) => ({ id: x.id, title: x.title, image: cMap[x.id] || x.image_url || FALLBACK_IMG, price: fmt(x.price) })),
       })).filter((st: any) => st.products.length > 0);
     },
     enabled: !!isUuid && !loadingPublisher,
@@ -2147,40 +2145,55 @@ const ProductDetail = () => {
           </div>
         )}
 
-        {/* ── LOJAS RECOMENDADAS — lojas verificadas com mais vendas, com 3 produtos cada ── */}
+        {/* ── LOJAS RECOMENDADAS — capa, legenda da loja e fotos grandes ── */}
         {suggestedStores.length > 0 && (
-          <div className="bg-white px-3 md:px-6 pt-6 pb-5">
+          <div className="bg-white px-3 md:px-6 pt-6 pb-6">
             <SectionTitle>Lojas recomendadas</SectionTitle>
-            <div className="flex gap-3 overflow-x-auto scrollbar-hide snap-x pb-1 -mx-3 px-3 md:mx-0 md:px-0">
+            <div className="flex items-stretch gap-3 overflow-x-auto scrollbar-hide snap-x -mx-3 px-3 scroll-px-3 md:mx-0 md:px-0 md:scroll-px-0 pb-1">
               {suggestedStores.map((st: any) => {
                 const goStore = () => { trackEvent(id!, "seller_view", { seller_id: st.id, section: "suggested_stores" }); navigate(st.__type === "company" ? `/empresa/${st.id}` : `/vendedor/${st.id}`); };
+                const cover = st.cover_url || st.banner_url;
+                const legenda = st.description || st.bio;
+                const n = st.products.length;
                 return (
-                  <div key={`${st.__type}-${st.id}`} className="flex-shrink-0 snap-start w-[250px] rounded-2xl overflow-hidden border border-gray-200 bg-white">
+                  <div key={`${st.__type}-${st.id}`}
+                    className={`flex-shrink-0 snap-start flex flex-col rounded-2xl overflow-hidden border bg-white ${suggestedStores.length === 1 ? "w-full max-w-[420px]" : "w-[84%] max-w-[330px]"}`}
+                    style={{ borderColor: "#EADFCF" }}>
                     <button onClick={goStore} className="block w-full text-left">
-                      <div className="h-14 w-full" style={st.banner_url ? { backgroundImage: `url(${st.banner_url})`, backgroundSize: "cover", backgroundPosition: "center" } : { background: `linear-gradient(120deg, ${N.ink}, #1F6F6F)` }} />
-                      <div className="flex items-center gap-2.5 px-3 -mt-5">
-                        <div className="w-11 h-11 rounded-full border-2 border-white bg-white overflow-hidden flex-shrink-0 shadow-sm">
+                      <div className="relative w-full h-[112px]" style={{ background: "linear-gradient(120deg,#4a2812,#c8642a)" }}>
+                        {cover && <img src={cover} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />}
+                      </div>
+                      <div className="px-3.5">
+                        <div className="relative w-[60px] h-[60px] -mt-[30px] rounded-2xl border-[3px] border-white bg-white overflow-hidden">
                           <AvatarWithFallback src={st.logo_url || st.avatar_url || null} name={st.name} isCompany={st.__type === "company"} />
                         </div>
-                        <div className="min-w-0 pt-5">
-                          <p className="flex items-center gap-1 text-[13px] font-bold text-gray-900 truncate">{st.name}{st.is_verified && <BadgeCheck className="w-4 h-4 text-blue-500 flex-shrink-0" />}</p>
-                          <p className="flex items-center gap-1.5 text-[11px] text-gray-500">
-                            {st.rating > 0 && <img src={ratingImg(st.rating)} alt="" className="h-3 w-auto" draggable={false} />}
-                            {st.total_sales > 0 && <span>{st.total_sales} vendas</span>}
-                          </p>
-                        </div>
+                        <p className="flex items-center gap-1 mt-2 text-[17px] font-bold leading-tight" style={{ color: "#2B1A10", ...display }}>
+                          <span className="truncate">{st.name}</span>
+                          {st.is_verified && <BadgeCheck className="w-[18px] h-[18px] text-blue-500 flex-shrink-0" />}
+                        </p>
+                        {legenda && <p className="text-[13px] leading-snug mt-1 line-clamp-2" style={{ color: "#5d4c40" }}>{legenda}</p>}
+                        <p className="flex items-center flex-wrap gap-x-2.5 gap-y-1 mt-2 text-[12px] font-semibold" style={{ color: "#7a5a44" }}>
+                          {st.rating > 0 && <img src={ratingImg(st.rating)} alt={`${st.rating} estrelas`} className="h-3.5 w-auto" draggable={false} />}
+                          <span className="flex items-center gap-1"><Package className="w-3.5 h-3.5" />{st.productCount} {st.productCount === 1 ? "produto" : "produtos"}</span>
+                          {st.total_sales > 0 && <span>{st.total_sales} vendas</span>}
+                          {st.province && <span className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5" />{st.province}</span>}
+                        </p>
                       </div>
                     </button>
-                    <div className="grid grid-cols-3 gap-1.5 px-3 pt-3">
-                      {st.products.map((sp: any) => (
-                        <button key={sp.id} onClick={() => { trackEvent(id!, "card_tap", { tapped_product_id: sp.id, section: "suggested_stores" }); navigate(`/produto/${sp.id}`); }} className="text-left">
-                          <img src={sp.image} alt="" loading="lazy" className="w-full aspect-square object-cover rounded-lg bg-gray-100" />
-                          <span className="block text-[11px] font-bold mt-1 truncate" style={{ color: N.flame }}>{sp.price}</span>
+                    {/* 3 fotos: uma grande e duas ao lado; 2 fotos: lado a lado; 1 foto: inteira */}
+                    <div className={`grid gap-2 px-3.5 pt-3 ${n >= 3 ? "grid-cols-3 grid-rows-2" : n === 2 ? "grid-cols-2" : "grid-cols-1"}`}>
+                      {st.products.map((sp: any, i: number) => (
+                        <button key={sp.id} aria-label={`${sp.title}, ${sp.price}`}
+                          onClick={() => { trackEvent(id!, "card_tap", { tapped_product_id: sp.id, section: "suggested_stores" }); navigate(`/produto/${sp.id}`); }}
+                          className={`relative block aspect-square rounded-xl overflow-hidden border bg-white ${n >= 3 && i === 0 ? "col-span-2 row-span-2" : ""}`}
+                          style={{ borderColor: "#F0E7DB" }}>
+                          <img src={sp.image} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
+                          <span className="absolute left-1.5 bottom-1.5 px-1.5 py-0.5 rounded-md bg-white text-[12px] font-bold leading-tight" style={{ color: N.flame }}>{sp.price}</span>
                         </button>
                       ))}
                     </div>
-                    <button onClick={goStore} className="block mx-auto my-3">
-                      <img src={verLojaBtnImg} alt="Ver loja" className="h-8 w-auto rounded-md" draggable={false} />
+                    <button onClick={goStore} className="block mx-auto mt-auto pt-3.5 pb-4">
+                      <img src={verLojaBtnImg} alt="Ver loja" className="h-10 w-auto rounded-md" draggable={false} />
                     </button>
                   </div>
                 );
