@@ -2164,7 +2164,7 @@ const ProductDetail = () => {
                         {cover && <img src={cover} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />}
                       </div>
                       <div className="px-3.5">
-                        <div className="relative w-[60px] h-[60px] -mt-[30px] rounded-2xl border-[3px] border-white bg-white overflow-hidden">
+                        <div className="relative w-[60px] h-[60px] -mt-[30px] rounded-2xl border-[3px] border-white bg-white overflow-hidden [&>*]:!w-full [&>*]:!h-full [&>*]:!rounded-none [&>*]:!border-0">
                           <AvatarWithFallback src={st.logo_url || st.avatar_url || null} name={st.name} isCompany={st.__type === "company"} />
                         </div>
                         <p className="flex items-center gap-1 mt-2 text-[17px] font-bold leading-tight" style={{ color: "#2B1A10", ...display }}>
