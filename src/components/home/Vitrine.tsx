@@ -175,7 +175,7 @@ const Fila = ({ items }: { items: P[] }) => (
 // ── Cartões por tema (4 fotos cada) ──────────────────────────────────────
 const TEMAS = [
   { titulo: "Monta o teu canto gaming", cat: "gaming", bg: "#ece8fb" },
-  { titulo: "Equipa a cozinha", cat: "electrodomesticos", bg: "#fbe9dd" },
+  { titulo: "Equipa a tua casa", cat: "electrodomesticos", bg: "#fbe9dd" },
   { titulo: "Renova o guarda-roupa", cat: "roupa", bg: "#fbe6ea" },
   { titulo: "Som para qualquer momento", cat: "audio", bg: "#e2eff5" },
 ];
