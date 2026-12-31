@@ -1532,12 +1532,25 @@ const ProductDetail = () => {
         {salesCount > 0 && <span className="px-2 py-0.5 rounded border text-[11px] font-semibold" style={{ borderColor: "#93C5FD", color: "#1D4ED8" }}>{salesCount}+ vendidos</span>}
         {liveViewerCount > 1 && <span className="px-2 py-0.5 rounded border text-[11px] font-semibold" style={{ borderColor: "#86EFAC", color: N.palm }}>{liveViewerCount} a ver agora</span>}
       </div>
+      {/* loja e título à esquerda; no telemóvel, favorito e partilhar ocupam o lado direito */}
+      <div className="flex items-start gap-3">
+      <div className="flex-1 min-w-0">
       {publisher && !loadingPublisher && (
         <button onClick={handlePublisherNavigate} className="text-[13.5px] font-semibold underline underline-offset-2 flex items-center gap-1" style={{ color: LINK }}>
           {publisher.name}{publisher.is_verified && <BadgeCheck className="w-3.5 h-3.5 text-blue-500" />}
         </button>
       )}
       <h1 className="text-[17px] md:text-[24px] font-bold leading-snug text-gray-900 mt-0.5">{product.title}</h1>
+      </div>
+      <div className="flex md:hidden flex-shrink-0 gap-2">
+        <button onClick={handleFavorite} aria-label="Favorito" className="w-11 h-11 rounded-full border flex items-center justify-center bg-white active:scale-90 transition-transform" style={{ borderColor: LINK }}>
+          <Heart className="w-5 h-5" style={{ color: isFavorited ? N.flame : LINK, fill: isFavorited ? N.flame : "none" }} />
+        </button>
+        <button onClick={handleShare} aria-label="Partilhar" className="w-11 h-11 rounded-full border flex items-center justify-center bg-white active:scale-90 transition-transform" style={{ borderColor: LINK }}>
+          <Share2 className="w-5 h-5" style={{ color: LINK }} />
+        </button>
+      </div>
+      </div>
       <button onClick={() => goToSection("avaliacoes")} className="flex items-center gap-1.5 mt-1.5 text-[12.5px] text-gray-600">
         <img src={ratingImg(product.rating || 0)} alt="" className="h-3.5 w-auto" draggable={false} />
         {product.rating
@@ -1772,7 +1785,7 @@ const ProductDetail = () => {
                   </div>
                 ))}
               </div>
-              <div className="absolute right-3 top-3 z-10 flex flex-col gap-2">
+              <div className="hidden md:flex absolute right-3 top-3 z-10 flex-col gap-2">
                 <button onClick={handleFavorite} aria-label="Favorito" className="w-10 h-10 rounded-full border border-gray-200 shadow-sm flex items-center justify-center bg-white">
                   <Heart className="w-[17px] h-[17px]" style={{ color: isFavorited ? N.flame : "#374151", fill: isFavorited ? N.flame : "none" }} />
                 </button>
