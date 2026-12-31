@@ -22,7 +22,7 @@ import { useCategoryTracking } from "@/hooks/useCategoryTracking";
 import navegarCategoriasBtnImg from "@/assets/product-buttons/navegar-categorias-btn.webp";
 import comprarBtnImg from "@/assets/product-buttons/comprar-btn.webp";
 import carrinhoBtnImg from "@/assets/product-buttons/carrinho-btn.webp";
-import verLojaBtnImg from "@/assets/product-buttons/ver-loja-btn.webp";
+import verLojaBtnImg from "@/assets/product-buttons/ver-loja-btn-recorte.webp";
 import freteGratisImg from "@/assets/product-badges/frete-gratis.webp";
 import badgeGarantiaImg from "@/assets/product-badges/garantia.webp";
 import rating0Img from "@/assets/product-badges/rating-0.webp";
@@ -57,12 +57,12 @@ const N = {
   flameLight:"rgba(232,83,31,0.10)",
   palm:      "#1F8A5C",              // sucesso/verificado
   paper:     "#FBF8F3",              // fundo alternado entre secções
+  cream:     "#FEF7EE",              // mesmo creme do fundo das imagens de ícones — as imagens fundem-se com o cartão
   ink900:    "#101B1B",              // texto principal
   // legado (mantido para não partir nada que ainda referencie N.brown/N.accent)
   brown:     "#0E4F4F",
   sand:      "#D4B896",
   sandDark:  "#B8956A",
-  cream:     "#FBF8F3",
   brownLight:"rgba(14,79,79,0.08)",
   accent:    "#E8531F",
 };
@@ -401,8 +401,13 @@ const ProductDetail = () => {
   const galleryRef = useRef<HTMLDivElement>(null);
   const galleryTrackRef = useRef<HTMLDivElement>(null);
 
-  // Cabeçalho transparente por cima da galeria; fica branco quando a pessoa desce.
+  const cartIconRef = useRef<HTMLButtonElement>(null);
+
+  // Cabeçalho transparente por cima da galeria; fica branco quando a pessoa desce,
+  // e aparecem as abas (Produto · Detalhes · Avaliações · Recomendados) que
+  // acompanham a parte da página onde a pessoa está.
   const [headerSolid, setHeaderSolid] = useState(false);
+  const [activeTab, setActiveTab] = useState("produto");
   useEffect(() => {
     let raf = 0;
     const onScroll = () => {
@@ -410,6 +415,12 @@ const ProductDetail = () => {
       raf = requestAnimationFrame(() => {
         const limit = (galleryRef.current?.offsetHeight || 320) - 64;
         setHeaderSolid(window.scrollY > limit);
+        let current = "produto";
+        for (const sid of ["detalhes", "avaliacoes", "recomendados"]) {
+          const el = document.getElementById(sid);
+          if (el && el.getBoundingClientRect().top <= 120) current = sid;
+        }
+        setActiveTab(current);
       });
     };
     onScroll();
@@ -501,6 +512,43 @@ const ProductDetail = () => {
       return (data || []).map((p: any) => ({ id: p.id, title: p.title, price: fmt(p.price), image: cMap[p.id] || p.image_url || FALLBACK_IMG, description: p.description || "", badge: p.badge || null, freeShipping: !!p.free_shipping, condition: p.condition || null, salesCount: p.sales_count || 0, weightKg: p.weight_kg || null }));
     },
     enabled: !!publisher?.id && !!isUuid,
+  });
+
+  // ── Lojas recomendadas — lojas verificadas com mais vendas (dados reais),
+  // cada uma com 3 produtos mais vendidos. Nunca inclui a loja deste produto.
+  const { data: suggestedStores = [] } = useQuery({
+    queryKey: ["suggested_stores", publisher?.__type, publisher?.id],
+    queryFn: async () => {
+      const [{ data: comps }, { data: sells }] = await Promise.all([
+        (supabase as any).from("companies").select("id,name,logo_url,banner_url,is_verified,rating,total_sales").eq("is_verified", true).order("total_sales", { ascending: false }).limit(6),
+        supabase.from("sellers").select("id,name,logo_url,avatar_url,banner_url,is_verified,rating,total_sales").eq("is_verified", true).order("total_sales", { ascending: false }).limit(6),
+      ]);
+      const stores = [
+        ...((comps as any[]) || []).map((c: any) => ({ ...c, __type: "company" })),
+        ...((sells as any[]) || []).map((x: any) => ({ ...x, __type: "seller" })),
+      ].filter((x: any) => !(x.id === publisher?.id && x.__type === publisher?.__type))
+        .sort((a: any, b: any) => (b.total_sales || 0) - (a.total_sales || 0))
+        .slice(0, 8);
+      if (!stores.length) return [];
+      const compIds = stores.filter((x: any) => x.__type === "company").map((x: any) => x.id);
+      const sellIds = stores.filter((x: any) => x.__type === "seller").map((x: any) => x.id);
+      const [{ data: pc }, { data: ps }] = await Promise.all([
+        compIds.length ? supabase.from("products").select("id,company_id,image_url,price").eq("is_active", true).in("company_id", compIds).order("sales_count", { ascending: false }).limit(40) : Promise.resolve({ data: [] as any[] }),
+        sellIds.length ? supabase.from("products").select("id,seller_id,image_url,price").eq("is_active", true).in("seller_id", sellIds).order("sales_count", { ascending: false }).limit(40) : Promise.resolve({ data: [] as any[] }),
+      ]);
+      const prods = [...((pc as any[]) || []), ...((ps as any[]) || [])];
+      const ids = prods.map((x: any) => x.id); const cMap: Record<string, string> = {};
+      if (ids.length) { const { data: m } = await supabase.from("product_media").select("product_id,url").in("product_id", ids).eq("is_cover", true); (m || []).forEach((x: any) => { cMap[x.product_id] = x.url; }); }
+      return stores.map((st: any) => ({
+        ...st,
+        products: prods
+          .filter((x: any) => (st.__type === "company" ? x.company_id : x.seller_id) === st.id)
+          .slice(0, 3)
+          .map((x: any) => ({ id: x.id, image: cMap[x.id] || x.image_url || FALLBACK_IMG, price: fmt(x.price) })),
+      })).filter((st: any) => st.products.length > 0);
+    },
+    enabled: !!isUuid && !loadingPublisher,
+    staleTime: 5 * 60 * 1000,
   });
 
   const { data: isFollowingPublisher, refetch: refetchFollowPublisher } = useQuery({
@@ -884,12 +932,51 @@ const ProductDetail = () => {
 
   const getVariantId = () => Object.values(selectedSubVariants).find(Boolean) || Object.values(selectedVariants).find(Boolean) || undefined;
 
+  const goToSection = (sid: string) => {
+    if (sid === "produto") { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+    document.getElementById(sid)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  // Animação "voa para o carrinho": a foto do produto encolhe e voa até ao ícone
+  // do carrinho, que dá um pequeno salto. Desligada se o telemóvel pedir menos movimento.
+  const flyToCart = (imgUrl: string) => {
+    const target = cartIconRef.current?.getBoundingClientRect();
+    if (!target || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const g = galleryRef.current?.getBoundingClientRect();
+    const fromVisible = g && g.bottom > 80 && g.top < window.innerHeight;
+    const size = 72;
+    const sx = fromVisible ? g!.left + g!.width / 2 - size / 2 : window.innerWidth / 2 - size / 2;
+    const sy = fromVisible ? g!.top + g!.height / 2 - size / 2 : window.innerHeight - 140;
+    const el = document.createElement("img");
+    el.src = imgUrl;
+    Object.assign(el.style, { position: "fixed", left: `${sx}px`, top: `${sy}px`, width: `${size}px`, height: `${size}px`, objectFit: "cover", borderRadius: "14px", zIndex: "200", pointerEvents: "none", boxShadow: "0 8px 24px rgba(0,0,0,.25)" });
+    document.body.appendChild(el);
+    const dx = target.left + target.width / 2 - (sx + size / 2);
+    const dy = target.top + target.height / 2 - (sy + size / 2);
+    const anim = el.animate([
+      { transform: "translate(0,0) scale(1)", opacity: 1 },
+      { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 60}px) scale(0.7)`, opacity: 1, offset: 0.5 },
+      { transform: `translate(${dx}px, ${dy}px) scale(0.15)`, opacity: 0.6 },
+    ], { duration: 650, easing: "cubic-bezier(.5,0,.3,1)" });
+    anim.onfinish = () => {
+      el.remove();
+      cartIconRef.current?.animate([{ transform: "scale(1)" }, { transform: "scale(1.25)" }, { transform: "scale(1)" }], { duration: 300 });
+    };
+  };
+
   // ── FIX 2: Carrinho — não bloqueia "Comprar agora" ───────────────────────
   const handleAddToCart = () => {
     if (!user) { navigate("/auth"); return; }
     if (!isUuid) { toast.info("Produto de demonstração"); return; }
     trackEvent(id!, "add_to_cart", { quantity: qty });
-    addToCart.mutate({ productId: id!, quantity: qty, variantId: getVariantId() });
+    const imgUrl = currentImageUrl;
+    addToCart.mutate({ productId: id!, quantity: qty, variantId: getVariantId() }, {
+      onSuccess: () => {
+        flyToCart(imgUrl);
+        // Actualiza já o número no ícone do carrinho (antes só mudava ao fim de 15 s)
+        queryClient.invalidateQueries({ queryKey: ["cart_count"] });
+      },
+    });
   };
 
   // ── FIX 2: Comprar agora — estado próprio, ignora carrinho ───────────────
@@ -1129,7 +1216,7 @@ const ProductDetail = () => {
             className="w-10 h-10 flex-shrink-0 rounded-full flex items-center justify-center bg-white/90 shadow-[0_1px_6px_rgba(0,0,0,0.12)]">
             <Heart className="w-[18px] h-[18px]" style={{ color: isFavorited ? N.flame : "#1f2937", fill: isFavorited ? N.flame : "none" }} />
           </button>
-          <button onClick={() => navigate("/carrinho")} aria-label="Carrinho"
+          <button ref={cartIconRef} onClick={() => navigate("/carrinho")} aria-label="Carrinho"
             className="relative w-10 h-10 flex-shrink-0 rounded-full flex items-center justify-center bg-white/90 shadow-[0_1px_6px_rgba(0,0,0,0.12)]">
             <ShoppingCart className="w-[18px] h-[18px] text-gray-800" />
             {cartCount > 0 && (
@@ -1139,6 +1226,23 @@ const ProductDetail = () => {
               </span>
             )}
           </button>
+        </div>
+        {/* Abas — só no telemóvel, aparecem quando o cabeçalho fica branco */}
+        <div className={`md:hidden overflow-hidden transition-all duration-200 ${headerSolid ? "max-h-10 opacity-100" : "max-h-0 opacity-0"}`}>
+          <div className="flex gap-5 px-4 h-10 items-end text-[13px] font-semibold">
+            {[
+              { id: "produto", label: "Produto" },
+              { id: "detalhes", label: "Detalhes" },
+              { id: "avaliacoes", label: "Avaliações" },
+              { id: "recomendados", label: "Recomendados" },
+            ].map(t => (
+              <button key={t.id} onClick={() => goToSection(t.id)}
+                className="pb-2 border-b-2 transition-colors"
+                style={{ color: activeTab === t.id ? "#111827" : "#6B7280", borderColor: activeTab === t.id ? N.flame : "transparent" }}>
+                {t.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -1279,34 +1383,35 @@ const ProductDetail = () => {
                 <img src={freteGratisImg} alt="Frete grátis" className="h-9 w-auto mt-3" draggable={false} />
               )}
 
-              {/* Vantagens — ícones ilustrados (imagens do Ronaldo), a deslizar para o lado */}
-              <div className="flex gap-2 mt-3 overflow-x-auto scrollbar-hide -mx-4 px-4 md:mx-0 md:px-0">
+              {/* Vantagens — ícones ilustrados (imagens do Ronaldo). 4 por linha, cabem
+                  sempre no ecrã; o fundo do cartão é o mesmo creme das imagens, por isso
+                  não se vê "caixa" à volta do desenho. */}
+              <div className="grid grid-cols-4 gap-1.5 mt-3 md:max-w-md">
                 {[
                   { img: badgePagamentoImg, text: "Pague na entrega", to: "/formas-pagamento" },
                   { img: badgeEnvioImg, text: "Envio para todo o país", to: "/entrega-frete" },
-                  { img: badgeDevolucaoImg, text: "Devolução grátis 3 dias", to: "/devolucoes" },
+                  { img: badgeDevolucaoImg, text: "Devolução 3 dias", to: "/devolucoes" },
                   { img: badgeGarantiaImg, text: "Compra segura", to: "/formas-pagamento" },
-                  { img: badgeSuporteImg, text: "Suporte 24/7", to: "/ajuda" },
                 ].map(c => (
                   <button key={c.text} onClick={() => navigate(c.to)}
-                    className="flex-shrink-0 w-[92px] flex flex-col items-center text-center rounded-xl pt-1.5 pb-2 px-1 active:scale-[0.96] transition"
-                    style={{ background: N.paper, border: "1px solid #EEE6D8" }}>
-                    <img src={c.img} alt="" className="w-[72px] h-auto" draggable={false} />
-                    <span className="text-[10.5px] font-bold leading-tight text-gray-800 mt-0.5">{c.text}</span>
+                    className="flex flex-col items-center text-center rounded-lg pt-1 pb-1.5 px-0.5 active:scale-[0.96] transition"
+                    style={{ background: N.cream }}>
+                    <img src={c.img} alt="" className="w-full max-w-[64px] h-auto" draggable={false} />
+                    <span className="text-[10px] font-semibold leading-tight text-gray-700">{c.text}</span>
                   </button>
                 ))}
               </div>
 
               {/* Entrega */}
-              <button onClick={() => navigate("/entrega-frete")} className="w-full text-left mt-3 rounded-xl px-3 py-3 flex items-start gap-3" style={{ background: N.paper, border: "1px solid #EEE6D8" }}>
-                <img src={badgeEnvioImg} alt="" className="w-14 h-auto flex-shrink-0 -my-1" draggable={false} />
+              <button onClick={() => navigate("/entrega-frete")} className="w-full text-left mt-2 rounded-xl px-3 py-2.5 flex items-center gap-3" style={{ background: N.cream }}>
+                <img src={badgeEnvioImg} alt="" className="w-12 h-auto flex-shrink-0" draggable={false} />
                 <span className="flex-1 min-w-0">
                   <span className="block text-[13px] text-gray-900">Entrega <b>{formatDeliveryRange()}</b></span>
                   <span className="block text-xs text-gray-500 mt-0.5">
                     {product.freeShipping ? "Frete grátis" : "Frete calculado no checkout"} · Pode pagar quando receber
                   </span>
                 </span>
-                <ChevronRight className="w-4 h-4 text-gray-400 mt-2.5" />
+                <ChevronRight className="w-4 h-4 text-gray-400" />
               </button>
 
               {/* Loja */}
@@ -1320,7 +1425,7 @@ const ProductDetail = () => {
                     </span>
                     <span className="block text-[11px] text-gray-500">{publisherKindLabel}{storeProductCount > 0 ? ` · ${storeProductCount} produtos` : ""}</span>
                   </span>
-                  <img src={verLojaBtnImg} alt="Ver loja" className="h-9 w-auto flex-shrink-0" draggable={false} />
+                  <img src={verLojaBtnImg} alt="Ver loja" className="h-8 w-auto flex-shrink-0 rounded-md" draggable={false} />
                 </button>
               )}
 
@@ -1422,7 +1527,7 @@ const ProductDetail = () => {
           {/* ── COLUNA PRINCIPAL ── */}
           <div className="md:flex-1 md:min-w-0">
         {/* ── SOBRE O PRODUTO ── */}
-        <div className="bg-white border-b px-3 md:px-6 py-4" style={{ borderColor: "#F0EBDF" }}>
+        <div id="detalhes" style={{ scrollMarginTop: 104 }} className="bg-white border-b px-3 md:px-6 py-4" style={{ borderColor: "#F0EBDF" }}>
           <p className="text-lg font-bold text-gray-900 mb-1.5 text-center">Sobre este produto</p>
           <p className={`text-base leading-snug text-gray-700 whitespace-pre-line md:max-w-2xl ${!descExpanded ? "line-clamp-6" : ""}`}>
             {product.description || "Produto de alta qualidade disponível no ZANGU."}
@@ -1901,7 +2006,7 @@ const ProductDetail = () => {
         {/* /ZONA DE CONTEÚDO + BARRA LATERAL */}
 
         {/* ── AVALIAÇÕES ── */}
-        <div id="avaliacoes" style={{ scrollMarginTop: 72 }} />
+        <div id="avaliacoes" style={{ scrollMarginTop: 104 }} />
         <ProductReviewsSection productId={id || ""} product={product} dbReviews={dbReviews} userOrders={userOrders} pendingReceiptOrders={pendingReceiptOrders} trackEvent={trackEvent} />
 
 
@@ -1931,11 +2036,57 @@ const ProductDetail = () => {
           </div>
         )}
 
+        {/* ── LOJAS RECOMENDADAS — lojas verificadas com mais vendas, com 3 produtos cada ── */}
+        {suggestedStores.length > 0 && (
+          <div className="bg-white px-3 md:px-6 pt-6 pb-5">
+            <div className="flex items-center gap-3 mb-4">
+              <span className="h-px flex-1 bg-gray-200" />
+              <p className="text-[17px] font-bold text-gray-900" style={display}>Lojas recomendadas</p>
+              <span className="h-px flex-1 bg-gray-200" />
+            </div>
+            <div className="flex gap-3 overflow-x-auto scrollbar-hide snap-x pb-1 -mx-3 px-3 md:mx-0 md:px-0">
+              {suggestedStores.map((st: any) => {
+                const goStore = () => { trackEvent(id!, "seller_view", { seller_id: st.id, section: "suggested_stores" }); navigate(st.__type === "company" ? `/empresa/${st.id}` : `/vendedor/${st.id}`); };
+                return (
+                  <div key={`${st.__type}-${st.id}`} className="flex-shrink-0 snap-start w-[250px] rounded-2xl overflow-hidden border border-gray-200 bg-white">
+                    <button onClick={goStore} className="block w-full text-left">
+                      <div className="h-14 w-full" style={st.banner_url ? { backgroundImage: `url(${st.banner_url})`, backgroundSize: "cover", backgroundPosition: "center" } : { background: `linear-gradient(120deg, ${N.ink}, #1F6F6F)` }} />
+                      <div className="flex items-center gap-2.5 px-3 -mt-5">
+                        <div className="w-11 h-11 rounded-full border-2 border-white bg-white overflow-hidden flex-shrink-0 shadow-sm">
+                          <AvatarWithFallback src={st.logo_url || st.avatar_url || null} name={st.name} isCompany={st.__type === "company"} />
+                        </div>
+                        <div className="min-w-0 pt-5">
+                          <p className="flex items-center gap-1 text-[13px] font-bold text-gray-900 truncate">{st.name}{st.is_verified && <BadgeCheck className="w-4 h-4 text-blue-500 flex-shrink-0" />}</p>
+                          <p className="flex items-center gap-1.5 text-[11px] text-gray-500">
+                            {st.rating > 0 && <img src={ratingImg(st.rating)} alt="" className="h-3 w-auto" draggable={false} />}
+                            {st.total_sales > 0 && <span>{st.total_sales} vendas</span>}
+                          </p>
+                        </div>
+                      </div>
+                    </button>
+                    <div className="grid grid-cols-3 gap-1.5 px-3 pt-3">
+                      {st.products.map((sp: any) => (
+                        <button key={sp.id} onClick={() => { trackEvent(id!, "card_tap", { tapped_product_id: sp.id, section: "suggested_stores" }); navigate(`/produto/${sp.id}`); }} className="text-left">
+                          <img src={sp.image} alt="" loading="lazy" className="w-full aspect-square object-cover rounded-lg bg-gray-100" />
+                          <span className="block text-[11px] font-bold mt-1 truncate" style={{ color: N.flame }}>{sp.price}</span>
+                        </button>
+                      ))}
+                    </div>
+                    <button onClick={goStore} className="block mx-auto my-3">
+                      <img src={verLojaBtnImg} alt="Ver loja" className="h-8 w-auto rounded-md" draggable={false} />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {/* ── TAMBÉM PODE GOSTAR — grelha sem fim no fundo da página (como AliExpress/Shein).
              Começa pela mesma família de categorias e continua com o resto da loja;
              só acaba quando não há mais produtos. Fica no fim para não esconder
              as avaliações e a loja. ── */}
-        <div className="px-3 md:px-6 pt-6 pb-4" style={{ background: "#FAF9F6" }}>
+        <div id="recomendados" className="px-3 md:px-6 pt-6 pb-4" style={{ background: "#FAF9F6", scrollMarginTop: 104 }}>
           <div className="flex items-center gap-3 mb-4">
             <span className="h-px flex-1 bg-gray-200" />
             <p className="text-[17px] font-bold text-gray-900" style={display}>Também pode gostar</p>
