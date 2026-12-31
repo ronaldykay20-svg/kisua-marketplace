@@ -466,7 +466,7 @@ const CarouselCard = ({ product, onOpen, onAdd, liked, onLike, bestSeller, showC
           </>
         )}
         {opt?.minPrice != null && opt.minPrice < product.rawPrice && <span className="block text-[12.5px] text-gray-600 mt-1">Opções desde {fmt(opt.minPrice)}</span>}
-        <span className="block text-[14px] text-gray-900 leading-snug line-clamp-3 mt-1.5">{product.title}</span>
+        <span className="text-[14px] text-gray-900 leading-snug line-clamp-3 mt-1.5">{product.title}</span>
         {product.rating > 0 && product.total_reviews > 0 && (
           <span className="flex items-center gap-1.5 mt-1.5 text-[12.5px] text-gray-500">
             <img src={ratingImg(product.rating)} alt={`${product.rating} estrelas`} className="h-3.5 w-auto" draggable={false} />{product.total_reviews}
@@ -501,6 +501,7 @@ const CompareTable = ({ items, onOpen, onAdd }: { items: CompareItem[]; onOpen: 
   useEffect(() => { measure(); window.addEventListener("resize", measure); return () => window.removeEventListener("resize", measure); }, [measure, items.length, open]);
 
   const labels = Object.keys(items[0]?.attrs || {}).filter(k => items.some(c => c.attrs[k]));
+  const hasOld = items.some(c => c.oldPrice);
   const shown = all ? labels : labels.slice(0, 4);
   const line = "#E7DDD0";
   const stick = "sticky left-0 z-10";
@@ -534,8 +535,8 @@ const CompareTable = ({ items, onOpen, onAdd }: { items: CompareItem[]; onOpen: 
                         {c.hasOptions && !c.isCurrent ? "Ver opções" : <><Plus className="w-4 h-4" /> Adicionar</>}
                       </button>
                       <span className="block mt-2 text-[16px] font-bold leading-tight whitespace-nowrap" style={{ color: "#1f1611", ...display }}>{c.price}</span>
-                      <span className="block h-4 text-[12px] leading-4 text-gray-500 line-through whitespace-nowrap">{c.oldPrice || ""}</span>
-                      <button onClick={() => onOpen(c)} disabled={c.isCurrent} className={`block w-full text-left text-[13.5px] leading-snug line-clamp-2 min-h-[38px] mt-1 text-gray-700 ${c.isCurrent ? "" : "underline underline-offset-2"}`}>{c.title}</button>
+                      {hasOld && <span className="block h-4 text-[12px] leading-4 text-gray-500 line-through whitespace-nowrap">{c.oldPrice || ""}</span>}
+                      <button onClick={() => onOpen(c)} disabled={c.isCurrent} className={`w-full text-left text-[13.5px] leading-snug line-clamp-2 min-h-[38px] mt-1 text-gray-700 ${c.isCurrent ? "" : "underline underline-offset-2"}`}>{c.title}</button>
                       <span className="flex items-center gap-1 mt-1.5 h-4 text-[12px] text-gray-500 whitespace-nowrap">
                         {c.reviews > 0
                           ? <><img src={ratingImg(c.rating)} alt={`${c.rating} estrelas`} className="h-3.5 w-auto" draggable={false} />{c.reviews}</>
@@ -932,8 +933,13 @@ const ProductDetail = () => {
     queryFn: async () => {
       const { data } = await supabase.from("products").select("*")
         .eq("category_id", categoryId!).eq("is_active", true).neq("id", id!)
-        .order("sales_count", { ascending: false }).order("id").limit(6);
-      const list = data || [];
+        .order("sales_count", { ascending: false }).order("id").limit(60);
+      // Primeiro os do mesmo tipo (capa com capa, cabo com cabo), depois os de preço mais próximo
+      const words = (t: string) => colorKey(t).split("-").filter(w => w.length > 3).map(w => w.replace(/s$/, ""));
+      const cur = dbProduct as any; const curWords = words(cur?.title || "");
+      const score = (p: any) => { const w = words(p.title); return (w[0] && w[0] === curWords[0] ? 10 : 0) + w.slice(1).filter(x => curWords.includes(x)).length; };
+      const gap = (p: any) => Math.abs(Math.log((Number(p.price) || 1) / (Number(cur?.price) || 1)));
+      const list = (data || []).sort((x: any, y: any) => score(y) - score(x) || gap(x) - gap(y)).slice(0, 6);
       const ids = list.map((p: any) => p.id);
       const cMap: Record<string, string> = {};
       if (ids.length) {
@@ -949,7 +955,7 @@ const ProductDetail = () => {
         })),
       };
     },
-    enabled: !!isUuid && !!categoryId,
+    enabled: !!isUuid && !!categoryId && !!dbProduct,
   });
   // Encomendas já confirmadas/enviadas pelo vendedor mas ainda não confirmadas como recebidas pelo comprador — mostram o botão "Já recebi"
   const { data: pendingReceiptOrders = [] } = useQuery({ queryKey: ["user_pending_receipt_orders_for_product", id, user?.id], queryFn: async () => { const { data } = await supabase.from("orders").select("id, status, order_items!inner(product_id)").eq("user_id", user!.id).in("status", ["confirmed", "shipped"]).eq("order_items.product_id", id!); return data || []; }, enabled: !!user && !!isUuid });
