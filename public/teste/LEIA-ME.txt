@@ -1,2 +1,5 @@
 Ficheiros só do site de teste (ramo site-teste). Fotos do carregador tiradas do vídeo do Ronaldo;
 os desenhos .svg são imagens de exemplo. Não juntar este ramo ao main.
+
+produtos/: recortes das 3 imagens que o Ronaldo enviou (31/12/2026). recortes/: os mesmos sem fundo. lojas/: capas e logotipos das lojas de exemplo.
+São imagens geradas por IA com marcas conhecidas: trocar por fotos verdadeiras antes de vender.

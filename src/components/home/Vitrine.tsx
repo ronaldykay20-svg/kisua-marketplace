@@ -1,0 +1,286 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
+import { ChevronLeft, ChevronRight, Headphones, Plus, ShieldCheck, Truck, Wallet } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAddToCart } from "@/hooks/useCartActions";
+import { useAuth } from "@/contexts/AuthContext";
+
+// ─────────────────────────────────────────────────────────────────────────
+// Vitrine da página inicial: destaque rotativo, categorias com imagem,
+// ofertas, cartões por tema e uma fila por loja. Os produtos, as lojas e as
+// categorias vêm todos da base de dados; só os textos e as imagens do
+// destaque rotativo estão escritos aqui.
+// ─────────────────────────────────────────────────────────────────────────
+
+interface P {
+  id: string; title: string; price: number; old_price: number | null;
+  discount_percent: number | null; image_url: string | null;
+  category_id: string | null; seller_id: string | null;
+}
+interface Cat { id: string; name: string; slug: string; image_url: string | null; color: string | null }
+interface Loja { id: string; name: string; slug: string; logo_url: string | null }
+
+const BROWN = "#4a2812";
+const FLAME = "#E8531F";
+const display = { fontFamily: "'Space Grotesk', sans-serif" };
+const kz = (n: number) => `${Number(n).toLocaleString("pt-PT", { useGrouping: "always" } as any).replace(/[.\u00a0\u202f]/g, " ")} Kz`;
+const recorte = (n: string) => `/teste/recortes/${n}.webp`;
+const semExemplo = (n: string) => n.replace(/\s*\(exemplo\)/i, "");
+
+const useVitrine = () =>
+  useQuery({
+    queryKey: ["home_vitrine"],
+    staleTime: 1000 * 60 * 2,
+    queryFn: async () => {
+      const [p, c, s] = await Promise.all([
+        supabase.from("products")
+          .select("id,title,price,old_price,discount_percent,image_url,category_id,seller_id")
+          .eq("is_active", true).order("created_at", { ascending: false }).order("id").limit(300),
+        supabase.from("categories").select("id,name,slug,image_url,color")
+          .eq("is_active", true).not("image_url", "is", null).order("sort_order"),
+        supabase.from("sellers").select("id,name,slug,logo_url")
+          .eq("is_active", true).eq("is_featured", true).order("featured_order"),
+      ]);
+      if (p.error) throw p.error;
+      return { products: (p.data || []) as P[], cats: (c.data || []) as Cat[], lojas: (s.data || []) as Loja[] };
+    },
+  });
+
+// ── Destaque rotativo ────────────────────────────────────────────────────
+const SLIDES = [
+  { loja: "zangu-electronica", kicker: "Electrónica", title: "A tecnologia que procuras, num só lugar", cta: "Ver electrónica", bg: "linear-gradient(120deg,#0d2438,#1f5f86)", imgs: ["smart-tv-55-polegadas", "iphone-14-pro-max", "coluna-jbl-charge"] },
+  { loja: "casa-cozinha", kicker: "Casa e cozinha", title: "Cozinha mais rápida, casa mais prática", cta: "Ver casa e cozinha", bg: "linear-gradient(120deg,#6e2718,#cf7436)", imgs: ["air-fryer-digital-com-pega-dourada", "liquidificadora-em-inox", "chaleira-electrica-vermelha"] },
+  { loja: "moda-estilo", kicker: "Moda", title: "Roupa e acessórios para todos os dias", cta: "Ver moda", bg: "linear-gradient(120deg,#3a1d3d,#a8475f)", imgs: ["casaco-acolchoado-preto", "vestido-vermelho", "mochila-preta"] },
+  { loja: "ferramentas-obra", kicker: "Ferramentas", title: "Tudo pronto para a obra", cta: "Ver ferramentas", bg: "linear-gradient(120deg,#26262a,#b57412)", imgs: ["berbequim-dewalt-com-bateria", "mala-de-ferramentas-completa", "caixa-de-ferramentas"] },
+];
+
+const Destaque = ({ lojas }: { lojas: Loja[] }) => {
+  const navigate = useNavigate();
+  const ref = useRef<HTMLDivElement>(null);
+  const [i, setI] = useState(0);
+  const [parado, setParado] = useState(false);
+
+  const ir = (n: number) => {
+    const el = ref.current;
+    if (el) el.scrollTo({ left: el.clientWidth * ((n + SLIDES.length) % SLIDES.length), behavior: "smooth" });
+  };
+
+  // Um único temporizador de 6 s; pára de vez assim que a pessoa toca.
+  useEffect(() => {
+    if (parado || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const t = setTimeout(() => ir(i + 1), 6000);
+    return () => clearTimeout(t);
+  }, [i, parado]);
+
+  return (
+    <div className="relative" onPointerDown={() => setParado(true)}>
+      <div
+        ref={ref}
+        onScroll={(e) => { const n = Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth); if (n !== i) setI(n); }}
+        className="flex overflow-x-auto snap-x snap-mandatory scrollbar-hide rounded-2xl"
+      >
+        {SLIDES.map((s, n) => {
+          const loja = lojas.find((l) => l.slug === s.loja);
+          return (
+            <button
+              key={s.loja}
+              onClick={() => navigate(loja ? `/vendedor/${loja.id}` : "/categorias")}
+              className="relative flex-shrink-0 w-full snap-start overflow-hidden text-left h-[330px] md:h-[360px]"
+              style={{ background: s.bg }}
+            >
+              <div className="relative z-10 p-5 md:p-10 md:w-[46%] md:h-full md:flex md:flex-col md:justify-center">
+                <span className="text-[13px] md:text-[15px] font-semibold text-white/80">{s.kicker}</span>
+                <h2 className="text-white text-[25px] md:text-[40px] font-bold leading-[1.08] mt-1 max-w-[300px] md:max-w-none" style={display}>{s.title}</h2>
+                <span className="inline-flex w-fit items-center gap-1 mt-3.5 md:mt-6 h-11 px-5 rounded-full bg-white text-[14px] font-bold" style={{ color: BROWN }}>
+                  {s.cta} <ChevronRight className="w-4 h-4" />
+                </span>
+              </div>
+              <div className="absolute inset-x-3 bottom-3 h-[138px] md:inset-x-auto md:right-8 md:bottom-0 md:top-0 md:h-auto md:w-[52%] flex items-end md:items-center justify-center gap-3 md:gap-6">
+                {s.imgs.map((im, k) => (
+                  <img key={im} src={recorte(im)} alt="" loading={n === 0 ? "eager" : "lazy"}
+                    className="min-w-0 object-contain max-h-full md:max-h-[250px]"
+                    style={{ width: k === 0 ? "42%" : "29%", height: "100%" }} />
+                ))}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+      <button aria-label="Anterior" onClick={() => ir(i - 1)} className="hidden md:flex absolute left-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/90 items-center justify-center"><ChevronLeft className="w-5 h-5" /></button>
+      <button aria-label="Seguinte" onClick={() => ir(i + 1)} className="hidden md:flex absolute right-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/90 items-center justify-center"><ChevronRight className="w-5 h-5" /></button>
+      <div className="flex justify-center gap-1.5 mt-2.5">
+        {SLIDES.map((s, n) => (
+          <button key={s.loja} aria-label={`Ver destaque ${n + 1}`} onClick={() => ir(n)} className="py-1.5">
+            <span className="block h-1.5 rounded-full transition-all duration-300" style={{ width: n === i ? 22 : 7, background: n === i ? FLAME : "#dccfc0" }} />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+// ── Cabeçalho de secção ──────────────────────────────────────────────────
+const Titulo = ({ children, img, onMore, more = "Ver tudo" }: { children: React.ReactNode; img?: string | null; onMore?: () => void; more?: string }) => (
+  <div className="flex items-center justify-between gap-3 mb-3">
+    <div className="flex items-center gap-2.5 min-w-0">
+      {img && <img src={img} alt="" loading="lazy" className="w-10 h-10 rounded-xl object-cover flex-shrink-0" />}
+      <h2 className="text-[19px] md:text-[24px] font-bold leading-tight" style={{ ...display, color: BROWN }}>{children}</h2>
+    </div>
+    {onMore && (
+      <button onClick={onMore} className="flex items-center flex-shrink-0 h-11 text-[13px] font-bold" style={{ color: FLAME }}>
+        {more}<ChevronRight className="w-4 h-4" />
+      </button>
+    )}
+  </div>
+);
+
+// ── Cartão de produto ────────────────────────────────────────────────────
+const Cartao = ({ p }: { p: P }) => {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const add = useAddToCart();
+  const comprar = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!user) { navigate("/auth"); return; }
+    add.mutate({ productId: p.id, quantity: 1 });
+  };
+  return (
+    <div role="link" tabIndex={0} onClick={() => navigate(`/produto/${p.id}`)}
+      onKeyDown={(e) => { if (e.key === "Enter" && e.target === e.currentTarget) navigate(`/produto/${p.id}`); }}
+      className="flex-shrink-0 w-[154px] md:w-[196px] snap-start cursor-pointer group">
+      <div className="relative aspect-square rounded-xl overflow-hidden bg-white border border-[#eee4d8]">
+        <img src={p.image_url || "/placeholder.svg"} alt={p.title} loading="lazy" className="w-full h-full object-contain transition-transform duration-300 md:group-hover:scale-105" />
+        {!!p.discount_percent && (
+          <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[12px] font-bold text-white" style={{ background: "#c8321a" }}>-{p.discount_percent}%</span>
+        )}
+        <button aria-label={`Pôr ${p.title} no carrinho`} onClick={comprar} disabled={add.isPending}
+          className="absolute bottom-1.5 right-1.5 w-10 h-10 rounded-full flex items-center justify-center text-white active:scale-90 transition-transform" style={{ background: BROWN }}>
+          <Plus className="w-5 h-5" />
+        </button>
+      </div>
+      <p className="text-[16px] font-extrabold mt-2 leading-none" style={{ color: p.old_price ? "#c8321a" : "#1f1611" }}>{kz(p.price)}</p>
+      {p.old_price && <p className="text-[12px] text-[#75665a] line-through mt-1 leading-none">{kz(p.old_price)}</p>}
+      <h3 className="text-[13px] md:text-[14px] text-[#3b2d24] leading-snug line-clamp-2 mt-1.5">{p.title}</h3>
+    </div>
+  );
+};
+
+const Fila = ({ items }: { items: P[] }) => (
+  <div className="flex gap-3 md:gap-4 overflow-x-auto scrollbar-hide snap-x -mx-3 px-3 scroll-px-3 md:mx-0 md:px-0 md:scroll-px-0 pb-1">
+    {items.map((p) => <Cartao key={p.id} p={p} />)}
+  </div>
+);
+
+// ── Cartões por tema (4 fotos cada) ──────────────────────────────────────
+const TEMAS = [
+  { titulo: "Monta o teu canto gaming", cat: "gaming", bg: "#ece8fb" },
+  { titulo: "Equipa a cozinha", cat: "electrodomesticos", bg: "#fbe9dd" },
+  { titulo: "Renova o guarda-roupa", cat: "roupa", bg: "#fbe6ea" },
+  { titulo: "Som para qualquer momento", cat: "audio", bg: "#e2eff5" },
+];
+
+const Vitrine = () => {
+  const navigate = useNavigate();
+  const { data, isError, refetch } = useVitrine();
+  const { products = [], cats = [], lojas = [] } = data || {};
+
+  const v = useMemo(() => {
+    const porCat = (slug: string) => { const c = cats.find((x) => x.slug === slug); return { c, items: products.filter((p) => c && p.category_id === c.id) }; };
+    const ofertas = products.filter((p) => (p.discount_percent || 0) > 0).sort((a, b) => (b.discount_percent || 0) - (a.discount_percent || 0)).slice(0, 14);
+    // Baixo preço: alterna lojas, para não sair tudo da mesma
+    const baratos = products.filter((p) => p.price <= 10000);
+    const grupos = lojas.map((l) => baratos.filter((p) => p.seller_id === l.id));
+    const ate10: P[] = [];
+    for (let i = 0; i < 6; i++) grupos.forEach((g) => { if (g[i] && ate10.length < 14) ate10.push(g[i]); });
+    const temas = TEMAS.map((t) => ({ ...t, ...porCat(t.cat) })).filter((t) => t.c && t.items.length >= 4);
+    // Fila de cada loja: um produto de cada categoria de cada vez
+    const filas = lojas.map((l) => {
+      const mapa = new Map<string, P[]>();
+      products.filter((p) => p.seller_id === l.id).forEach((p) => { const k = p.category_id || ""; mapa.set(k, [...(mapa.get(k) || []), p]); });
+      const g = [...mapa.values()]; const out: P[] = [];
+      for (let i = 0; i < 12 && out.length < 12; i++) g.forEach((x) => { if (x[i] && out.length < 12) out.push(x[i]); });
+      return { l, out };
+    }).filter((f) => f.out.length >= 4);
+    return { ofertas, ate10, temas, filas };
+  }, [products, cats, lojas]);
+
+  if (isError) return (
+    <div className="px-3 py-8 text-center">
+      <p className="text-[14px] text-[#5d4c40]">Não conseguimos carregar os produtos. Verifica a ligação à internet.</p>
+      <button onClick={() => refetch()} className="mt-3 h-11 px-5 rounded-full text-white font-bold text-[14px]" style={{ background: BROWN }}>Tentar de novo</button>
+    </div>
+  );
+
+  return (
+    <div className="px-3 md:px-0 pt-2 md:pt-4">
+      <p className="text-center text-[12px] text-[#6b4a32] bg-[#fdf3e3] rounded-lg py-1.5 px-3 mb-2.5">Site de teste: lojas, fotos e preços de exemplo</p>
+
+      <Destaque lojas={lojas} />
+
+      <section className="mt-3 md:mt-6" aria-label="Categorias">
+        <div className="grid grid-rows-2 grid-flow-col auto-cols-[92px] md:grid-rows-none md:grid-flow-row md:grid-cols-9 md:auto-cols-auto gap-x-2.5 gap-y-3 md:gap-4 overflow-x-auto scrollbar-hide -mx-3 px-3 md:mx-0 md:px-0">
+          {(cats.length ? cats : Array.from({ length: 10 }, () => null)).map((c, n) => c ? (
+            <button key={c.id} onClick={() => navigate(`/categoria/${encodeURIComponent(c.name)}`)} className="flex flex-col items-center group">
+              <span className="w-full aspect-square rounded-2xl flex items-center justify-center p-3" style={{ background: `${c.color || "#8B6343"}1f` }}>
+                <img src={c.image_url!} alt="" loading="lazy" className="w-full h-full object-contain transition-transform duration-300 md:group-hover:scale-110" />
+              </span>
+              <span className="text-[12px] md:text-[13px] font-semibold text-center leading-tight mt-1.5 min-h-[30px] text-[#3b2d24]">{c.name}</span>
+            </button>
+          ) : <span key={n} className="block aspect-square rounded-2xl bg-[#f4ede4] mb-9" />)}
+        </div>
+      </section>
+
+      <section className="mt-3 md:mt-8 grid grid-cols-2 md:grid-cols-4 gap-x-3 gap-y-2.5 rounded-2xl bg-[#F7F0E6] p-3.5 md:p-5">
+        {[[Truck, "Entrega em todo o país"], [Wallet, "Pagamento na entrega"], [ShieldCheck, "Compra segura"], [Headphones, "Central de ajuda"]].map(([Icon, t]: any) => (
+          <div key={t} className="flex items-center gap-2 text-[13px] md:text-[15px] font-semibold leading-tight" style={{ color: BROWN }}>
+            <Icon className="w-5 h-5 flex-shrink-0" style={{ color: FLAME }} />{t}
+          </div>
+        ))}
+      </section>
+
+      {!data && <div className="h-[260px] mt-6 rounded-2xl bg-[#f4ede4]" />}
+
+      {v.ofertas.length > 0 && (
+        <section className="mt-6 md:mt-10">
+          <Titulo onMore={() => navigate("/promocoes")}>Preços que baixaram</Titulo>
+          <Fila items={v.ofertas} />
+        </section>
+      )}
+
+      {v.temas.length > 0 && (
+        <section className="mt-7 md:mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+          {v.temas.map((t) => (
+            <div key={t.cat} className="rounded-2xl p-3.5" style={{ background: t.bg }}>
+              <Titulo more="Ver" onMore={() => navigate(`/categoria/${encodeURIComponent(t.c!.name)}`)}>{t.titulo}</Titulo>
+              <div className="grid grid-cols-4 sm:grid-cols-2 gap-2">
+                {t.items.slice(0, 4).map((p) => (
+                  <button key={p.id} onClick={() => navigate(`/produto/${p.id}`)} aria-label={`${p.title}, ${kz(p.price)}`} className="text-left min-w-0">
+                    <img src={p.image_url || "/placeholder.svg"} alt="" loading="lazy" className="w-full aspect-square object-contain rounded-xl bg-white" />
+                    <span className="block text-[12px] md:text-[13px] font-bold text-[#1f1611] mt-1 truncate">{kz(p.price)}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
+
+      {v.ate10.length > 3 && (
+        <section className="mt-7 md:mt-10">
+          <Titulo>Até 10 000 Kz</Titulo>
+          <Fila items={v.ate10} />
+        </section>
+      )}
+
+      {v.filas.map(({ l, out }) => (
+        <section key={l.id} className="mt-7 md:mt-10">
+          <Titulo img={l.logo_url} more="Ver loja" onMore={() => navigate(`/vendedor/${l.id}`)}>{semExemplo(l.name)}</Titulo>
+          <Fila items={out} />
+        </section>
+      ))}
+    </div>
+  );
+};
+
+export default Vitrine;

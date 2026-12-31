@@ -6,7 +6,7 @@ import PromoProductCards from "@/components/PromoProductCards";
 import SavingsGrid from "@/components/SavingsGrid";
 import GroupedVideoStories from "@/components/GroupedVideoStories";
 import InfiniteProducts from "@/components/InfiniteProducts";
-import FlashSaleBar from "@/components/FlashSaleBar";
+import Vitrine from "@/components/home/Vitrine";
 import LiveActivityTicker from "@/components/LiveActivityTicker";
 import { useDeviceLayout } from "@/hooks/useDeviceLayout";
 import { useOccupiedBannerSlots } from "@/hooks/useBanners";
@@ -81,7 +81,7 @@ const MobileLayout = () => {
 
   return (
     <>
-      <FlashSaleBar />
+      <Vitrine />
       <LiveActivityTicker />
       {/* Acima da dobra — carrega imediatamente. O slot 1 é o hero: leva
           prioridade máxima de rede (é o LCP da página). */}
@@ -191,7 +191,7 @@ const TabletLayout = () => {
 
   return (
     <div className="max-w-screen-lg mx-auto px-4">
-      <FlashSaleBar />
+      <Vitrine />
       <LiveActivityTicker />
       {/* Acima da dobra — o slot 201 é o hero, prioridade máxima (LCP) */}
       <HomeBannerSlot slot={201} device="tablet" priority />
@@ -291,16 +291,17 @@ const TabletLayout = () => {
 
 const DesktopLayout = () => {
   const { occupiedSlots, isLoading: bannersLoading } = useOccupiedBannerSlots("desktop");
+  const temLateral = [101, 102, 103].some((n) => occupiedSlots.has(n));
 
   return (
     <div className="max-w-screen-xl mx-auto px-6">
-      <FlashSaleBar />
+      <Vitrine />
       <LiveActivityTicker />
       {/* Acima da dobra — o slot 301 é o hero, prioridade máxima (LCP) */}
       <HomeBannerSlot slot={301} device="desktop" priority />
 
-      <div className="grid grid-cols-[1fr_300px] gap-5 mt-4">
-        <div>
+      <div className={temLateral ? "grid grid-cols-[1fr_300px] gap-5 mt-4" : "mt-4"}>
+        <div className="min-w-0">
           {/* Acima da dobra */}
           <HomeBannerSlot slot={302} device="desktop" />
           <HomeBannerSlot slot={303} device="desktop" />
@@ -388,7 +389,7 @@ const DesktopLayout = () => {
         </div>
 
         {/* Sidebar — carrega imediatamente pois está acima da dobra no desktop */}
-        <aside className="space-y-4 self-start sticky top-[80px]">
+        {temLateral && <aside className="space-y-4 self-start sticky top-[80px]">
           <HomeBannerSlot slot={101} device="desktop" sidebar />
           {(bannersLoading || occupiedSlots.has(102)) && (
             <LazySection estimatedHeight={300}>
@@ -400,7 +401,7 @@ const DesktopLayout = () => {
               <HomeBannerSlot slot={103} device="desktop" sidebar />
             </LazySection>
           )}
-        </aside>
+        </aside>}
       </div>
     </div>
   );

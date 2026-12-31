@@ -178,6 +178,7 @@ const AmbienteTeste = () => {
       .select("id, title, description, price, old_price, image_url, rating, total_reviews, free_shipping")
       .eq("is_active", true)
       .order("created_at", { ascending: false })
+      .order("id")
       .range(from, to);
 
     const list = (data as Omit<TestProduct, "images">[]) || [];
@@ -229,7 +230,7 @@ const AmbienteTeste = () => {
   }, [hasMore, loading, loadNextPage]);
 
   return (
-    <div className="min-h-screen bg-white px-4 py-8">
+    <div className="min-h-screen bg-white px-3 md:px-0 py-8">
       <style>{`
         @keyframes at-fadeInUp {
           from { opacity: 0; transform: translateY(10px); }
@@ -238,8 +239,9 @@ const AmbienteTeste = () => {
         .at-card-enter { animation: at-fadeInUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
       `}</style>
 
-      <div className="max-w-md sm:max-w-xl mx-auto">
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-0">
+      <div>
+        <h2 className="text-[19px] md:text-[24px] font-bold mb-3" style={{ fontFamily: "'Space Grotesk', sans-serif", color: "#4a2812" }}>Mais para descobrir</h2>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-2 gap-y-4">
           {products.map((p, i) => (
             <ProductCard key={p.id} p={p} index={i} />
           ))}
