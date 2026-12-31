@@ -31,7 +31,6 @@ import faixaOfertaImg from "@/assets/product-page/faixa-oferta.webp";
 import whatsappBtnImg from "@/assets/product-page/whatsapp-btn.webp";
 import whatsappIconImg from "@/assets/product-page/whatsapp-icone.webp";
 import entregaMotaImg from "@/assets/product-page/entrega-mota.webp";
-import bannerLojaImg from "@/assets/zangu-banner-loja.jpg";
 import semAvaliacoesImg from "@/assets/product-page/sem-avaliacoes.webp";
 import megafoneImg from "@/assets/product-page/megafone.webp";
 import rating0Img from "@/assets/product-badges/rating-0.webp";
@@ -788,8 +787,8 @@ const ProductDetail = () => {
   const rawCompanyId = (dbProduct as any)?.company_id || null;
   const categoryId   = (dbProduct as any)?.category_id;
 
-  const { data: sellerFull,  isLoading: loadingSeller  } = useQuery({ queryKey: ["seller_full",  rawSellerId],  queryFn: async () => { const { data } = await supabase.from("sellers").select("id,name,logo_url,avatar_url,banner_url,is_verified,province,rating,total_sales,type,user_id,description,bio").eq("id", rawSellerId!).maybeSingle(); return data ? { ...data, __type: "seller" } : null; }, enabled: !!rawSellerId });
-  const { data: companyFull, isLoading: loadingCompany } = useQuery({ queryKey: ["company_full", rawCompanyId], queryFn: async () => { const { data } = await (supabase as any).from("companies").select("id,name,logo_url,banner_url,is_verified,province,rating,total_reviews,total_sales,description").eq("id", rawCompanyId!).maybeSingle(); return data ? { ...data, __type: "company" } : null; }, enabled: !!rawCompanyId });
+  const { data: sellerFull,  isLoading: loadingSeller  } = useQuery({ queryKey: ["seller_full",  rawSellerId],  queryFn: async () => { const { data } = await supabase.from("sellers").select("id,name,logo_url,avatar_url,banner_url,cover_url,is_verified,province,rating,total_sales,type,user_id,description,bio").eq("id", rawSellerId!).maybeSingle(); return data ? { ...data, __type: "seller" } : null; }, enabled: !!rawSellerId });
+  const { data: companyFull, isLoading: loadingCompany } = useQuery({ queryKey: ["company_full", rawCompanyId], queryFn: async () => { const { data } = await (supabase as any).from("companies").select("id,name,logo_url,banner_url,cover_url,is_verified,province,rating,total_reviews,total_sales,description").eq("id", rawCompanyId!).maybeSingle(); return data ? { ...data, __type: "company" } : null; }, enabled: !!rawCompanyId });
   const loadingPublisher = (!!rawSellerId && loadingSeller) || (!!rawCompanyId && loadingCompany);
   const publisher: any = sellerFull || companyFull || null;
   // Rótulo do tipo de dono do produto — vem de dados reais (companies são sempre "Empresa";
@@ -1534,7 +1533,7 @@ const ProductDetail = () => {
       <button onClick={() => goToSection("avaliacoes")} className="flex items-center gap-1.5 mt-1.5 text-[12.5px] text-gray-600">
         <img src={ratingImg(product.rating || 0)} alt="" className="h-3.5 w-auto" draggable={false} />
         {product.rating
-          ? <><span>({Number(product.rating).toFixed(1)})</span><span className="text-gray-300">|</span><span className="underline underline-offset-2">{product.reviews || 0} avaliações</span></>
+          ? <><span>({Number(product.rating).toFixed(1)})</span><span className="text-gray-300">|</span><span className="underline underline-offset-2 font-semibold" style={{ color: "#0053E2" }}>{product.reviews || 0} avaliações</span></>
           : <span>Sem avaliações ainda</span>}
       </button>
       <div className="flex items-center gap-3 mt-2 text-[12px] text-gray-700 flex-wrap">
@@ -2407,6 +2406,8 @@ const SideBannerContent = ({ ad }: { ad: any }) => (
 );
 
 // ─── Reviews Section ───────────────────────────────────────────────────────────
+const LINK = "#0053E2";
+
 const featureList = (text?: string | null): string[] => {
   const lines = (text || "").split("\n").map(l => l.trim());
   return lines.filter(l => l.startsWith("• ")).map(l => l.slice(2)).slice(0, 3);
@@ -2436,7 +2437,7 @@ const StoreShowcase = ({ publisher, current, others, rating, productCount, follo
           {rating?.n ? (
             <>
               <Stars value={rating.avg} size={14} />
-              <span className="text-[10.5px] leading-tight text-gray-600">{rating.avg.toFixed(1)} ({rating.n >= 1000 ? (rating.n / 1000).toFixed(1) + "k" : rating.n} avaliações{isExample ? " de exemplo" : ""})</span>
+              <span className="text-[10.5px] leading-tight underline" style={{ color: LINK }}>{rating.avg.toFixed(1)} ({rating.n >= 1000 ? (rating.n / 1000).toFixed(1) + "k" : rating.n} avaliações{isExample ? " de exemplo" : ""})</span>
             </>
           ) : <span className="text-[10.5px] leading-tight text-gray-500">Ainda sem avaliações</span>}
         </span>
@@ -2484,17 +2485,15 @@ const StoreShowcase = ({ publisher, current, others, rating, productCount, follo
           <span className="flex items-center gap-1"><MessageCircle className="w-4 h-4" />Apoio ao cliente</span>
         </div>
 
-        <img src={bannerLojaImg} alt="Zangu Shopping: vender e comprar sem sair de casa" loading="lazy" className="w-full h-auto mt-3 rounded-xl md:max-w-2xl" />
-
-        <div className="flex gap-2 mt-3">
-          <button onClick={onStore} className="flex-1 h-11 rounded-full border-2 flex items-center justify-center gap-2 text-[13.5px] font-bold bg-white" style={{ borderColor: dark, color: dark }}>
-            <Store className="w-4 h-4" /> Ver a loja completa
+        {(publisher.cover_url || publisher.banner_url) && (
+          <button onClick={onStore} className="block w-full mt-3 md:max-w-2xl" aria-label={`Abrir a loja ${publisher.name}`}>
+            <img src={publisher.cover_url || publisher.banner_url} alt={`Capa da loja ${publisher.name}`} loading="lazy" className="w-full rounded-xl object-cover" style={{ aspectRatio: "1200/460" }} />
           </button>
-          {canFollow && (
-            <button onClick={onFollow} disabled={followPending} className="flex-shrink-0 px-5 h-11 rounded-full text-[13.5px] font-bold text-white disabled:opacity-60" style={{ background: dark }}>
-              {following ? "A seguir" : "Seguir"}
-            </button>
-          )}
+        )}
+
+        <div className="flex items-center justify-center gap-5 mt-3 text-[14px] font-semibold underline underline-offset-2" style={{ color: LINK }}>
+          <button onClick={onStore} className="py-1">Ver a loja completa</button>
+          {canFollow && <button onClick={onFollow} disabled={followPending} className="py-1 disabled:opacity-60">{following ? "A seguir" : "Seguir a loja"}</button>}
         </div>
       </div>
     </section>
@@ -2529,7 +2528,16 @@ const ProductReviewsSection = ({ productId, product, dbReviews, userOrders, pend
   const [search, setSearch] = useState("");
   const [order, setOrder] = useState("relevantes");
   const [visible, setVisible] = useState(5);
-  const [zoomPhoto, setZoomPhoto] = useState<string | null>(null);
+  const [zoomPhoto, setZoomPhoto] = useState<{ list: string[]; i: number } | null>(null);
+  const [expanded, setExpanded] = useState<string[]>([]);
+  const [openReplies, setOpenReplies] = useState<string[]>([]);
+  const listRef = useRef<HTMLDivElement>(null);
+  const goToList = (k: string) => { setTopic(""); setSearch(""); pickFilter(k); setTimeout(() => listRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 60); };
+  const toggleIn = (set: (f: (l: string[]) => string[]) => void, v: string) => set(l => l.includes(v) ? l.filter(x => x !== v) : [...l, v]);
+  const shareReview = async (r: any) => {
+    const text = `${r.rating}/5 — ${r.comment || ""}\n${window.location.href}`;
+    try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); toast.success("Copiado."); } } catch { /* a pessoa fechou a janela de partilha */ }
+  };
   const pickFilter = (k: string) => { setFilter(k); setVisible(5); };
   useEffect(() => { setFilter("todas"); setTopic(""); setSearch(""); setOrder("relevantes"); setVisible(5); setZoomPhoto(null); }, [productId]);
 
@@ -2558,9 +2566,10 @@ const ProductReviewsSection = ({ productId, product, dbReviews, userOrders, pend
   const TYPES: [string, string, (r: any) => boolean][] = [
     ["todas", "Todas", () => true],
     ["fotos", "Com fotos", r => photosOf(r).length > 0],
-    ["positivas", "Positivas", r => r.rating >= 4],
+    ["varias", "Com várias fotos", r => photosOf(r).length > 1],
+    ["positivas", "Gostaram", r => r.rating >= 4],
     ["neutras", "Neutras", r => Math.round(r.rating) === 3],
-    ["negativas", "Negativas", r => r.rating <= 2],
+    ["negativas", "Não gostaram", r => r.rating <= 2],
     ["respondidas", "Com resposta da loja", r => r.replies?.length > 0],
   ];
   const TOPICS: [string, RegExp][] = [
@@ -2585,7 +2594,7 @@ const ProductReviewsSection = ({ productId, product, dbReviews, userOrders, pend
     : order === "piores" ? a.rating - b.rating || byDate(a, b)
     : order === "uteis" ? (votesBy[b.id]?.length || 0) - (votesBy[a.id]?.length || 0) || byDate(a, b)
     : order === "recentes" ? byDate(a, b)
-    : Number(photosOf(b).length > 0) - Number(photosOf(a).length > 0) || byDate(a, b));
+    : photosOf(b).length - photosOf(a).length || byDate(a, b));
 
   useEffect(() => {
     if (reviews && reviews.length > 0 && productId) trackEvent(productId, "review_read", { review_count: reviews.length, avg_rating: product.rating });
@@ -2693,6 +2702,10 @@ const ProductReviewsSection = ({ productId, product, dbReviews, userOrders, pend
           <p className="mt-2.5 pt-2.5 border-t border-gray-100 text-[13px] text-gray-700">
             <b>{Math.round((dbReviews.filter((r: any) => r.rating >= 4).length / totalReviews) * 100)}%</b> deram 4 ou 5 estrelas
           </p>
+          <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1.5 text-[13.5px] font-semibold underline underline-offset-2" style={{ color: LINK }}>
+            <button onClick={() => goToList("todas")} className="py-1">Ver as {totalReviews} avaliações</button>
+            {dbReviews.some((r: any) => r.rating <= 2) && <button onClick={() => goToList("negativas")} className="py-1">Ver quem não gostou ({dbReviews.filter((r: any) => r.rating <= 2).length})</button>}
+          </div>
         </div>
       )}
 
@@ -2701,7 +2714,7 @@ const ProductReviewsSection = ({ productId, product, dbReviews, userOrders, pend
           <p className="text-[14px] font-bold text-gray-900 mb-2">Fotos das avaliações ({allPhotos.length})</p>
           <div className="flex gap-1.5 overflow-x-auto scrollbar-hide">
             {allPhotos.slice(0, 20).map((u, i) => (
-              <button key={i} onClick={() => setZoomPhoto(u)} aria-label={`Ver foto ${i + 1}`} className="flex-shrink-0 w-[84px] h-[84px] rounded-lg overflow-hidden border border-gray-200 bg-white">
+              <button key={i} onClick={() => setZoomPhoto({ list: allPhotos, i })} aria-label={`Ver foto ${i + 1}`} className="flex-shrink-0 w-[84px] h-[84px] rounded-lg overflow-hidden border border-gray-200 bg-white">
                 <img src={u} alt="" loading="lazy" className="w-full h-full object-contain" />
               </button>
             ))}
@@ -2711,7 +2724,7 @@ const ProductReviewsSection = ({ productId, product, dbReviews, userOrders, pend
 
       {!canReview && (
         <button onClick={() => { if (alreadyReviewed) toast("Já avaliou este produto."); else if (!user) toast("Entre na sua conta para avaliar."); else toast("Pode avaliar depois de receber a sua compra."); }}
-          className="w-full h-11 mb-3 rounded-full border-2 text-[14px] font-bold bg-white" style={{ borderColor: "#3D1C08", color: "#3D1C08" }}>
+          className="block mb-3 py-1 text-[14px] font-semibold underline underline-offset-2" style={{ color: LINK }}>
           Escrever avaliação
         </button>
       )}
@@ -2721,29 +2734,29 @@ const ProductReviewsSection = ({ productId, product, dbReviews, userOrders, pend
           <div className="rounded-xl border border-gray-200 bg-white p-3 mb-2.5">
             <div className="flex items-center justify-between mb-2">
               <p className="text-[13.5px] font-bold text-gray-900">Filtrar comentários</p>
-              {filtering && <button onClick={clearFilters} className="text-[12.5px] font-bold" style={{ color: "#FF6A00" }}>Limpar filtros</button>}
+              {filtering && <button onClick={clearFilters} className="text-[13px] font-bold underline" style={{ color: LINK }}>Limpar filtros</button>}
             </div>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-x-3 gap-y-1">
               {TYPES.map(([key, label, test]) => {
                 const n = dbReviews.filter(test).length;
                 if (!n) return null;
                 return (
-                  <button key={key} onClick={() => pickFilter(key)} aria-pressed={filter === key} className="h-8 px-3 rounded-full border text-[12.5px] font-semibold"
-                    style={filter === key ? { background: "#3D1C08", borderColor: "#3D1C08", color: "#fff" } : { background: "#fff", borderColor: "#DDD5C7", color: "#2B1A10" }}>
-                    {label} <span className="opacity-60">{n}</span>
+                  <button key={key} onClick={() => pickFilter(key)} aria-pressed={filter === key} className={`h-8 px-1.5 rounded text-[13.5px] ${filter === key ? "font-extrabold" : "font-semibold underline underline-offset-2"}`}
+                    style={{ color: LINK, background: filter === key ? "#E6F0FF" : "transparent" }}>
+                    {label} ({n})
                   </button>
                 );
               })}
             </div>
             <p className="text-[11.5px] font-semibold text-gray-500 mt-3 mb-1.5">Os clientes falam de</p>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-x-3 gap-y-1">
               {TOPICS.map(([label, re]) => {
                 const n = dbReviews.filter((r: any) => re.test(r.comment || "")).length;
                 if (!n) return null;
                 return (
-                  <button key={label} onClick={() => { setTopic(topic === label ? "" : label); setVisible(5); }} aria-pressed={topic === label} className="h-8 px-3 rounded-full border text-[12.5px] font-semibold"
-                    style={topic === label ? { background: "#FF6A00", borderColor: "#FF6A00", color: "#fff" } : { background: "#FFF9F1", borderColor: "#F0DFC6", color: "#2B1A10" }}>
-                    {label} <span className="opacity-60">{n}</span>
+                  <button key={label} onClick={() => { setTopic(topic === label ? "" : label); setVisible(5); }} aria-pressed={topic === label} className={`h-8 px-1.5 rounded text-[13.5px] ${topic === label ? "font-extrabold" : "font-semibold underline underline-offset-2"}`}
+                    style={{ color: LINK, background: topic === label ? "#E6F0FF" : "transparent" }}>
+                    {label} ({n})
                   </button>
                 );
               })}
@@ -2765,8 +2778,15 @@ const ProductReviewsSection = ({ productId, product, dbReviews, userOrders, pend
       )}
 
       {zoomPhoto && (
-        <div role="dialog" aria-modal="true" aria-label="Foto da avaliação" onClick={() => setZoomPhoto(null)} className="fixed inset-0 z-[100] bg-black/90 flex items-center justify-center p-4">
-          <img src={zoomPhoto} alt="" className="max-w-full max-h-full object-contain bg-white" />
+        <div role="dialog" aria-modal="true" aria-label="Fotos da avaliação" onClick={() => setZoomPhoto(null)} className="fixed inset-0 z-[100] bg-black/90 flex flex-col items-center justify-center gap-4 p-4">
+          <img src={zoomPhoto.list[zoomPhoto.i]} alt="" className="w-full max-w-md max-h-[70vh] object-contain bg-white" />
+          {zoomPhoto.list.length > 1 && (
+            <div onClick={e => e.stopPropagation()} className="flex items-center gap-6 text-white text-[14px] font-semibold">
+              <button onClick={() => setZoomPhoto({ list: zoomPhoto.list, i: (zoomPhoto.i - 1 + zoomPhoto.list.length) % zoomPhoto.list.length })} className="underline py-2">Anterior</button>
+              <span>{zoomPhoto.i + 1} de {zoomPhoto.list.length}</span>
+              <button onClick={() => setZoomPhoto({ list: zoomPhoto.list, i: (zoomPhoto.i + 1) % zoomPhoto.list.length })} className="underline py-2">Seguinte</button>
+            </div>
+          )}
           <button aria-label="Fechar" className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white flex items-center justify-center"><X className="w-5 h-5" /></button>
         </div>
       )}
@@ -2812,7 +2832,7 @@ const ProductReviewsSection = ({ productId, product, dbReviews, userOrders, pend
       {alreadyReviewed && <p className="text-xs italic mb-2 text-gray-400">✓ Já avaliou este produto</p>}
 
       {reviews ? (
-        <div className="space-y-2.5">
+        <div ref={listRef} className="space-y-2.5">
           {shownReviews.length === 0 && <p className="text-[13px] text-gray-500 py-3 text-center">Nenhuma avaliação com este filtro.</p>}
           {shownReviews.slice(0, visible).map((review: any) => {
             const photos = photosOf(review);
@@ -2833,34 +2853,46 @@ const ProductReviewsSection = ({ productId, product, dbReviews, userOrders, pend
                     ? <span className="px-2 py-1 rounded-md text-[11px] font-bold" style={{ background: "#FFF1D6", color: "#7A4A00" }}>Exemplo</span>
                     : review.order_id && <span className="flex items-center gap-1 text-[11.5px] font-semibold" style={{ color: N.palm }}><BadgeCheck className="w-3.5 h-3.5" />Compra confirmada</span>}
                 </div>
-                <div className="mt-2"><Stars value={Number(review.rating) || 0} size={14} /></div>
-                {review.comment && <p className="text-[14px] leading-relaxed text-gray-800 mt-1.5">{review.comment}</p>}
+                <div className="mt-2 flex items-center gap-2">
+                  <Stars value={Number(review.rating) || 0} size={14} />
+                  {review.rating <= 2 && <span className="text-[12px] font-bold text-red-700">Não gostou</span>}
+                </div>
+                {review.comment && (
+                  <p className="text-[14px] leading-relaxed text-gray-800 mt-1.5">
+                    {review.comment.length > 110 && !expanded.includes(review.id) ? review.comment.slice(0, 100).trimEnd() + "… " : review.comment + " "}
+                    {review.comment.length > 110 && <button onClick={() => toggleIn(setExpanded, review.id)} className="font-semibold underline" style={{ color: LINK }}>{expanded.includes(review.id) ? "Ver menos" : "Ver mais"}</button>}
+                  </p>
+                )}
                 {photos.length > 0 && (
                   <div className={`grid gap-2 mt-2 ${photos.length === 1 ? "grid-cols-1 max-w-[220px]" : photos.length === 2 ? "grid-cols-2" : "grid-cols-3"}`}>
                     {photos.map((url, i) => (
-                      <button key={i} onClick={() => setZoomPhoto(url)} aria-label={`Ver foto ${i + 1}`} className="aspect-square rounded-lg overflow-hidden border border-gray-200 bg-white">
+                      <button key={i} onClick={() => setZoomPhoto({ list: photos, i })} aria-label={`Ver foto ${i + 1}`} className="aspect-square rounded-lg overflow-hidden border border-gray-200 bg-white">
                         <img src={url} alt="" loading="lazy" className="w-full h-full object-contain" />
                       </button>
                     ))}
                   </div>
                 )}
-                {review.replies?.map((reply: any) => (
-                  <div key={reply.id} className="mt-2 rounded-lg p-2.5 bg-gray-50 border-l-2" style={{ borderColor: N.flame }}>
-                    <p className="text-[12px] font-bold text-gray-800">{reply.profile?.full_name || "Utilizador"}</p>
-                    <p className="text-[12.5px] mt-0.5 text-gray-600">{reply.content}</p>
+                {photos.length > 1 && <button onClick={() => setZoomPhoto({ list: photos, i: 0 })} className="mt-1.5 text-[12.5px] font-semibold underline" style={{ color: LINK }}>Ver as {photos.length} fotos</button>}
+                {votes.length > 0 && <p className="mt-2 text-[12px] text-gray-500">{votes.length === 1 ? "1 pessoa achou útil" : `${votes.length} pessoas acharam útil`}</p>}
+                <div className="flex items-center gap-5 mt-2 pt-2 border-t border-gray-100 text-[13.5px] font-semibold" style={{ color: LINK }}>
+                  <button onClick={() => { if (!user) { toast("Entre na sua conta para votar."); return; } toggleVote.mutate({ reviewId: review.id, voted }); }}
+                    aria-pressed={voted} className={`flex items-center gap-1.5 py-1 ${voted ? "font-extrabold" : ""}`}>
+                    <ThumbsUp className={`w-3.5 h-3.5 ${voted ? "fill-current" : ""}`} /> Útil
+                  </button>
+                  <button onClick={() => { if (!user) { toast("Entre na sua conta para responder."); return; } setReplyingTo(replyingTo === review.id ? null : review.id); }} className="py-1">Responder</button>
+                  <button onClick={() => shareReview(review)} className="py-1">Partilhar</button>
+                </div>
+                {review.replies?.length > 0 && (
+                  <button onClick={() => toggleIn(setOpenReplies, review.id)} aria-expanded={openReplies.includes(review.id)} className="mt-1 py-1 text-[13px] font-semibold underline" style={{ color: LINK }}>
+                    {openReplies.includes(review.id) ? "Ocultar respostas" : review.replies.length === 1 ? "Ver 1 resposta" : `Ver ${review.replies.length} respostas`}
+                  </button>
+                )}
+                {openReplies.includes(review.id) && review.replies?.map((reply: any) => (
+                  <div key={reply.id} className="mt-1.5 ml-4 rounded-2xl px-3 py-2" style={{ background: "#F0F2F5" }}>
+                    <p className="text-[12.5px] font-bold text-gray-900">{reply.profile?.full_name || "Utilizador"}</p>
+                    <p className="text-[13px] mt-0.5 text-gray-700">{reply.content}</p>
                   </div>
                 ))}
-                <div className="flex items-center gap-4 mt-2.5">
-                  <button onClick={() => { if (!user) { toast("Entre na sua conta para votar."); return; } toggleVote.mutate({ reviewId: review.id, voted }); }}
-                    aria-pressed={voted} className="flex items-center gap-1.5 text-[12.5px] font-semibold" style={{ color: voted ? N.flame : "#6b7280" }}>
-                    <ThumbsUp className="w-3.5 h-3.5" /> Útil{votes.length ? ` (${votes.length})` : ""}
-                  </button>
-                  {user && (
-                    <button onClick={() => setReplyingTo(replyingTo === review.id ? null : review.id)} className="flex items-center gap-1.5 text-[12.5px] font-semibold text-gray-500">
-                      <MessageCircle className="w-3.5 h-3.5" /> Responder
-                    </button>
-                  )}
-                </div>
                 {replyingTo === review.id && user && (
                   <div className="mt-2 flex gap-2">
                     <input value={replyText} onChange={e => setReplyText(e.target.value)} placeholder="Escrever resposta..."
@@ -2875,7 +2907,7 @@ const ProductReviewsSection = ({ productId, product, dbReviews, userOrders, pend
             );
           })}
           {shownReviews.length > visible && (
-            <button onClick={() => setVisible(v => v + 5)} className="w-full h-11 rounded-full text-[14px] font-bold text-white" style={{ background: "#3D1C08" }}>
+            <button onClick={() => setVisible(v => v + 5)} className="w-full py-2 text-[14px] font-semibold underline underline-offset-2" style={{ color: LINK }}>
               Ver mais avaliações ({shownReviews.length - visible})
             </button>
           )}
