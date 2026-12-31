@@ -52,7 +52,7 @@ const SLIDES = [
   { loja: "zangu-electronica", kicker: "Electrónica", title: "A tecnologia que procuras, num só lugar", cta: "Ver electrónica", bg: "linear-gradient(120deg,#0d2438,#1f5f86)", imgs: ["smart-tv-55-polegadas", "iphone-14-pro-max", "coluna-jbl-charge"] },
   { loja: "zangu-relogios", kicker: "Relógios", title: "Um relógio para cada ocasião", cta: "Ver relógios", bg: "linear-gradient(120deg,#101014,#6b5630)", imgs: ["relogio-dourado-desportivo", "relogio-vermelho-desportivo", "relogio-azul-com-bracelete-em-pele"] },
   { loja: "casa-cozinha", kicker: "Casa e cozinha", title: "Cozinha mais rápida, casa mais prática", cta: "Ver casa e cozinha", bg: "linear-gradient(120deg,#6e2718,#cf7436)", imgs: ["air-fryer-digital-com-pega-dourada", "liquidificadora-em-inox", "chaleira-electrica-vermelha"] },
-  { loja: "zangu-roupa", kicker: "Moda", title: "Roupa e acessórios para todos os dias", cta: "Ver moda", bg: "linear-gradient(120deg,#3a1d3d,#a8475f)", imgs: ["casaco-universitario-vermelho", "vestido-preto-justo", "casaco-de-ganga-azul"] },
+  { loja: "zangu-roupa", kicker: "Moda", title: "Roupa e acessórios para todos os dias", cta: "Ver moda", bg: "linear-gradient(120deg,#3a1d3d,#a8475f)", imgs: ["casaco-acolchoado-com-capuz", "vestido-preto-justo", "casaco-de-ganga-azul"] },
   { loja: "ferramentas-obra", kicker: "Ferramentas", title: "Tudo pronto para a obra", cta: "Ver ferramentas", bg: "linear-gradient(120deg,#26262a,#b57412)", imgs: ["berbequim-dewalt-com-bateria", "mala-de-ferramentas-completa", "caixa-de-ferramentas"] },
 ];
 
