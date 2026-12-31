@@ -568,7 +568,7 @@ const CompareTable = ({ items, onOpen, onAdd }: { items: CompareItem[]; onOpen: 
   const line = "#EBE3D8";
 
   return (
-    <div id="comparar" style={{ scrollMarginTop: 104, borderColor: "#F0EBDF" }} className="bg-white border-b px-2.5 md:px-6 pt-4 pb-5">
+    <div id="comparar" style={{ scrollMarginTop: 120, borderColor: "#F0EBDF" }} className="bg-white border-b px-2.5 md:px-6 pt-4 pb-5">
       <div className="md:max-w-2xl">
         <div className="relative grid grid-cols-2 gap-3">
           {pair.map(c => (
@@ -1525,7 +1525,7 @@ const ProductDetail = () => {
         {liveViewerCount > 1 && <span className="px-2 py-0.5 rounded border text-[11px] font-semibold" style={{ borderColor: "#86EFAC", color: N.palm }}>{liveViewerCount} a ver agora</span>}
       </div>
       {publisher && !loadingPublisher && (
-        <button onClick={handlePublisherNavigate} className="text-[12px] text-gray-600 underline underline-offset-2 flex items-center gap-1">
+        <button onClick={handlePublisherNavigate} className="text-[13.5px] font-semibold underline underline-offset-2 flex items-center gap-1" style={{ color: LINK }}>
           {publisher.name}{publisher.is_verified && <BadgeCheck className="w-3.5 h-3.5 text-blue-500" />}
         </button>
       )}
@@ -1657,19 +1657,19 @@ const ProductDetail = () => {
            Quando a pessoa passa a galeria, o logótipo dá lugar à miniatura do produto com o
            preço, a pesquisa recolhe e aparecem as abas Produto · Detalhes · Avaliações · Recomendados. */}
       <div ref={headerRef} className="sticky top-0 z-50" style={{
-        background: "#F7F0E6",
+        background: "#FDF1E2",
         paddingTop: "env(safe-area-inset-top)",
         boxShadow: headerSolid ? "0 2px 16px rgba(74,46,10,0.16)" : "0 1px 0 rgba(74,46,10,0.08)",
         transition: "box-shadow .25s ease",
       }}>
-        <div className="max-w-6xl mx-auto flex items-center gap-2 px-3 h-[60px]">
+        <div className="max-w-6xl mx-auto flex items-center gap-2 px-3 h-[68px]">
           <button onClick={() => navigate(-1)} aria-label="Voltar"
             className="w-10 h-10 flex-shrink-0 rounded-2xl flex items-center justify-center active:scale-95 transition-transform"
             style={{ background: "#4A2E0A", boxShadow: "0 2px 6px rgba(74,46,10,0.25)" }}>
             <ArrowLeft className="w-5 h-5 text-white" />
           </button>
 
-          <div className="relative flex-1 min-w-0 h-11">
+          <div className="relative flex-1 min-w-0 h-[52px]">
             {/* Logótipo (no topo da página) */}
             <a href="/" aria-label="Zangu Shopping — início"
               className={`absolute inset-0 flex items-center justify-center transition-all duration-200 ${headerSolid ? "md:opacity-100 opacity-0 -translate-y-2 pointer-events-none md:pointer-events-auto md:translate-y-0" : "opacity-100 translate-y-0"}`}>
@@ -1677,13 +1677,13 @@ const ProductDetail = () => {
             </a>
             {/* Miniatura + nome + preço (depois de passar a galeria, no telemóvel) */}
             <button onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-              className={`md:hidden absolute inset-0 flex items-center gap-2 text-left transition-all duration-200 ${headerSolid ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2 pointer-events-none"}`}>
+              className={`md:hidden absolute inset-0 flex items-center gap-2.5 text-left transition-all duration-200 ${headerSolid ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2 pointer-events-none"}`}>
               {displayImages[0]?.url && displayImages[0]?.type !== "video" && (
-                <img src={displayImages[0].url} alt="" className="w-9 h-9 rounded-lg object-cover flex-shrink-0 bg-white" style={{ border: "1px solid rgba(74,46,10,0.12)" }} />
+                <img src={displayImages[0].url} alt="" className="w-[50px] h-[50px] rounded-lg object-contain flex-shrink-0 bg-white" style={{ border: "1px solid #E8D9C2" }} />
               )}
               <span className="min-w-0 leading-tight">
-                <span className="block text-[13px] font-semibold truncate" style={{ color: "#2B1A10" }}>{product.title}</span>
-                <span className="block text-[13px] font-extrabold" style={{ color: N.flame }}>{fmt(activePriceNum)}</span>
+                <span className="block text-[15.5px] font-bold truncate" style={{ color: "#2B1A10" }}>{product.title}</span>
+                <span className="block text-[19px] font-black mt-0.5" style={{ color: "#FF6A00" }}>{fmt(activePriceNum)}</span>
               </span>
             </button>
           </div>
@@ -1699,7 +1699,7 @@ const ProductDetail = () => {
             <ShoppingCart className="w-5 h-5 text-white" />
             {cartCount > 0 && (
               <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full flex items-center justify-center text-[10px] font-bold text-white leading-none"
-                style={{ background: "#E53935", border: "2px solid #F7F0E6" }}>
+                style={{ background: "#E53935", border: "2px solid #FDF1E2" }}>
                 {cartCount > 99 ? "99+" : cartCount}
               </span>
             )}
@@ -1708,8 +1708,8 @@ const ProductDetail = () => {
 
         {/* Abas — por baixo do cabeçalho, sem empurrar a página */}
         <div className={`md:hidden absolute left-0 right-0 top-full border-b transition-all duration-200 ${headerSolid ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-2 pointer-events-none"}`}
-          style={{ background: "#F7F0E6", borderColor: "rgba(74,46,10,0.10)" }}>
-          <div className="flex justify-between gap-0.5 px-1 h-10 items-center text-[12px] font-semibold overflow-x-auto scrollbar-hide">
+          style={{ background: "#FFF9F1", borderColor: "#FFD9B0" }}>
+          <div className="flex justify-between gap-0.5 px-1 h-12 items-center text-[12px] font-semibold overflow-x-auto scrollbar-hide">
             {[
               { id: "produto", label: "Produto", Icon: Package },
               compareData?.items.length ? { id: "comparar", label: "Comparar", Icon: Scale } : { id: "detalhes", label: "Detalhes", Icon: LayoutGrid },
@@ -1717,9 +1717,9 @@ const ProductDetail = () => {
               { id: "recomendados", label: "Recomendados", Icon: ThumbsUp },
             ].map(t => (
               <button key={t.id} onClick={() => goToSection(t.id)}
-                className="flex items-center gap-1 h-8 mb-1 px-1.5 rounded-full transition-colors whitespace-nowrap"
-                style={activeTab === t.id ? { background: "#3D1C08", color: "#fff" } : { color: "#3D1C08" }}>
-                <t.Icon className="w-3.5 h-3.5" />{t.label}
+                className="flex items-center gap-1 h-9 px-1.5 rounded-full transition-colors whitespace-nowrap"
+                style={activeTab === t.id ? { background: "#3D1C08", color: "#fff", boxShadow: "0 4px 0 -1px #FF6A00" } : { color: "#3D1C08" }}>
+                <t.Icon className="w-3.5 h-3.5" style={{ color: "#FF6A00" }} />{t.label}
               </button>
             ))}
           </div>
@@ -1727,7 +1727,7 @@ const ProductDetail = () => {
       </div>
 
       {/* Barra de pesquisa — logo abaixo do cabeçalho; sobe com a página (não salta) */}
-      <div className="md:hidden px-3 pb-2.5" style={{ background: "#F7F0E6" }}>
+      <div className="md:hidden px-3 pb-2.5" style={{ background: "#FDF1E2" }}>
         <form onSubmit={(e) => { e.preventDefault(); const q = String(new FormData(e.currentTarget).get("q") || "").trim(); if (q) navigate(`/pesquisa?q=${encodeURIComponent(q)}`); }}
           className="flex items-center h-11 rounded-2xl bg-white" style={{ boxShadow: "0 1px 6px rgba(74,46,10,0.14)" }}>
           <Search className="w-4 h-4 ml-3.5 flex-shrink-0" style={{ color: "#8A6A45" }} />
@@ -1920,7 +1920,7 @@ const ProductDetail = () => {
                   {publisher && !loadingPublisher && (
                     <p className="flex items-center gap-1 flex-wrap">
                       <Store className="w-3.5 h-3.5 text-gray-500" /> Vendido por
-                      <button onClick={handlePublisherNavigate} className="font-bold underline underline-offset-2" style={{ color: N.ink }}>{publisher.name}</button>
+                      <button onClick={handlePublisherNavigate} className="font-bold underline underline-offset-2" style={{ color: LINK }}>{publisher.name}</button>
                       {publisher.is_verified && <BadgeCheck className="w-4 h-4 text-blue-500" />}
                     </p>
                   )}
@@ -1987,7 +1987,7 @@ const ProductDetail = () => {
                   <ul className="list-disc pl-5 space-y-1 text-[13.5px] text-gray-700 leading-snug">
                     {keyFeatures.slice(0, 5).map((f, i) => <li key={i}>{f}</li>)}
                   </ul>
-                  <button onClick={() => { setOpenAcc(o => ({ ...o, detalhes: true })); goToSection("detalhes"); }} className="text-[13px] font-semibold underline underline-offset-2 mt-2 text-gray-900">
+                  <button onClick={() => { setOpenAcc(o => ({ ...o, detalhes: true })); goToSection("detalhes"); }} className="text-[14px] font-semibold underline underline-offset-2 mt-2" style={{ color: LINK }}>
                     Ver todos os detalhes
                   </button>
                 </div>
@@ -1996,7 +1996,7 @@ const ProductDetail = () => {
               {/* Resumo das avaliações — atalho */}
               <button onClick={() => goToSection("avaliacoes")} className="w-full flex items-center justify-between mt-4 py-3 border-t border-b border-gray-200 text-left">
                 <span className="text-[15px] font-bold text-gray-900">Resumo das avaliações</span>
-                <span className="flex items-center gap-1.5 text-[12px] text-gray-500">
+                <span className="flex items-center gap-1.5 text-[13px] font-semibold" style={{ color: LINK }}>
                   <img src={ratingImg(product.rating || 0)} alt="" className="h-3.5 w-auto" draggable={false} />
                   {product.rating ? `(${Number(product.rating).toFixed(1)})` : "Ainda sem avaliações"}
                   <ChevronRight className="w-4 h-4" />
@@ -2022,7 +2022,7 @@ const ProductDetail = () => {
         <div className="h-2" style={{ background: "#F4F2ED" }} />
 
         {/* ── SOBRE ESTE PRODUTO — acordeões como a Walmart (abre e fecha ao tocar) ── */}
-        <div id="detalhes" style={{ scrollMarginTop: 104 }} className="bg-white px-3 md:px-6 py-5">
+        <div id="detalhes" style={{ scrollMarginTop: 120 }} className="bg-white px-3 md:px-6 py-5">
           <SectionTitle>Sobre este produto</SectionTitle>
           <div className="space-y-2 md:max-w-3xl">
             <Accordion title="Detalhes do produto" open={!!openAcc.detalhes} onToggle={() => setOpenAcc(o => ({ ...o, detalhes: !o.detalhes }))}>
@@ -2040,7 +2040,7 @@ const ProductDetail = () => {
                     <div key={row.label} className="flex justify-between gap-4 py-2">
                       <span className="text-gray-500">{row.label}</span>
                       {row.onClick
-                        ? <button onClick={row.onClick} className="font-semibold underline underline-offset-2 text-right" style={{ color: N.ink }}>{row.value}</button>
+                        ? <button onClick={row.onClick} className="font-semibold underline underline-offset-2 text-right" style={{ color: LINK }}>{row.value}</button>
                         : <span className="font-semibold text-gray-900 text-right">{row.value}</span>}
                     </div>
                   ))}
@@ -2080,7 +2080,7 @@ const ProductDetail = () => {
             <Accordion title="Devoluções e garantia" open={!!openAcc.devolucao} onToggle={() => setOpenAcc(o => ({ ...o, devolucao: !o.devolucao }))}>
               <p className="text-[13.5px] text-gray-700 leading-relaxed">
                 Pode devolver grátis até 3 dias depois de receber, se o produto não for o que esperava.{" "}
-                <button onClick={() => navigate("/devolucoes")} className="font-semibold underline underline-offset-2" style={{ color: N.ink }}>Ver regras de devolução</button>
+                <button onClick={() => navigate("/devolucoes")} className="font-semibold underline underline-offset-2" style={{ color: LINK }}>Ver regras de devolução</button>
               </p>
             </Accordion>
             <div className="pt-4">
@@ -2232,7 +2232,7 @@ const ProductDetail = () => {
         )}
 
         {/* ── AVALIAÇÕES ── */}
-        <div id="avaliacoes" style={{ scrollMarginTop: 104 }} />
+        <div id="avaliacoes" style={{ scrollMarginTop: 120 }} />
         <ProductReviewsSection productId={id || ""} product={product} dbReviews={dbReviews} userOrders={userOrders} pendingReceiptOrders={pendingReceiptOrders} trackEvent={trackEvent} />
 
 
@@ -2323,7 +2323,7 @@ const ProductDetail = () => {
              Começa pela mesma família de categorias e continua com o resto da loja;
              só acaba quando não há mais produtos. Fica no fim para não esconder
              as avaliações e a loja. ── */}
-        <div id="recomendados" className="px-3 md:px-6 pt-6 pb-4" style={{ background: "#FAF9F6", scrollMarginTop: 104 }}>
+        <div id="recomendados" className="px-3 md:px-6 pt-6 pb-4" style={{ background: "#FAF9F6", scrollMarginTop: 120 }}>
           <SectionTitle className="mb-4">Também pode gostar</SectionTitle>
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-x-3 gap-y-6">
             {moreProducts.map((p: any) => (
@@ -2367,7 +2367,7 @@ const ProductDetail = () => {
       <div className="fixed bottom-0 left-0 right-0 z-50 md:hidden bg-white border-t border-gray-200"
         style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))", boxShadow: "0 -6px 20px rgba(0,0,0,0.07)" }}>
         <div className="flex items-center gap-2 px-3 pt-2">
-          <span className="flex-shrink-0 text-[17px] font-black leading-none" style={{ color: N.flame, ...display }}>{activePrice}</span>
+          <span className="flex-shrink-0 whitespace-nowrap text-[23px] font-black leading-none" style={{ color: "#FF6A00", ...display }}>{activePrice}</span>
           <span className="flex-1" />
           {whatsappUrl && (
             <a href={whatsappLink} target="_blank" rel="noopener noreferrer" aria-label="Pedir no WhatsApp" className="w-10 h-10 flex-shrink-0 flex items-center justify-center">
@@ -2380,7 +2380,7 @@ const ProductDetail = () => {
             {addToCart.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShoppingCart className="w-5 h-5" style={{ color: "#2B1A10" }} />}
           </button>
           <button onClick={handleBuyNow} disabled={buyingNow} aria-label="Comprar agora"
-            className="relative w-[46%] max-w-[200px] flex-shrink-0 disabled:opacity-60 active:scale-[0.97] transition">
+            className="relative w-[40%] max-w-[200px] min-w-0 disabled:opacity-60 active:scale-[0.97] transition">
             <img src={comprarBtnImg} alt="Comprar agora" draggable={false} className="w-full h-auto select-none pointer-events-none" />
             {buyingNow && <span className="absolute inset-0 flex items-center justify-center bg-black/25 rounded-xl"><Loader2 className="w-4 h-4 animate-spin text-white" /></span>}
           </button>
