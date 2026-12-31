@@ -2181,111 +2181,24 @@ const ProductDetail = () => {
 
             {storeOtherProducts.length > 0 && (
               <div className="mt-4">
-                <p className="text-xs font-bold uppercase tracking-wide text-gray-500 mb-2">Mais produtos desta loja</p>
-                {/* Scroll horizontal (arrasta para o lado para ver mais). Cada cartão ocupa
-                    ~31% da largura do ecrã (não um valor fixo em píxeis) — por isso cabem
-                    sempre pelo menos 3 completos, seja o telemóvel qual for, com um pedacinho
-                    do 4º a espreitar como convite para arrastar. Todos na mesma proporção:
-                    a coluna de texto é "flex-1" e o botão fica sempre colado ao fundo
-                    (mt-auto), por isso o "Ver loja" alinha na mesma linha em todos os
-                    cartões, mesmo quando um produto tem mais ou menos texto que o outro. */}
-                <div className="flex gap-2 overflow-x-auto scrollbar-hide snap-x snap-mandatory pb-1 items-stretch" style={{ WebkitOverflowScrolling: "touch" }}>
-                  {storeOtherProducts.slice(0, 12).map((p: any) => {
-                    const meta = [
-                      p.condition ? (conditionLabels[p.condition] || p.condition) : null,
-                      p.salesCount > 0 ? `${p.salesCount}+ vendido${p.salesCount === 1 ? "" : "s"}` : null,
-                    ].filter(Boolean).join(" · ");
-                    // Quando a descrição é curta/inexistente, preenchemos com dados reais da
-                    // BD (peso e disponibilidade de entrega interprovincial) em vez de deixar
-                    // o cartão vazio e desalinhado — o mesmo critério usado no formulário de
-                    // criar produto ("sem peso definido, entrega interprovincial indisponível").
-                    const hasDescription = !!p.description && p.description.trim().length >= 24;
-                    return (
-                      <div key={p.id} className="group flex flex-col flex-shrink-0 snap-start" style={{ flex: "0 0 31%", maxWidth: 148 }}>
-                        <div className="relative w-full rounded-lg overflow-hidden" style={{ aspectRatio: "1/1", background: "#F5F3EE" }}>
-                          <button
-                            onClick={() => { trackEvent(id!, "card_tap", { tapped_product_id: p.id, section: "store" }); navigate(`/produto/${p.id}`); }}
-                            className="block w-full h-full"
-                          >
-                            <img src={p.image} alt={p.title} loading="lazy" className="w-full h-full object-cover transition-transform duration-300 group-active:scale-95" />
-                          </button>
-
-                          {/* Badge (HOT/NOVO/PROMO/LIMITADO) — vem da BD */}
-                          {p.badge && (
-                            <span
-                              className="absolute top-1.5 left-1.5 inline-flex items-center gap-0.5 px-1.5 py-[3px] rounded-full text-[8px] font-extrabold uppercase tracking-wide text-white shadow-sm"
-                              style={{ background: p.badge === "HOT" ? N.flame : N.palm }}
-                            >
-                              {p.badge === "HOT" && <Flame className="w-2 h-2 fill-current" />}
-                              {p.badge}
-                            </span>
-                          )}
-
-                          {/* Botão adicionar — mesmo padrão do resto da página */}
-                          <button
-                            onClick={(e) => { e.stopPropagation(); addToCart.mutate({ productId: p.id, quantity: 1 }); }}
-                            className="absolute bottom-1.5 right-1.5 w-6 h-6 rounded-full bg-white/95 shadow flex items-center justify-center active:scale-90 transition"
-                          >
-                            <ShoppingCart className="w-3 h-3" style={{ color: N.ink }} />
-                          </button>
-                        </div>
-
-                        {/* Coluna de texto — cresce (flex-1) para empurrar o botão para o
-                            fundo, mantendo todos os cartões da linha alinhados. */}
-                        <div className="flex flex-col flex-1 mt-2">
-                          <button
-                            onClick={() => { trackEvent(id!, "card_tap", { tapped_product_id: p.id, section: "store" }); navigate(`/produto/${p.id}`); }}
-                            className="text-left flex-1"
-                          >
-                            <p className="text-[14px] font-black tracking-tight leading-none" style={{ color: N.flame }}>{p.price}</p>
-
-                            {meta && (
-                              <p className="text-[9px] font-semibold text-gray-500 mt-1.5 leading-tight line-clamp-1">{meta}</p>
-                            )}
-
-                            {p.freeShipping && (
-                              <span
-                                className="inline-flex items-center gap-0.5 mt-1 px-1.5 py-0.5 rounded text-[8.5px] font-bold"
-                                style={{ color: N.palm, background: "rgba(31,138,92,0.1)" }}
-                              >
-                                <Truck className="w-2 h-2" /> Frete grátis
-                              </span>
-                            )}
-
-                            {hasDescription ? (
-                              // Texto justificado — preenche a linha toda de lado a lado,
-                              // como o alinhamento "Justificar" do Word
-                              <p className="text-[10px] leading-snug text-gray-500 line-clamp-2 mt-1.5 text-justify">
-                                {p.description}
-                              </p>
-                            ) : (
-                              <div className="mt-1.5 space-y-0.5">
-                                <p className="text-[9px] leading-tight text-gray-500">
-                                  {p.weightKg ? `Peso: ${p.weightKg} kg` : "Peso não indicado"}
-                                </p>
-                                <p className="text-[9px] leading-tight text-gray-500">
-                                  {p.weightKg ? "Entrega interprovincial disponível" : "Só entrega local (sem interprovincial)"}
-                                </p>
-                              </div>
-                            )}
-                          </button>
-
-                          {/* Botão "Ver loja" — mais fino (menos altura), gradiente subtil na
-                              cor da marca, sem imagem e sem margem/moldura clara à volta;
-                              mt-auto mantém-no sempre colado ao fundo do cartão. */}
-                          <button
-                            onClick={handlePublisherNavigate}
-                            className="mt-auto pt-2 w-full flex items-center justify-center gap-1 py-1 rounded-full text-white text-[9.5px] font-bold uppercase tracking-wide shadow-sm active:scale-[0.96] transition"
-                            style={{ background: `linear-gradient(135deg, ${N.ink}, ${N.inkDark})` }}
-                          >
-                            <Store className="w-2.5 h-2.5" strokeWidth={2.5} />
-                            Ver loja
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
+                <p className="text-[15px] font-bold text-gray-900 mb-2.5">Mais produtos desta loja</p>
+                <div className="flex gap-2.5 overflow-x-auto scrollbar-hide snap-x -mx-3 px-3 scroll-px-3 md:mx-0 md:px-0 md:scroll-px-0 pb-1">
+                  {storeOtherProducts.slice(0, 12).map((p: any) => (
+                    <button key={p.id} onClick={() => { trackEvent(id!, "card_tap", { tapped_product_id: p.id, section: "store" }); navigate(`/produto/${p.id}`); }}
+                      className="flex-shrink-0 snap-start flex flex-col text-left w-[38%] max-w-[170px] rounded-xl border bg-white overflow-hidden active:scale-[0.98] transition" style={{ borderColor: "#EDE4D6" }}>
+                      <span className="relative block w-full" style={{ paddingTop: "100%" }}>
+                        <img src={p.image} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-contain p-1.5" />
+                      </span>
+                      <span className="block px-2 pb-2.5 pt-1">
+                        <span className="block text-[13px] leading-snug text-gray-800 line-clamp-2 min-h-[36px]">{p.title}</span>
+                        <span className="block mt-1 text-[16px] font-extrabold leading-tight whitespace-nowrap" style={{ color: N.flame, ...display }}>{p.price}</span>
+                      </span>
+                    </button>
+                  ))}
                 </div>
+                <button onClick={handlePublisherNavigate} className="mt-3 w-full md:w-auto md:px-10 h-11 rounded-full border-2 flex items-center justify-center gap-2 text-[14px] font-bold" style={{ borderColor: "#3D1C08", color: "#3D1C08" }}>
+                  <Store className="w-4 h-4" /> Ver a loja completa
+                </button>
               </div>
             )}
           </div>
@@ -2566,6 +2479,44 @@ const ProductReviewsSection = ({ productId, product, dbReviews, userOrders, pend
   const canConfirmReceipt  = user && pendingReceiptOrders.length > 0;
   const totalReviews    = dbReviews.length;
   const ratingCounts    = [5, 4, 3, 2, 1].map(star => ({ star, count: (dbReviews || []).filter((r: any) => r.rating === star).length }));
+  const average = totalReviews ? dbReviews.reduce((t: number, r: any) => t + (Number(r.rating) || 0), 0) / totalReviews : 0;
+  const hasExamples = dbReviews.some((r: any) => r.is_example);
+  const photosOf = (r: any): string[] => r.image_urls?.length ? r.image_urls : (r.image_url ? [r.image_url] : []);
+  const allPhotos: string[] = dbReviews.flatMap(photosOf);
+  const [filter, setFilter] = useState("todas");
+  const [order, setOrder] = useState("recentes");
+  const [visible, setVisible] = useState(5);
+  const [zoomPhoto, setZoomPhoto] = useState<string | null>(null);
+  const pickFilter = (k: string) => { setFilter(k); setVisible(5); };
+  useEffect(() => { setFilter("todas"); setOrder("recentes"); setVisible(5); setZoomPhoto(null); }, [productId]);
+
+  // Votos "Útil": um por pessoa em cada avaliação
+  const reviewIds = dbReviews.map((r: any) => r.id);
+  const { data: votesBy = {} } = useQuery({
+    queryKey: ["review_votes", productId, reviewIds.length],
+    queryFn: async () => {
+      const { data } = await (supabase as any).from("product_review_votes").select("review_id,user_id").in("review_id", reviewIds);
+      const map: Record<string, string[]> = {};
+      (data || []).forEach((v: any) => (map[v.review_id] ??= []).push(v.user_id));
+      return map;
+    },
+    enabled: reviewIds.length > 0,
+  });
+  const toggleVote = useMutation({
+    mutationFn: async ({ reviewId, voted }: { reviewId: string; voted: boolean }) => {
+      const t = (supabase as any).from("product_review_votes");
+      const { error } = voted ? await t.delete().eq("review_id", reviewId).eq("user_id", user!.id) : await t.insert({ review_id: reviewId, user_id: user!.id });
+      if (error) throw error;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["review_votes", productId] }),
+    onError: () => toast.error("Não foi possível registar o voto."),
+  });
+
+  const shownReviews = dbReviews
+    .filter((r: any) => filter === "todas" ? true : filter === "fotos" ? photosOf(r).length > 0 : Math.round(r.rating) === Number(filter))
+    .sort((a: any, b: any) => order === "melhores" ? b.rating - a.rating : order === "piores" ? a.rating - b.rating
+      : order === "uteis" ? (votesBy[b.id]?.length || 0) - (votesBy[a.id]?.length || 0)
+      : +new Date(b.created_at) - +new Date(a.created_at));
 
   useEffect(() => {
     if (reviews && reviews.length > 0 && productId) trackEvent(productId, "review_read", { review_count: reviews.length, avg_rating: product.rating });
@@ -2642,46 +2593,87 @@ const ProductReviewsSection = ({ productId, product, dbReviews, userOrders, pend
         <p className="text-xs mb-2 text-gray-400">Confirme que recebeu o produto para poder avaliá-lo.</p>
       )}
 
-      {totalReviews > 0 && <div className="grid grid-cols-2 gap-3 mb-3">
-        <div className="flex flex-col items-center justify-center p-3 rounded-xl bg-gray-50">
-          <span className="text-4xl font-black text-gray-900">{product.rating || 0}</span>
-          <div className="flex items-center gap-0.5 mt-1">
-            {Array.from({ length: 5 }).map((_, i) => <Star key={i} className={`w-3.5 h-3.5 ${i < Math.floor(product.rating || 0) ? "fill-amber-400 text-amber-400" : "text-gray-300"}`} />)}
-          </div>
-          <span className="text-[10px] text-gray-500 mt-1">{totalReviews} avaliações</span>
-        </div>
-        <div className="space-y-1.5">
-          {ratingCounts.map(({ star, count }) => (
-            <div key={star} className="flex items-center gap-1.5">
-              <span className="text-[10px] w-2 text-gray-500">{star}</span>
-              <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400 flex-shrink-0" />
-              <div className="flex-1 h-1.5 rounded-full overflow-hidden bg-gray-200">
-                <div className="h-full rounded-full bg-amber-400" style={{ width: `${totalReviews > 0 ? (count / totalReviews) * 100 : 0}%` }} />
-              </div>
-              <span className="text-[10px] text-gray-400 w-3">{count}</span>
-            </div>
-          ))}
-        </div>
-      </div>}
+      {hasExamples && (
+        <p className="mb-3 rounded-lg px-3 py-2 text-[12.5px] font-semibold" style={{ background: "#FFF1D6", color: "#7A4A00" }}>
+          Site de teste: as avaliações marcadas "Exemplo" não são de clientes reais.
+        </p>
+      )}
 
-      {/* Fotos dos clientes — das avaliações reais */}
-      {(() => {
-        const photos: string[] = dbReviews.flatMap((r: any) => r.image_urls?.length ? r.image_urls : (r.image_url ? [r.image_url] : []));
-        if (!photos.length) return null;
-        return (
-          <div className="mb-3">
-            <p className="text-[13px] font-bold text-gray-900 mb-2">Fotos dos clientes</p>
-            <div className="grid grid-cols-4 gap-1.5">
-              {photos.slice(0, 8).map((u, i) => (
-                <div key={i} className="relative aspect-square rounded-lg overflow-hidden bg-gray-100">
-                  <img src={u} alt="" loading="lazy" className="w-full h-full object-cover" />
-                  {i === 7 && photos.length > 8 && <span className="absolute inset-0 bg-black/55 text-white text-sm font-bold flex items-center justify-center">+{photos.length - 8}</span>}
-                </div>
+      {totalReviews > 0 && (
+        <div className="rounded-xl border border-gray-200 bg-white p-3 mb-3">
+          <div className="flex gap-4 items-center">
+            <div className="flex flex-col items-center flex-shrink-0 w-[96px]">
+              <span className="text-[40px] leading-none font-black text-gray-900">{average.toFixed(1).replace(".", ",")}</span>
+              <span className="mt-1.5"><Stars value={average} size={15} /></span>
+              <span className="text-[11.5px] text-gray-500 mt-1">{totalReviews} {totalReviews === 1 ? "avaliação" : "avaliações"}</span>
+            </div>
+            <div className="flex-1 space-y-1">
+              {ratingCounts.map(({ star, count }) => (
+                <button key={star} onClick={() => pickFilter(filter === String(star) ? "todas" : String(star))} aria-pressed={filter === String(star)}
+                  className="w-full flex items-center gap-1.5 py-0.5">
+                  <span className="text-[12px] w-2 text-gray-700">{star}</span>
+                  <Star className="w-3 h-3 flex-shrink-0" style={{ color: "#FF6A00", fill: "#FF6A00" }} />
+                  <span className="flex-1 h-2 rounded-full overflow-hidden bg-gray-200">
+                    <span className="block h-full" style={{ width: `${(count / totalReviews) * 100}%`, background: "#FF6A00" }} />
+                  </span>
+                  <span className="text-[11.5px] text-gray-500 w-5 text-right">{count}</span>
+                </button>
               ))}
             </div>
           </div>
-        );
-      })()}
+          <p className="mt-2.5 pt-2.5 border-t border-gray-100 text-[13px] text-gray-700">
+            <b>{Math.round((dbReviews.filter((r: any) => r.rating >= 4).length / totalReviews) * 100)}%</b> deram 4 ou 5 estrelas
+          </p>
+        </div>
+      )}
+
+      {allPhotos.length > 0 && (
+        <div className="mb-3">
+          <p className="text-[14px] font-bold text-gray-900 mb-2">Fotos das avaliações ({allPhotos.length})</p>
+          <div className="flex gap-1.5 overflow-x-auto scrollbar-hide">
+            {allPhotos.slice(0, 20).map((u, i) => (
+              <button key={i} onClick={() => setZoomPhoto(u)} aria-label={`Ver foto ${i + 1}`} className="flex-shrink-0 w-[84px] h-[84px] rounded-lg overflow-hidden border border-gray-200 bg-white">
+                <img src={u} alt="" loading="lazy" className="w-full h-full object-contain" />
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {!canReview && (
+        <button onClick={() => { if (alreadyReviewed) toast("Já avaliou este produto."); else if (!user) toast("Entre na sua conta para avaliar."); else toast("Pode avaliar depois de receber a sua compra."); }}
+          className="w-full h-11 mb-3 rounded-full border-2 text-[14px] font-bold bg-white" style={{ borderColor: "#3D1C08", color: "#3D1C08" }}>
+          Escrever avaliação
+        </button>
+      )}
+
+      {totalReviews > 0 && (
+        <>
+          <div className="flex gap-1.5 overflow-x-auto scrollbar-hide mb-2">
+            {[["todas", "Todas"], ["fotos", "Com fotos"], ["5", "5 estrelas"], ["4", "4 estrelas"], ["3", "3 estrelas"], ["2", "2 estrelas"], ["1", "1 estrela"]].map(([k, label]) => (
+              <button key={k} onClick={() => pickFilter(k)} aria-pressed={filter === k}
+                className="flex-shrink-0 h-8 px-3 rounded-full border text-[12.5px] font-semibold"
+                style={filter === k ? { background: "#3D1C08", borderColor: "#3D1C08", color: "#fff" } : { background: "#fff", borderColor: "#DDD5C7", color: "#2B1A10" }}>{label}</button>
+            ))}
+          </div>
+          <label className="flex items-center justify-end gap-2 mb-2 text-[12.5px] text-gray-600">
+            Ordenar
+            <select value={order} onChange={e => { setOrder(e.target.value); setVisible(5); }} className="h-8 rounded-md border border-gray-300 bg-white px-2 text-[12.5px] text-gray-900">
+              <option value="recentes">Mais recentes</option>
+              <option value="uteis">Mais úteis</option>
+              <option value="melhores">Melhor nota</option>
+              <option value="piores">Pior nota</option>
+            </select>
+          </label>
+        </>
+      )}
+
+      {zoomPhoto && (
+        <div role="dialog" aria-modal="true" aria-label="Foto da avaliação" onClick={() => setZoomPhoto(null)} className="fixed inset-0 z-[100] bg-black/90 flex items-center justify-center p-4">
+          <img src={zoomPhoto} alt="" className="max-w-full max-h-full object-contain bg-white" />
+          <button aria-label="Fechar" className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white flex items-center justify-center"><X className="w-5 h-5" /></button>
+        </div>
+      )}
 
       {showForm && canReview && (
         <div className="rounded-xl p-3 mb-3 bg-gray-50 border border-gray-200">
@@ -2724,62 +2716,73 @@ const ProductReviewsSection = ({ productId, product, dbReviews, userOrders, pend
       {alreadyReviewed && <p className="text-xs italic mb-2 text-gray-400">✓ Já avaliou este produto</p>}
 
       {reviews ? (
-        <div className="space-y-4">
-          {reviews.map((review: any) => (
-            <div key={review.id} className="pt-3 border-t border-gray-100">
-              <div className="flex items-center gap-2 mb-1.5">
-                {review.profile?.avatar_url
-                  ? <img src={review.profile.avatar_url} alt={review.profile.full_name} className="w-7 h-7 rounded-full object-cover flex-shrink-0" />
-                  : <div className="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold flex-shrink-0 bg-gray-100 text-gray-600">{(review.profile?.full_name || "U").charAt(0).toUpperCase()}</div>
-                }
-                <div>
-                  <p className="text-xs font-bold text-gray-900">{review.profile?.full_name || "Utilizador"}</p>
-                  <div className="flex items-center gap-0.5">
-                    {Array.from({ length: 5 }).map((_, j) => <Star key={j} className={`w-3 h-3 ${j < review.rating ? "fill-amber-400 text-amber-400" : "text-gray-300"}`} />)}
-                    <span className="text-[10px] ml-1 text-gray-400">{new Date(review.created_at).toLocaleDateString("pt-AO")}</span>
-                  </div>
+        <div className="space-y-2.5">
+          {shownReviews.length === 0 && <p className="text-[13px] text-gray-500 py-3 text-center">Nenhuma avaliação com este filtro.</p>}
+          {shownReviews.slice(0, visible).map((review: any) => {
+            const photos = photosOf(review);
+            const votes = votesBy[review.id] || [];
+            const voted = !!user && votes.includes(user.id);
+            const name = review.profile?.full_name || "Cliente";
+            return (
+              <article key={review.id} className="rounded-xl border border-gray-200 bg-white p-3">
+                <div className="flex items-center gap-2">
+                  {review.profile?.avatar_url
+                    ? <img src={review.profile.avatar_url} alt="" className="w-9 h-9 rounded-full object-cover flex-shrink-0" />
+                    : <span className="w-9 h-9 rounded-full flex items-center justify-center text-[13px] font-bold flex-shrink-0" style={{ background: "#FDECCB", color: "#3D1C08" }}>{name.charAt(0).toUpperCase()}</span>}
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[13px] font-bold text-gray-900 truncate">{name}</span>
+                    <span className="block text-[11.5px] text-gray-500">{new Date(review.created_at).toLocaleDateString("pt-PT")}</span>
+                  </span>
+                  {review.is_example
+                    ? <span className="px-2 py-1 rounded-md text-[11px] font-bold" style={{ background: "#FFF1D6", color: "#7A4A00" }}>Exemplo</span>
+                    : review.order_id && <span className="flex items-center gap-1 text-[11.5px] font-semibold" style={{ color: N.palm }}><BadgeCheck className="w-3.5 h-3.5" />Compra confirmada</span>}
                 </div>
-              </div>
-              {review.comment && <p className="text-sm leading-relaxed text-gray-700">{review.comment}</p>}
-              {(() => {
-                const photos: string[] = review.image_urls?.length ? review.image_urls : (review.image_url ? [review.image_url] : []);
-                return photos.length > 0 ? (
+                <div className="mt-2"><Stars value={Number(review.rating) || 0} size={14} /></div>
+                {review.comment && <p className="text-[14px] leading-relaxed text-gray-800 mt-1.5">{review.comment}</p>}
+                {photos.length > 0 && (
                   <div className="flex flex-wrap gap-2 mt-2">
-                    {photos.map((url: string, i: number) => (
-                      <a key={i} href={url} target="_blank" rel="noopener noreferrer">
-                        <img src={url} alt={`Foto ${i + 1}`} className="w-20 h-20 rounded-lg object-cover border border-gray-200" />
-                      </a>
+                    {photos.map((url, i) => (
+                      <button key={i} onClick={() => setZoomPhoto(url)} aria-label={`Ver foto ${i + 1}`} className="w-20 h-20 rounded-lg overflow-hidden border border-gray-200 bg-white">
+                        <img src={url} alt="" loading="lazy" className="w-full h-full object-contain" />
+                      </button>
                     ))}
                   </div>
-                ) : null;
-              })()}
-              {review.replies?.length > 0 && (
-                <div className="ml-7 mt-2 space-y-1.5">
-                  {review.replies.map((reply: any) => (
-                    <div key={reply.id} className="rounded-lg p-2 bg-gray-50 border border-gray-100">
-                      <p className="text-[11px] font-bold text-gray-800">{reply.profile?.full_name || "Utilizador"}</p>
-                      <p className="text-xs mt-0.5 text-gray-600">{reply.content}</p>
-                    </div>
-                  ))}
-                </div>
-              )}
-              {user && (
-                <button onClick={() => setReplyingTo(replyingTo === review.id ? null : review.id)} className="flex items-center gap-1 text-[11px] mt-1.5 text-gray-400">
-                  <MessageCircle className="w-3 h-3" /> Responder
-                </button>
-              )}
-              {replyingTo === review.id && user && (
-                <div className="ml-7 mt-1.5 flex gap-2">
-                  <input value={replyText} onChange={e => setReplyText(e.target.value)} placeholder="Escrever resposta..."
-                    className="flex-1 px-3 py-1.5 rounded-lg text-xs focus:outline-none border border-gray-200 text-gray-900" />
-                  <button onClick={() => submitReply.mutate(review.id)} disabled={!replyText.trim() || submitReply.isPending}
-                    className="px-3 py-1.5 rounded-lg text-xs font-bold text-white disabled:opacity-50" style={{ background: N.brown }}>
-                    <Send className="w-3 h-3" />
+                )}
+                {review.replies?.map((reply: any) => (
+                  <div key={reply.id} className="mt-2 rounded-lg p-2.5 bg-gray-50 border-l-2" style={{ borderColor: N.flame }}>
+                    <p className="text-[12px] font-bold text-gray-800">{reply.profile?.full_name || "Utilizador"}</p>
+                    <p className="text-[12.5px] mt-0.5 text-gray-600">{reply.content}</p>
+                  </div>
+                ))}
+                <div className="flex items-center gap-4 mt-2.5">
+                  <button onClick={() => { if (!user) { toast("Entre na sua conta para votar."); return; } toggleVote.mutate({ reviewId: review.id, voted }); }}
+                    aria-pressed={voted} className="flex items-center gap-1.5 text-[12.5px] font-semibold" style={{ color: voted ? N.flame : "#6b7280" }}>
+                    <ThumbsUp className="w-3.5 h-3.5" /> Útil{votes.length ? ` (${votes.length})` : ""}
                   </button>
+                  {user && (
+                    <button onClick={() => setReplyingTo(replyingTo === review.id ? null : review.id)} className="flex items-center gap-1.5 text-[12.5px] font-semibold text-gray-500">
+                      <MessageCircle className="w-3.5 h-3.5" /> Responder
+                    </button>
+                  )}
                 </div>
-              )}
-            </div>
-          ))}
+                {replyingTo === review.id && user && (
+                  <div className="mt-2 flex gap-2">
+                    <input value={replyText} onChange={e => setReplyText(e.target.value)} placeholder="Escrever resposta..."
+                      className="flex-1 min-w-0 px-3 py-1.5 rounded-lg text-[16px] focus:outline-none border border-gray-200 text-gray-900" />
+                    <button onClick={() => submitReply.mutate(review.id)} disabled={!replyText.trim() || submitReply.isPending} aria-label="Enviar resposta"
+                      className="px-3 py-1.5 rounded-lg text-xs font-bold text-white disabled:opacity-50" style={{ background: N.brown }}>
+                      <Send className="w-3 h-3" />
+                    </button>
+                  </div>
+                )}
+              </article>
+            );
+          })}
+          {shownReviews.length > visible && (
+            <button onClick={() => setVisible(v => v + 5)} className="w-full h-11 rounded-full text-[14px] font-bold text-white" style={{ background: "#3D1C08" }}>
+              Ver mais avaliações ({shownReviews.length - visible})
+            </button>
+          )}
         </div>
       ) : (
         <div className="text-center pb-2">
