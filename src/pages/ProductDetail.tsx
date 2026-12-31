@@ -25,6 +25,12 @@ import carrinhoBtnImg from "@/assets/product-buttons/carrinho-btn.webp";
 import verLojaBtnImg from "@/assets/product-buttons/ver-loja-btn-recorte.webp";
 import freteGratisImg from "@/assets/product-badges/frete-gratis.webp";
 import badgeGarantiaImg from "@/assets/product-badges/garantia.webp";
+import faixaOfertaImg from "@/assets/product-page/faixa-oferta.webp";
+import whatsappBtnImg from "@/assets/product-page/whatsapp-btn.webp";
+import whatsappIconImg from "@/assets/product-page/whatsapp-icone.webp";
+import entregaMotaImg from "@/assets/product-page/entrega-mota.webp";
+import semAvaliacoesImg from "@/assets/product-page/sem-avaliacoes.webp";
+import megafoneImg from "@/assets/product-page/megafone.webp";
 import rating0Img from "@/assets/product-badges/rating-0.webp";
 import rating05Img from "@/assets/product-badges/rating-0-5.webp";
 import rating1Img from "@/assets/product-badges/rating-1.webp";
@@ -72,6 +78,17 @@ const display = { fontFamily: "'Space Grotesk', sans-serif" };
 // Imagens das estrelas (feitas pelo Ronaldo), de meia em meia estrela.
 const RATING_IMGS = [rating0Img, rating05Img, rating1Img, rating15Img, rating2Img, rating25Img, rating3Img, rating35Img, rating4Img, rating45Img, rating5Img];
 const ratingImg = (r: number) => RATING_IMGS[Math.max(0, Math.min(10, Math.round((Number(r) || 0) * 2)))];
+
+// Título de secção no estilo das imagens do Ronaldo: faixa creme com o megafone
+// 3D à esquerda, o título em castanho e uma linha laranja até ao fim.
+const SectionTitle = ({ children, right, className = "" }: { children: ReactNode; right?: ReactNode; className?: string }) => (
+  <div className={`flex items-center gap-2 rounded-xl pl-1 pr-3 py-1 mb-3 ${className}`} style={{ background: "#FDF6E6" }}>
+    <img src={megafoneImg} alt="" className="h-9 w-auto flex-shrink-0 rounded-lg" draggable={false} />
+    <p className="text-[16px] font-extrabold leading-tight whitespace-nowrap" style={{ color: "#2B1A10", ...display }}>{children}</p>
+    <span className="h-[3px] flex-1 min-w-[16px] rounded-full" style={{ background: "#F97316" }} />
+    {right}
+  </div>
+);
 
 const fmt = (n: number) =>
   Number(n).toLocaleString("pt-AO").replace(/,/g, ".") + " Kz";
@@ -1316,7 +1333,7 @@ const ProductDetail = () => {
 
             {/* PREÇO — faixa de oferta quando há desconto/preço antigo; senão preço grande e limpo */}
             {hasDeal ? (
-              <div className="px-4 py-3 text-white md:rounded-2xl" style={{ background: `linear-gradient(105deg, #FF6A2B 0%, ${N.flame} 45%, #C8102E 100%)` }}>
+              <div className="px-4 py-3 text-white md:rounded-2xl" style={{ backgroundColor: N.flame, backgroundImage: `url(${faixaOfertaImg})`, backgroundSize: "cover", backgroundPosition: "center" }}>
                 <p className="text-[11px] font-bold uppercase tracking-wide flex items-center gap-1 opacity-95">
                   <Flame className="w-3.5 h-3.5" /> Oferta
                 </p>
@@ -1403,8 +1420,8 @@ const ProductDetail = () => {
               </div>
 
               {/* Entrega */}
-              <button onClick={() => navigate("/entrega-frete")} className="w-full text-left mt-2 rounded-xl px-3 py-2.5 flex items-center gap-3" style={{ background: N.cream }}>
-                <img src={badgeEnvioImg} alt="" className="w-12 h-auto flex-shrink-0" draggable={false} />
+              <button onClick={() => navigate("/entrega-frete")} className="w-full text-left mt-2 rounded-xl px-3 py-2.5 flex items-center gap-3" style={{ background: "#FDF6E6" }}>
+                <img src={entregaMotaImg} alt="" className="w-16 h-auto flex-shrink-0" draggable={false} />
                 <span className="flex-1 min-w-0">
                   <span className="block text-[13px] text-gray-900">Entrega <b>{formatDeliveryRange()}</b></span>
                   <span className="block text-xs text-gray-500 mt-0.5">
@@ -1468,9 +1485,8 @@ const ProductDetail = () => {
               </div>
               {whatsappUrl && (
                 <a href={whatsappLink} target="_blank" rel="noopener noreferrer"
-                  className="hidden md:flex mt-3 h-11 rounded-full items-center justify-center gap-2 text-sm font-bold border-2"
-                  style={{ borderColor: "#25D366", color: "#128C4A" }}>
-                  <MessageCircle className="w-[18px] h-[18px]" /> Pedir no WhatsApp
+                  className="block -mt-1 mb-4 md:mt-3 md:mb-0 active:scale-[0.98] transition hover:brightness-105">
+                  <img src={whatsappBtnImg} alt="Pedir no WhatsApp" className="w-full max-w-[420px] h-auto mx-auto md:mx-0" draggable={false} />
                 </a>
               )}
             </div>
@@ -1528,7 +1544,7 @@ const ProductDetail = () => {
           <div className="md:flex-1 md:min-w-0">
         {/* ── SOBRE O PRODUTO ── */}
         <div id="detalhes" style={{ scrollMarginTop: 104 }} className="bg-white border-b px-3 md:px-6 py-4" style={{ borderColor: "#F0EBDF" }}>
-          <p className="text-lg font-bold text-gray-900 mb-1.5 text-center">Sobre este produto</p>
+          <SectionTitle>Sobre este produto</SectionTitle>
           <p className={`text-base leading-snug text-gray-700 whitespace-pre-line md:max-w-2xl ${!descExpanded ? "line-clamp-6" : ""}`}>
             {product.description || "Produto de alta qualidade disponível no ZANGU."}
           </p>
@@ -1564,7 +1580,7 @@ const ProductDetail = () => {
             </p>
           )}
 
-          <p className="text-lg font-bold text-gray-900 mt-4 mb-1.5 text-center">Vantagens de comprar aqui</p>
+          <SectionTitle className="mt-5">Vantagens de comprar aqui</SectionTitle>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mt-3">
             {[
               { img: badgeEnvioImg, text: "Envio para todo o país", sub: "Entregamos onde você estiver", to: "/entrega-frete" },
@@ -1594,7 +1610,7 @@ const ProductDetail = () => {
         {/* ── COMPRADOS JUNTOS COM FREQUÊNCIA ── */}
         {boughtTogether.length > 0 && (
           <div className="border-b px-3 md:px-6 py-4" style={{ background: N.paper, borderColor: "#EEE6D8" }}>
-            <p className="text-lg font-bold text-gray-900 mb-3 text-center">Comprados juntos com frequência</p>
+            <SectionTitle>Comprados juntos</SectionTitle>
             <div className="flex gap-3 overflow-x-auto scrollbar-hide pb-1">
               {boughtTogether.map((p: any) => (
                 <div key={p.id} className="flex flex-col flex-shrink-0" style={{ width: 118 }}>
@@ -1678,7 +1694,7 @@ const ProductDetail = () => {
 
           return (
             <div className="bg-white border-b px-3 md:px-6 py-4" style={{ borderColor: "#F0EBDF" }}>
-              <p className="text-lg font-bold text-gray-900 mb-4 text-center">Comparar com produtos semelhantes</p>
+              <SectionTitle>Comparar semelhantes</SectionTitle>
               <div className="overflow-x-auto snap-x snap-proximity scrollbar-hide">
                 <div className="flex items-start gap-2.5 pb-2 w-max md:mx-auto">
 
@@ -1743,7 +1759,7 @@ const ProductDetail = () => {
         {/* ── PRODUTOS RELACIONADOS ── */}
         {relatedProducts.length > 0 && (
           <div className="bg-white border-b px-3 md:px-6 py-4" style={{ borderColor: "#F0EBDF" }}>
-            <p className="text-lg font-bold text-gray-900 mb-3 text-center">Produtos relacionados</p>
+            <SectionTitle>Produtos relacionados</SectionTitle>
             <div className="flex gap-4 overflow-x-auto scrollbar-hide pb-1">
               {relatedProducts.map((p: any) => (
                 <MinimalProductCard key={p.id} product={p} onClick={() => { trackEvent(id!, "card_tap", { tapped_product_id: p.id, section: "related" }); navigate(`/produto/${p.id}`); }} />
@@ -1755,9 +1771,7 @@ const ProductDetail = () => {
         {/* ── PRODUTOS EM PROMOÇÃO ── */}
         {activePromotions.length > 0 && (
           <div className="bg-white border-b px-3 md:px-6 py-4" style={{ borderColor: "#F0EBDF" }}>
-            <div className="flex items-center justify-between mb-3">
-              <p className="text-lg font-bold text-gray-900 flex items-center justify-center gap-1.5"><Flame className="w-4 h-4" style={{ color: N.flame }} /> Produtos em promoção</p>
-            </div>
+            <SectionTitle>Produtos em promoção</SectionTitle>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
               {activePromotions.slice(0, 8).map((p: any) => (
                 <div key={p.id} className="rounded-[4px] overflow-hidden border border-gray-100">
@@ -1803,10 +1817,7 @@ const ProductDetail = () => {
              a loja escreveu sobre si própria e números reais de reputação. ── */}
         {publisher && !loadingPublisher && (
           <div className="bg-white border-b px-3 md:px-6 py-5" style={{ borderColor: "#F0EBDF" }}>
-            <div className="flex items-center gap-1.5 mb-3 justify-center">
-              <span className="w-1 h-3.5 rounded-full flex-shrink-0" style={{ background: N.accent }} />
-              <p className="text-lg font-bold text-gray-900" style={display}>Saiba mais sobre o dono do produto</p>
-            </div>
+            <SectionTitle>Sobre a loja</SectionTitle>
 
             {/* Cabeçalho: avatar, nome + selo, tipo de conta — layout em coluna única, mais legível que espremido ao lado do botão */}
             <button onClick={handlePublisherNavigate} className="flex items-center gap-3 w-full text-left md:max-w-2xl">
@@ -1979,7 +1990,7 @@ const ProductDetail = () => {
 
         {/* ── FORMA DE PAGAMENTO ── */}
         <div className="bg-white border-b px-3 md:px-6 py-4" style={{ borderColor: "#F0EBDF" }}>
-          <p className="text-lg font-bold text-gray-900 mb-2 text-center">Formas de pagamento</p>
+          <SectionTitle>Formas de pagamento</SectionTitle>
           <div className="grid grid-cols-3 gap-2 md:max-w-md md:mx-auto">
             {[
               { img: payTelemovelImg, title: "Telemóvel", sub: "Pagamento com telemóvel" },
@@ -2039,11 +2050,7 @@ const ProductDetail = () => {
         {/* ── LOJAS RECOMENDADAS — lojas verificadas com mais vendas, com 3 produtos cada ── */}
         {suggestedStores.length > 0 && (
           <div className="bg-white px-3 md:px-6 pt-6 pb-5">
-            <div className="flex items-center gap-3 mb-4">
-              <span className="h-px flex-1 bg-gray-200" />
-              <p className="text-[17px] font-bold text-gray-900" style={display}>Lojas recomendadas</p>
-              <span className="h-px flex-1 bg-gray-200" />
-            </div>
+            <SectionTitle>Lojas recomendadas</SectionTitle>
             <div className="flex gap-3 overflow-x-auto scrollbar-hide snap-x pb-1 -mx-3 px-3 md:mx-0 md:px-0">
               {suggestedStores.map((st: any) => {
                 const goStore = () => { trackEvent(id!, "seller_view", { seller_id: st.id, section: "suggested_stores" }); navigate(st.__type === "company" ? `/empresa/${st.id}` : `/vendedor/${st.id}`); };
@@ -2087,11 +2094,7 @@ const ProductDetail = () => {
              só acaba quando não há mais produtos. Fica no fim para não esconder
              as avaliações e a loja. ── */}
         <div id="recomendados" className="px-3 md:px-6 pt-6 pb-4" style={{ background: "#FAF9F6", scrollMarginTop: 104 }}>
-          <div className="flex items-center gap-3 mb-4">
-            <span className="h-px flex-1 bg-gray-200" />
-            <p className="text-[17px] font-bold text-gray-900" style={display}>Também pode gostar</p>
-            <span className="h-px flex-1 bg-gray-200" />
-          </div>
+          <SectionTitle className="mb-4">Também pode gostar</SectionTitle>
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-x-3 gap-y-6">
             {moreProducts.map((p: any) => (
               <ProductGridCard key={p.id} product={p} onClick={() => { trackEvent(id!, "card_tap", { tapped_product_id: p.id, section: "more_products" }); navigate(`/produto/${p.id}`); }} />
@@ -2136,7 +2139,7 @@ const ProductDetail = () => {
         <div className="flex items-center gap-1.5 px-2.5 pt-2">
           {whatsappUrl && (
             <a href={whatsappLink} target="_blank" rel="noopener noreferrer" className="w-14 flex-shrink-0 flex flex-col items-center justify-center gap-0.5" style={{ color: "#128C4A" }}>
-              <MessageCircle className="w-5 h-5" />
+              <img src={whatsappIconImg} alt="" className="w-7 h-7" draggable={false} />
               <span className="text-[10px] font-semibold leading-none">WhatsApp</span>
             </a>
           )}
@@ -2253,24 +2256,22 @@ const ProductReviewsSection = ({ productId, product, dbReviews, userOrders, pend
 
   return (
     <div className="border-b px-3 md:px-6 py-4" style={{ background: N.paper, borderColor: "#EEE6D8" }}>
-      <div className="flex items-center justify-between mb-3">
-        <p className="text-lg font-bold text-gray-900">Avaliações dos clientes</p>
-        {canReview && (
-          <button onClick={() => setShowForm(!showForm)} className="text-xs font-bold px-3 py-1.5 rounded-lg text-white" style={{ background: N.brown }}>
+      <SectionTitle right={
+        canReview ? (
+          <button onClick={() => setShowForm(!showForm)} className="text-xs font-bold px-3 py-1.5 rounded-lg text-white flex-shrink-0" style={{ background: N.brown }}>
             Avaliar
           </button>
-        )}
-        {!canReview && canConfirmReceipt && (
-          <button onClick={() => confirmReceipt.mutate()} disabled={confirmReceipt.isPending} className="text-xs font-bold px-3 py-1.5 rounded-lg text-white disabled:opacity-50 flex items-center gap-1" style={{ background: N.brown }}>
-            {confirmReceipt.isPending && <Loader2 className="w-3 h-3 animate-spin" />} Já recebi o pedido
+        ) : canConfirmReceipt ? (
+          <button onClick={() => confirmReceipt.mutate()} disabled={confirmReceipt.isPending} className="text-xs font-bold px-3 py-1.5 rounded-lg text-white disabled:opacity-50 flex items-center gap-1 flex-shrink-0" style={{ background: N.brown }}>
+            {confirmReceipt.isPending && <Loader2 className="w-3 h-3 animate-spin" />} Já recebi
           </button>
-        )}
-      </div>
+        ) : null
+      }>Avaliações</SectionTitle>
       {!canReview && canConfirmReceipt && (
         <p className="text-xs mb-2 text-gray-400">Confirme que recebeu o produto para poder avaliá-lo.</p>
       )}
 
-      <div className="grid grid-cols-2 gap-3 mb-3">
+      {totalReviews > 0 && <div className="grid grid-cols-2 gap-3 mb-3">
         <div className="flex flex-col items-center justify-center p-3 rounded-xl bg-gray-50">
           <span className="text-4xl font-black text-gray-900">{product.rating || 0}</span>
           <div className="flex items-center gap-0.5 mt-1">
@@ -2290,7 +2291,7 @@ const ProductReviewsSection = ({ productId, product, dbReviews, userOrders, pend
             </div>
           ))}
         </div>
-      </div>
+      </div>}
 
       {showForm && canReview && (
         <div className="rounded-xl p-3 mb-3 bg-gray-50 border border-gray-200">
@@ -2391,10 +2392,9 @@ const ProductReviewsSection = ({ productId, product, dbReviews, userOrders, pend
           ))}
         </div>
       ) : (
-        <div className="text-center py-6 border-t border-gray-100">
-          <MessageCircle className="w-8 h-8 mx-auto mb-2 text-gray-300" />
-          <p className="text-sm font-semibold text-gray-700">Ainda sem avaliações</p>
-          <p className="text-xs mt-1 text-gray-400">Seja o primeiro a avaliar após a compra.</p>
+        <div className="text-center pb-2">
+          <img src={semAvaliacoesImg} alt="Seja o primeiro a avaliar" className="w-full max-w-[360px] h-auto mx-auto rounded-2xl" draggable={false} />
+          <p className="text-xs mt-2 text-gray-500">Pode avaliar depois de receber a sua compra.</p>
         </div>
       )}
     </div>
