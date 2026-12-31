@@ -5,6 +5,7 @@ import {
   Send, Loader2, ShieldCheck, X, Building2, Check,
   LayoutGrid, Flame, Package, 
   Play, RotateCcw, Wallet, BadgeCheck, Search,
+  Scale, ThumbsUp, Palette, Shirt, Ruler, Tag,
 } from "lucide-react";
 import zanguLogo from "@/assets/navbar/zangu-logo.webp";
 import { useState, useRef, useEffect, useCallback, type ReactNode } from "react";
@@ -478,85 +479,136 @@ const CarouselCard = ({ product, onOpen, onAdd, liked, onLike, bestSeller, showC
   );
 };
 
-// ─── Comparação frente a frente ────────────────────────────────────────────────
-// O produto aberto fica sempre à esquerda; o da direita escolhe-se nas miniaturas.
-// Sem tabela nem arrasto lateral nos dados: duas fotos grandes e, por baixo, cada
-// característica com os dois valores lado a lado.
+// ─── Comparação "VS" ───────────────────────────────────────────────────────────
+// Desenho do Ronaldo: dois cartões frente a frente, tabela com os nomes ao meio,
+// dois botões e uma faixa que passa ao produto seguinte. Tudo em código (sem
+// imagens coladas), e só com dados reais de cada produto.
 interface CompareItem {
   id: string; isCurrent?: boolean; image: string; title: string; price: string; priceValue: number; oldPrice?: string | null;
-  rating: number; reviews: number; hasOptions: boolean; attrs: Record<string, string | null>;
+  rating: number; reviews: number; sales: number; hasOptions: boolean; colors: string[]; sizes: string[];
+  specs: Record<string, string>; stock: number | null; freeShipping: boolean;
 }
-// Caixa sempre quadrada com a foto inteira lá dentro (o padding em % funciona em todos os telemóveis).
-const SquarePhoto = ({ src, alt }: { src: string; alt: string }) => (
-  <span className="relative block w-full overflow-hidden" style={{ paddingTop: "100%" }}>
-    <img src={src} alt={alt} loading="lazy" className="absolute inset-0 w-full h-full object-contain" />
+// Cores do produto: das variantes; se não houver, das palavras de cor no nome.
+const itemColors = (title: string, variants?: string[]) => {
+  if (variants?.length) return variants;
+  return String(title).split(/[\s,]+/).filter(w => COLOR_HEX[colorKey(w)]).map(w => w.charAt(0).toUpperCase() + w.slice(1));
+};
+const Stars = ({ value, size = 15 }: { value: number; size?: number }) => (
+  <span className="inline-flex gap-px" aria-label={`${value} estrelas`}>
+    {[0, 1, 2, 3, 4].map(i => {
+      const fill = Math.max(0, Math.min(1, value - i));
+      return (
+        <span key={i} className="relative inline-block" style={{ width: size, height: size }}>
+          <Star className="absolute inset-0" style={{ width: size, height: size, color: "#E3D9CC", fill: "#E3D9CC" }} />
+          <span className="absolute inset-y-0 left-0 overflow-hidden" style={{ width: `${fill * 100}%` }}>
+            <Star style={{ width: size, height: size, color: "#FF6A00", fill: "#FF6A00" }} />
+          </span>
+        </span>
+      );
+    })}
   </span>
 );
+const DARK = "#3D1C08";
 const CompareTable = ({ items, onOpen, onAdd }: { items: CompareItem[]; onOpen: (c: CompareItem) => void; onAdd: (c: CompareItem) => void }) => {
   const [sel, setSel] = useState(0);
   const [current, ...others] = items;
   const other = others[sel] || others[0];
   if (!current || !other) return null;
   const pair = [current, other];
-  const labels = Object.keys(current.attrs).filter(k => pair.some(c => c.attrs[k]));
-  const diff = other.priceValue - current.priceValue;
-  const line = "#EDE4D6";
+
+  const badge = (c: CompareItem) => c.isCurrent ? "Este produto"
+    : c.sales > 0 && c.sales > current.sales ? "Mais vendido"
+    : c.oldPrice ? "Preço reduzido" : "Semelhante";
+
+  const dot = (name: string) => <span className="w-4 h-4 rounded-full flex-shrink-0 border border-black/10" style={{ background: COLOR_HEX[colorKey(name)] || "#C9BFB2" }} />;
+  const text = (v?: string | null) => <span className="min-w-0 break-words">{v || "-"}</span>;
+  const specKeys = [...new Set(pair.flatMap(c => Object.keys(c.specs)))];
+  type Row = { label: string; Icon: typeof Star; cell: (c: CompareItem) => ReactNode };
+  const rows: Row[] = [
+    ...(pair.some(c => c.colors.length) ? [{ label: "Cor", Icon: Palette, cell: (c: CompareItem) => <>{c.colors.length === 1 && dot(c.colors[0])}{text(c.colors.join(", "))}</> }] : []),
+    ...specKeys.map(k => ({ label: k, Icon: Shirt, cell: (c: CompareItem) => text(c.specs[k]) })),
+    ...(pair.some(c => c.sizes.length) ? [{ label: "Tamanhos", Icon: Ruler, cell: (c: CompareItem) => text(c.sizes.join(", ")) }] : []),
+    { label: "Preço", Icon: Tag, cell: c => (
+      <span className="min-w-0"><b className="block whitespace-nowrap">{c.price}</b>{c.oldPrice && <span className="block text-[11px] text-gray-500 line-through whitespace-nowrap">{c.oldPrice}</span>}</span>
+    ) },
+    { label: "Avaliação", Icon: Star, cell: c => c.reviews > 0 ? <><Stars value={c.rating} size={12} />{c.rating.toFixed(1)}</> : <span className="text-gray-500">Sem avaliações</span> },
+    { label: "Entrega", Icon: Truck, cell: c => c.stock === 0
+      ? <span className="text-red-600 font-medium">Esgotado</span>
+      : <span className="font-medium leading-tight" style={{ color: "#16924A" }}>{c.freeShipping ? "Entrega grátis" : "Disponível"}</span> },
+  ];
+  const line = "#EBE3D8";
 
   return (
-    <div className="bg-white border-b px-3 md:px-6 pt-5 pb-6" style={{ borderColor: "#F0EBDF" }}>
-      <SectionTitle>Comparar semelhantes</SectionTitle>
+    <div id="comparar" style={{ scrollMarginTop: 104, borderColor: "#F0EBDF" }} className="bg-white border-b px-2.5 md:px-6 pt-4 pb-5">
       <div className="md:max-w-2xl">
-        <p className="text-[13px] font-semibold text-gray-600 mb-2">Toque num produto para comparar</p>
-        <div className="flex gap-2.5 overflow-x-auto scrollbar-hide -mx-3 px-3 md:mx-0 md:px-0 pb-1">
-          {others.map((c, i) => (
-            <button key={c.id} onClick={() => setSel(i)} aria-pressed={c.id === other.id} aria-label={c.title}
-              className="flex-shrink-0 w-[68px] rounded-xl border-2 p-1 bg-white active:scale-95 transition" style={{ borderColor: c.id === other.id ? N.flame : line }}>
-              <SquarePhoto src={c.image} alt="" />
+        <div className="relative grid grid-cols-2 gap-3">
+          {pair.map(c => (
+            <div key={c.id} className="relative min-w-0 flex flex-col rounded-2xl border px-2 pt-9 pb-3 text-center"
+              style={c.isCurrent ? { background: "#F8F8FC", borderColor: "#DDDCEA" } : { background: "linear-gradient(160deg,#FFF9F0,#FFF0DC)", borderColor: "#FFC48A" }}>
+              <span className="absolute top-2 left-2 z-10 flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11.5px] font-bold leading-none"
+                style={c.isCurrent ? { background: "#E4E3EE", color: "#1f1611" } : { background: "#FF6A00", color: "#fff" }}>
+                {!c.isCurrent && <Star className="w-3 h-3 fill-current" />}{badge(c)}
+              </span>
+              <button onClick={() => onOpen(c)} disabled={c.isCurrent} aria-label={c.title} className="block w-full">
+                <span className="relative block w-full" style={{ paddingTop: "100%" }}>
+                  <img src={c.image} alt={c.title} loading="lazy" className="absolute inset-0 w-full h-full object-contain mix-blend-multiply" />
+                </span>
+              </button>
+              <button onClick={() => onOpen(c)} disabled={c.isCurrent} className="mt-2 w-full min-h-[38px] flex items-center justify-center px-2 py-1 rounded-2xl text-white text-[13.5px] font-bold leading-tight" style={{ background: DARK }}>
+                <span className="line-clamp-2">{c.title}</span>
+              </button>
+              <span className="mt-2 text-[23px] font-extrabold leading-none whitespace-nowrap" style={{ color: "#1f1008", ...display }}>{c.price}</span>
+              <span className="h-4 mt-1 text-[12.5px] leading-4 text-gray-500 line-through">{c.oldPrice || ""}</span>
+              <span className="mt-1 h-4 flex items-center justify-center gap-1 text-[11.5px] text-gray-600 whitespace-nowrap">
+                {c.reviews > 0 ? <><Stars value={c.rating} size={13} /><b>{c.rating.toFixed(1)}</b>({c.reviews})</> : <><Stars value={0} size={13} />Sem avaliações</>}
+              </span>
+            </div>
+          ))}
+          <span aria-hidden className="absolute left-1/2 top-[38%] -translate-x-1/2 -translate-y-1/2 w-12 h-12 rounded-full flex items-center justify-center text-white text-[17px] font-black"
+            style={{ background: DARK, border: "3px solid #fff", boxShadow: "0 0 0 2px #FFB066, 0 4px 14px rgba(255,106,0,0.35)" }}>VS</span>
+        </div>
+
+        <div className="mt-3 rounded-2xl border overflow-hidden" style={{ borderColor: line }}>
+          {rows.map(({ label, Icon, cell }, i) => (
+            <div key={label} className={`grid grid-cols-[1fr_104px_1fr] ${i ? "border-t" : ""}`} style={{ borderColor: line }}>
+              <div className="min-w-0 flex items-center gap-1.5 px-2 py-2.5 text-[12.5px] leading-snug">{cell(current)}</div>
+              <div className="flex items-center gap-1.5 px-2 text-[12.5px] font-bold border-x" style={{ borderColor: line, background: "#FDF3E8", color: DARK }}>
+                <Icon className="w-4 h-4 flex-shrink-0" />{label}
+              </div>
+              <div className="min-w-0 flex items-center gap-1.5 px-2 py-2.5 text-[12.5px] leading-snug">{cell(other)}</div>
+            </div>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 mt-3">
+          {pair.map(c => (
+            <button key={c.id} onClick={() => (c.hasOptions && !c.isCurrent ? onOpen(c) : onAdd(c))} disabled={c.stock === 0}
+              className="h-12 rounded-full flex items-center justify-center gap-1.5 px-2 text-white text-[12.5px] font-bold whitespace-nowrap active:scale-[0.97] transition disabled:opacity-50"
+              style={{ background: c.isCurrent ? DARK : "linear-gradient(180deg,#FF7A00,#F25200)", boxShadow: "0 3px 10px rgba(61,28,8,0.22)" }}>
+              <ShoppingCart className="w-4 h-4 flex-shrink-0" />{c.hasOptions && !c.isCurrent ? "Ver opções" : "Adicionar ao carrinho"}
             </button>
           ))}
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5 mt-3">
-          {pair.map(c => (
-            <div key={c.id} className="min-w-0 flex flex-col rounded-2xl border p-2.5" style={{ borderColor: c.isCurrent ? line : N.flame }}>
-              <span className="self-start px-2 py-1 mb-2 rounded-md text-[11.5px] font-bold leading-none" style={c.isCurrent ? { background: "#FDF3E3", color: "#4a2812" } : { background: N.flame, color: "#fff" }}>
-                {c.isCurrent ? "Este produto" : "Comparado"}
-              </span>
-              <button onClick={() => onOpen(c)} disabled={c.isCurrent} aria-label={c.title} className="block w-full">
-                <SquarePhoto src={c.image} alt={c.title} />
-              </button>
-              <button onClick={() => onOpen(c)} disabled={c.isCurrent} className="text-left mt-2 text-[14px] leading-snug text-gray-800 line-clamp-2 min-h-[39px]">{c.title}</button>
-              <span className="mt-1.5 text-[18px] font-bold leading-tight" style={{ color: "#1f1611", ...display }}>{c.price}</span>
-              <span className="h-4 text-[12.5px] leading-4 text-gray-500 line-through">{c.oldPrice || ""}</span>
-              <span className="flex items-center gap-1 mt-1 h-4 text-[12px] text-gray-500 whitespace-nowrap">
-                {c.reviews > 0
-                  ? <><img src={ratingImg(c.rating)} alt={`${c.rating} estrelas`} className="h-3.5 w-auto" draggable={false} />{c.reviews}</>
-                  : "Sem avaliações"}
-              </span>
-              <button onClick={() => (c.hasOptions && !c.isCurrent ? onOpen(c) : onAdd(c))}
-                className="mt-2.5 w-full h-11 rounded-full text-[14px] font-bold flex items-center justify-center gap-1 text-white active:scale-[0.96] transition" style={{ background: "#4a2812" }}>
-                {c.hasOptions && !c.isCurrent ? "Ver opções" : <><Plus className="w-4 h-4" /> Adicionar</>}
-              </button>
-            </div>
-          ))}
-        </div>
+        <button onClick={() => setSel(s => (s + 1) % others.length)}
+          className="mt-3 w-full h-12 rounded-2xl flex items-center gap-2 px-4 text-[13.5px] font-bold active:scale-[0.98] transition" style={{ background: "#FDECCB", color: DARK }}>
+          <Scale className="w-5 h-5 flex-shrink-0" />
+          <span className="flex-1">Compare e escolha o melhor para si!</span>
+          <ChevronRight className="w-5 h-5 flex-shrink-0" />
+        </button>
 
-        <p className="mt-3 rounded-xl px-3 py-2.5 text-[14px] text-center font-semibold" style={{ background: "#FDF3E3", color: "#2B1A10" }}>
-          {diff === 0 ? "Os dois têm o mesmo preço" : <>O produto comparado custa <b>{fmt(Math.abs(diff))} {diff < 0 ? "a menos" : "a mais"}</b></>}
-        </p>
-
-        <dl className="mt-3">
-          {labels.map(k => (
-            <div key={k} className="border-b last:border-b-0 py-2.5" style={{ borderColor: line }}>
-              <dt className="text-center text-[11.5px] font-bold uppercase tracking-wide" style={{ color: "#8A6A45" }}>{k}</dt>
-              <div className="grid grid-cols-2 gap-2.5 mt-1">
-                {pair.map(c => (
-                  <dd key={c.id} className="min-w-0 px-1 text-center text-[14px] leading-snug break-words" style={{ color: "#1f1611" }}>{c.attrs[k] || "-"}</dd>
-                ))}
-              </div>
-            </div>
-          ))}
-        </dl>
+        {others.length > 1 && (
+          <div className="flex justify-center gap-2 mt-3 overflow-x-auto scrollbar-hide">
+            {others.map((c, i) => (
+              <button key={c.id} onClick={() => setSel(i)} aria-pressed={c.id === other.id} aria-label={`Comparar com ${c.title}`}
+                className="flex-shrink-0 w-[50px] rounded-xl border-2 p-0.5 bg-white active:scale-95 transition" style={{ borderColor: c.id === other.id ? N.flame : line }}>
+                <span className="relative block w-full" style={{ paddingTop: "100%" }}>
+                  <img src={c.image} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-contain" />
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -646,7 +698,7 @@ const ProductDetail = () => {
         const hb = headerRef.current?.getBoundingClientRect().bottom ?? 64;
         setHeaderSolid(!!g && g.bottom < hb);
         let current = "produto";
-        for (const sid of ["detalhes", "avaliacoes", "recomendados"]) {
+        for (const sid of ["detalhes", "comparar", "avaliacoes", "recomendados"]) {
           const el = document.getElementById(sid);
           if (el && el.getBoundingClientRect().top <= 120) current = sid;
         }
@@ -1614,17 +1666,17 @@ const ProductDetail = () => {
         {/* Abas — por baixo do cabeçalho, sem empurrar a página */}
         <div className={`md:hidden absolute left-0 right-0 top-full border-b transition-all duration-200 ${headerSolid ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-2 pointer-events-none"}`}
           style={{ background: "#F7F0E6", borderColor: "rgba(74,46,10,0.10)" }}>
-          <div className="flex gap-5 px-4 h-10 items-end text-[13px] font-semibold overflow-x-auto scrollbar-hide">
+          <div className="flex justify-between gap-1 px-2 h-10 items-center text-[12.5px] font-semibold overflow-x-auto scrollbar-hide">
             {[
-              { id: "produto", label: "Produto" },
-              { id: "detalhes", label: "Detalhes" },
-              { id: "avaliacoes", label: "Avaliações" },
-              { id: "recomendados", label: "Recomendados" },
+              { id: "produto", label: "Produto", Icon: Package },
+              compareData?.items.length ? { id: "comparar", label: "Comparar", Icon: Scale } : { id: "detalhes", label: "Detalhes", Icon: LayoutGrid },
+              { id: "avaliacoes", label: "Avaliações", Icon: Star },
+              { id: "recomendados", label: "Recomendados", Icon: ThumbsUp },
             ].map(t => (
               <button key={t.id} onClick={() => goToSection(t.id)}
-                className="pb-2 border-b-2 transition-colors whitespace-nowrap"
-                style={{ color: activeTab === t.id ? "#2B1A10" : "#8A6A45", borderColor: activeTab === t.id ? N.flame : "transparent" }}>
-                {t.label}
+                className="flex items-center gap-1 h-8 mb-1 px-2.5 rounded-full transition-colors whitespace-nowrap"
+                style={activeTab === t.id ? { background: "#3D1C08", color: "#fff" } : { color: "#3D1C08" }}>
+                <t.Icon className="w-4 h-4" />{t.label}
               </button>
             ))}
           </div>
@@ -1996,27 +2048,21 @@ const ProductDetail = () => {
         {/* ── COMPARAR COM PRODUTOS SEMELHANTES ── */}
         {/* ── COMPARAR SEMELHANTES — só produtos exactamente da mesma categoria ── */}
         {!!compareData?.items.length && (() => {
-          const attrs = (p: any, o: any, store: string | null): Record<string, string | null> => ({
-            "Cor": o?.allColors?.length ? o.allColors.join(", ") : null,
-            "Tamanhos": o?.sizes?.length ? o.sizes.join(", ") : null,
-            "Condição": p.condition ? (conditionLabels[p.condition] || p.condition) : null,
-            "Frete": p.free_shipping ? "Grátis" : "Pago pelo cliente",
-            "Peso": p.weight_kg ? `${String(p.weight_kg).replace(".", ",")} kg` : null,
-            "Disponível": typeof p.stock === "number" ? (p.stock > 0 ? `${p.stock} em stock` : "Esgotado") : null,
-            "Medidas": p.length_cm && p.width_cm && p.height_cm ? `${p.length_cm} × ${p.width_cm} × ${p.height_cm} cm` : null,
-            "Vendido por": store,
-            "Vendas": p.sales_count > 0 ? String(p.sales_count) : null,
-          });
           const cur = dbProduct as any;
+          const fields = (p: any, o: any, title: string) => ({
+            colors: itemColors(title, o?.allColors), sizes: o?.sizes || [], specs: (p.specs || {}) as Record<string, string>,
+            sales: Number(p.sales_count) || 0, stock: typeof p.stock === "number" ? p.stock : null, freeShipping: !!p.free_shipping,
+            rating: Number(p.rating) || 0, reviews: Number(p.total_reviews) || 0,
+          });
           const items: CompareItem[] = [
             {
-              id: id!, isCurrent: true, image: displayImages.find(i => i.type !== "video")?.url || product.image, title: product.title, price: activePrice, priceValue: Number(String(activePrice).replace(/\D/g, "")),
-              oldPrice: product.oldPrice || null, rating: Number(cur?.rating) || 0, reviews: Number(cur?.total_reviews) || 0,
-              hasOptions: !!compareData.currentOptions?.hasOptions, attrs: attrs(cur || {}, compareData.currentOptions, publisher?.name || null),
+              id: id!, isCurrent: true, image: displayImages.find(i => i.type !== "video")?.url || product.image, title: product.title,
+              price: activePrice, priceValue: Number(String(activePrice).replace(/\D/g, "")), oldPrice: product.oldPrice || null,
+              hasOptions: !!compareData.currentOptions?.hasOptions, ...fields(cur || {}, compareData.currentOptions, product.title),
             },
             ...compareData.items.map((p: any) => ({
-              id: p.id, image: p.image, title: p.title, price: p.priceLabel, priceValue: Number(p.price), oldPrice: p.oldLabel, rating: Number(p.rating) || 0, reviews: Number(p.total_reviews) || 0,
-              hasOptions: !!p.options?.hasOptions, attrs: attrs(p, p.options, p.storeName),
+              id: p.id, image: p.image, title: p.title, price: p.priceLabel, priceValue: Number(p.price), oldPrice: p.oldLabel,
+              hasOptions: !!p.options?.hasOptions, ...fields(p, p.options, p.title),
             })),
           ];
           return (
