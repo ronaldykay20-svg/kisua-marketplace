@@ -2367,7 +2367,7 @@ const ProductDetail = () => {
       <div className="fixed bottom-0 left-0 right-0 z-50 md:hidden bg-white border-t border-gray-200"
         style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))", boxShadow: "0 -6px 20px rgba(0,0,0,0.07)" }}>
         <div className="flex items-center gap-2 px-3 pt-2">
-          <span className="flex-shrink-0 whitespace-nowrap text-[23px] font-black leading-none" style={{ color: "#FF6A00", ...display }}>{activePrice}</span>
+          <span className="flex-shrink-0 whitespace-nowrap text-[23px] font-black leading-none" style={{ color: "#FF6A00" }}>{activePrice}</span>
           <span className="flex-1" />
           {whatsappUrl && (
             <a href={whatsappLink} target="_blank" rel="noopener noreferrer" aria-label="Pedir no WhatsApp" className="w-10 h-10 flex-shrink-0 flex items-center justify-center">
