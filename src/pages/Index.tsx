@@ -110,13 +110,13 @@ const MobileLayout = () => {
           <HomeBannerSlot slot={5} device="mobile" />
         </LazySection>
       )}
-      <LazySection estimatedHeight={420}>
+      <LazySection estimatedHeight={1}>
         <SavingsGrid />
       </LazySection>
       <LazySection estimatedHeight={420}>
         <FeaturedSellers />
       </LazySection>
-      <LazySection estimatedHeight={420}>
+      <LazySection estimatedHeight={1}>
         <RecommendedProducts />
       </LazySection>
       {(bannersLoading || occupiedSlots.has(6)) && (
@@ -129,7 +129,7 @@ const MobileLayout = () => {
           <HomeBannerSlot slot={7} device="mobile" />
         </LazySection>
       )}
-      <LazySection estimatedHeight={340}>
+      <LazySection estimatedHeight={1}>
         <PromoProductCards />
       </LazySection>
       {(bannersLoading || occupiedSlots.has(8)) && (
@@ -137,7 +137,7 @@ const MobileLayout = () => {
           <HomeBannerSlot slot={8} device="mobile" />
         </LazySection>
       )}
-      <LazySection estimatedHeight={480}>
+      <LazySection estimatedHeight={1}>
         <GroupedVideoStories />
       </LazySection>
       {(bannersLoading || occupiedSlots.has(9)) && (
@@ -203,7 +203,7 @@ const TabletLayout = () => {
           <HomeBannerSlot slot={203} device="tablet" />
         </LazySection>
       )}
-      <LazySection estimatedHeight={420} rootMargin="80px">
+      <LazySection estimatedHeight={1} rootMargin="80px">
         <div className="mt-4">
           <SavingsGrid />
         </div>
@@ -213,7 +213,7 @@ const TabletLayout = () => {
           <FeaturedSellers layout="tablet" />
         </div>
       </LazySection>
-      <LazySection estimatedHeight={420} rootMargin="80px">
+      <LazySection estimatedHeight={1} rootMargin="80px">
         <div className="mt-4">
           <RecommendedProducts />
         </div>
@@ -238,7 +238,7 @@ const TabletLayout = () => {
           <HomeBannerSlot slot={207} device="tablet" />
         </LazySection>
       )}
-      <LazySection estimatedHeight={340} rootMargin="80px">
+      <LazySection estimatedHeight={1} rootMargin="80px">
         <div className="mt-4">
           <PromoProductCards />
         </div>
@@ -307,7 +307,7 @@ const DesktopLayout = () => {
           <HomeBannerSlot slot={303} device="desktop" />
 
           {/* Abaixo da dobra — só reserva placeholder para slots com banner */}
-          <LazySection estimatedHeight={420} rootMargin="80px">
+          <LazySection estimatedHeight={1} rootMargin="80px">
             <div className="mt-4">
               <SavingsGrid />
             </div>
@@ -317,7 +317,7 @@ const DesktopLayout = () => {
               <FeaturedSellers layout="desktop" />
             </div>
           </LazySection>
-          <LazySection estimatedHeight={420} rootMargin="80px">
+          <LazySection estimatedHeight={1} rootMargin="80px">
             <div className="mt-4">
               <RecommendedProducts />
             </div>
@@ -342,7 +342,7 @@ const DesktopLayout = () => {
               <HomeBannerSlot slot={307} device="desktop" />
             </LazySection>
           )}
-          <LazySection estimatedHeight={340} rootMargin="80px">
+          <LazySection estimatedHeight={1} rootMargin="80px">
             <div className="mt-4">
               <PromoProductCards />
             </div>
@@ -352,7 +352,7 @@ const DesktopLayout = () => {
               <HomeBannerSlot slot={308} device="desktop" />
             </LazySection>
           )}
-          <LazySection estimatedHeight={480} rootMargin="80px">
+          <LazySection estimatedHeight={1} rootMargin="80px">
             <div className="mt-4">
               <GroupedVideoStories />
             </div>

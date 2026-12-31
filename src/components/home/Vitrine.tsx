@@ -86,17 +86,17 @@ const Destaque = ({ lojas }: { lojas: Loja[] }) => {
             <button
               key={s.loja}
               onClick={() => navigate(loja ? `/vendedor/${loja.id}` : "/categorias")}
-              className="relative flex-shrink-0 w-full snap-start overflow-hidden text-left h-[330px] md:h-[360px]"
+              className="relative flex-shrink-0 w-full snap-start overflow-hidden text-left h-[330px] md:h-[360px] flex flex-col items-start justify-start"
               style={{ background: s.bg }}
             >
-              <div className="relative z-10 p-5 md:p-10 md:w-[46%] md:h-full md:flex md:flex-col md:justify-center">
+              <div className="relative z-10 p-5 md:py-10 md:pl-12 md:pr-4 md:w-[46%] md:h-full md:flex md:flex-col md:justify-center">
                 <span className="text-[13px] md:text-[15px] font-semibold text-white/80">{s.kicker}</span>
                 <h2 className="text-white text-[25px] md:text-[40px] font-bold leading-[1.08] mt-1 max-w-[300px] md:max-w-none" style={display}>{s.title}</h2>
                 <span className="inline-flex w-fit items-center gap-1 mt-3.5 md:mt-6 h-11 px-5 rounded-full bg-white text-[14px] font-bold" style={{ color: BROWN }}>
                   {s.cta} <ChevronRight className="w-4 h-4" />
                 </span>
               </div>
-              <div className="absolute inset-x-3 bottom-3 h-[138px] md:inset-x-auto md:right-8 md:bottom-0 md:top-0 md:h-auto md:w-[52%] flex items-end md:items-center justify-center gap-3 md:gap-6">
+              <div className="absolute inset-x-3 bottom-3 h-[138px] md:inset-x-auto md:right-10 md:bottom-0 md:top-0 md:h-auto md:w-[52%] flex items-end md:items-center justify-center gap-3 md:gap-6">
                 {s.imgs.map((im, k) => (
                   <img key={im} src={recorte(im)} alt="" loading={n === 0 ? "eager" : "lazy"}
                     className="min-w-0 object-contain max-h-full md:max-h-[250px]"
@@ -107,8 +107,8 @@ const Destaque = ({ lojas }: { lojas: Loja[] }) => {
           );
         })}
       </div>
-      <button aria-label="Anterior" onClick={() => ir(i - 1)} className="hidden md:flex absolute left-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/90 items-center justify-center"><ChevronLeft className="w-5 h-5" /></button>
-      <button aria-label="Seguinte" onClick={() => ir(i + 1)} className="hidden md:flex absolute right-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/90 items-center justify-center"><ChevronRight className="w-5 h-5" /></button>
+      <button aria-label="Anterior" onClick={() => ir(i - 1)} className="hidden md:flex absolute right-[68px] bottom-[46px] w-11 h-11 rounded-full bg-white/90 items-center justify-center"><ChevronLeft className="w-5 h-5" /></button>
+      <button aria-label="Seguinte" onClick={() => ir(i + 1)} className="hidden md:flex absolute right-4 bottom-[46px] w-11 h-11 rounded-full bg-white/90 items-center justify-center"><ChevronRight className="w-5 h-5" /></button>
       <div className="flex justify-center gap-1.5 mt-2.5">
         {SLIDES.map((s, n) => (
           <button key={s.loja} aria-label={`Ver destaque ${n + 1}`} onClick={() => ir(n)} className="py-1.5">
@@ -222,8 +222,8 @@ const Vitrine = () => {
         <div className="grid grid-rows-2 grid-flow-col auto-cols-[92px] md:grid-rows-none md:grid-flow-row md:grid-cols-9 md:auto-cols-auto gap-x-2.5 gap-y-3 md:gap-4 overflow-x-auto scrollbar-hide -mx-3 px-3 md:mx-0 md:px-0">
           {(cats.length ? cats : Array.from({ length: 10 }, () => null)).map((c, n) => c ? (
             <button key={c.id} onClick={() => navigate(`/categoria/${encodeURIComponent(c.name)}`)} className="flex flex-col items-center group">
-              <span className="w-full aspect-square rounded-2xl flex items-center justify-center p-3" style={{ background: `${c.color || "#8B6343"}1f` }}>
-                <img src={c.image_url!} alt="" loading="lazy" className="w-full h-full object-contain transition-transform duration-300 md:group-hover:scale-110" />
+              <span className="relative block w-full aspect-square rounded-2xl" style={{ background: `${c.color || "#8B6343"}1f` }}>
+                <img src={c.image_url!} alt="" loading="lazy" className="absolute left-[12%] top-[12%] w-[76%] h-[76%] object-contain transition-transform duration-300 md:group-hover:scale-110" />
               </span>
               <span className="text-[12px] md:text-[13px] font-semibold text-center leading-tight mt-1.5 min-h-[30px] text-[#3b2d24]">{c.name}</span>
             </button>
