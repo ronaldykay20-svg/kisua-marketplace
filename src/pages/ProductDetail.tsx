@@ -326,7 +326,7 @@ const ProductGridCard = ({ product, onClick }: { product: any; onClick: () => vo
   return (
     <button onClick={onClick} className="text-left flex flex-col min-w-0 active:scale-[0.98] transition-transform">
       <div className="w-full rounded-lg overflow-hidden" style={{ aspectRatio: "1/1", background: "#F5F5F5" }}>
-        <img src={product.image} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
+        <img src={product.image} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover mix-blend-multiply" />
       </div>
       <span className="mt-2 text-[21px] font-extrabold leading-none whitespace-nowrap" style={{ color: red }}>{product.price}</span>
       {promo && (
