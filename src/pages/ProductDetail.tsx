@@ -376,7 +376,7 @@ const RichDescription = ({ text }: { text: string }) => {
     } else blocks.push({ type: l.endsWith(":") && l.length < 60 ? "h" : "p", items: [l.replace(/:$/, "")] });
   });
   return (
-    <div className="text-[14.5px] leading-relaxed text-gray-700">
+    <div className="text-[14.5px] leading-relaxed text-gray-700 text-justify hyphens-auto [-webkit-hyphens:auto]">
       {blocks.map((b, i) => b.type === "h"
         ? <h3 key={i} className="text-[15px] font-bold text-gray-900 mt-4 mb-1">{b.items[0]}</h3>
         : b.type === "ul"
@@ -2093,7 +2093,7 @@ const ProductDetail = () => {
               </div>
             </Accordion>
             <Accordion title="Devoluções e garantia" open={!!openAcc.devolucao} onToggle={() => setOpenAcc(o => ({ ...o, devolucao: !o.devolucao }))}>
-              <p className="text-[13.5px] text-gray-700 leading-relaxed">
+              <p className="text-[13.5px] text-gray-700 leading-relaxed text-justify hyphens-auto [-webkit-hyphens:auto]">
                 Pode devolver grátis até 3 dias depois de receber, se o produto não for o que esperava.{" "}
                 <button onClick={() => navigate("/devolucoes")} className="font-semibold underline underline-offset-2" style={{ color: LINK }}>Ver regras de devolução</button>
               </p>
@@ -2104,7 +2104,7 @@ const ProductDetail = () => {
                 {PRODUCT_FAQ.map(f => (
                   <div key={f.q} className="px-4 py-3">
                     <p className="text-[14px] font-bold text-gray-900">{f.q}</p>
-                    <p className="text-[13.5px] text-gray-700 leading-relaxed mt-1">{f.a}</p>
+                    <p className="text-[13.5px] text-gray-700 leading-relaxed mt-1 text-justify hyphens-auto [-webkit-hyphens:auto]">{f.a}</p>
                   </div>
                 ))}
               </div>
