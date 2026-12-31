@@ -4,8 +4,9 @@ import {
   MapPin, ChevronRight, Minus, Plus, Store, MessageCircle,
   Send, Loader2, ShieldCheck, X, Building2, Check,
   LayoutGrid, Flame, Tag, Ruler, Package, Crown, Weight,
-  Play, RotateCcw, Wallet, BadgeCheck,
+  Play, RotateCcw, Wallet, BadgeCheck, Search,
 } from "lucide-react";
+import zanguLogo from "@/assets/navbar/zangu-logo.webp";
 import { useState, useRef, useEffect, useCallback, type ReactNode } from "react";
 import { allProducts } from "@/data/products";
 import { useProduct } from "@/hooks/useSupabaseData";
@@ -460,6 +461,7 @@ const ProductDetail = () => {
   // e aparecem as abas (Produto · Detalhes · Avaliações · Recomendados) que
   // acompanham a parte da página onde a pessoa está.
   const [headerSolid, setHeaderSolid] = useState(false);
+  const headerRef = useRef<HTMLDivElement>(null);
   const [activeTab, setActiveTab] = useState("produto");
   useEffect(() => {
     let raf = 0;
@@ -468,7 +470,8 @@ const ProductDetail = () => {
       raf = requestAnimationFrame(() => {
         // As abas aparecem quando a galeria já passou por baixo do cabeçalho
         const g = galleryRef.current?.getBoundingClientRect();
-        setHeaderSolid(!!g && g.bottom < 64);
+        const hb = headerRef.current?.getBoundingClientRect().bottom ?? 64;
+        setHeaderSolid(!!g && g.bottom < hb);
         let current = "produto";
         for (const sid of ["detalhes", "avaliacoes", "recomendados"]) {
           const el = document.getElementById(sid);
@@ -1309,39 +1312,63 @@ const ProductDetail = () => {
     <div className="min-h-screen bg-white">
       {zoomOpen && <ZoomLightbox images={displayImages} index={selectedImage} onClose={() => { setZoomOpen(false); requestAnimationFrame(() => scrollGalleryTo(selectedImage, false)); }} onChange={setSelectedImage} onShare={handleShare} />}
 
-      {/* ── CABEÇALHO ── branco e fixo no topo (como a Walmart). Quando a pessoa passa
-           a galeria, aparecem por baixo as abas Produto · Detalhes · Avaliações · Recomendados. */}
-      <div className="sticky top-0 z-50 bg-white border-b border-gray-200" style={{ paddingTop: "env(safe-area-inset-top)" }}>
-        <div className="max-w-6xl mx-auto flex items-center gap-2 px-3 h-14">
+      {/* ── CABEÇALHO ── com as cores da marca (creme + castanho), igual ao resto do site.
+           No topo: voltar · logótipo Zangu · partilhar · carrinho, e a barra de pesquisa.
+           Quando a pessoa passa a galeria, o logótipo dá lugar à miniatura do produto com o
+           preço, a pesquisa recolhe e aparecem as abas Produto · Detalhes · Avaliações · Recomendados. */}
+      <div ref={headerRef} className="sticky top-0 z-50" style={{
+        background: "#F7F0E6",
+        paddingTop: "env(safe-area-inset-top)",
+        boxShadow: headerSolid ? "0 2px 16px rgba(74,46,10,0.16)" : "0 1px 0 rgba(74,46,10,0.08)",
+        transition: "box-shadow .25s ease",
+      }}>
+        <div className="max-w-6xl mx-auto flex items-center gap-2 px-3 h-[60px]">
           <button onClick={() => navigate(-1)} aria-label="Voltar"
-            className="w-10 h-10 flex-shrink-0 rounded-full flex items-center justify-center active:bg-gray-100">
-            <ArrowLeft className="w-5 h-5 text-gray-800" />
+            className="w-10 h-10 flex-shrink-0 rounded-2xl flex items-center justify-center active:scale-95 transition-transform"
+            style={{ background: "#4A2E0A", boxShadow: "0 2px 6px rgba(74,46,10,0.25)" }}>
+            <ArrowLeft className="w-5 h-5 text-white" />
           </button>
-          <div className="flex-1 min-w-0">
-            <p className={`text-sm font-semibold text-gray-900 truncate transition-opacity duration-200 md:hidden ${headerSolid ? "opacity-100" : "opacity-0"}`}>{product.title}</p>
-            {categoryName && (
-              <button onClick={() => navigate(`/categoria/${encodeURIComponent(categoryName)}`)}
-                className="hidden md:flex text-xs font-semibold truncate items-center gap-1" style={{ color: N.ink }}>
-                <LayoutGrid className="w-3.5 h-3.5 flex-shrink-0" /> {categoryName}
-              </button>
-            )}
+
+          <div className="relative flex-1 min-w-0 h-11">
+            {/* Logótipo (no topo da página) */}
+            <a href="/" aria-label="Zangu Shopping — início"
+              className={`absolute inset-0 flex items-center justify-center transition-all duration-200 ${headerSolid ? "md:opacity-100 opacity-0 -translate-y-2 pointer-events-none md:pointer-events-auto md:translate-y-0" : "opacity-100 translate-y-0"}`}>
+              <img src={zanguLogo} alt="Zangu Shopping" style={{ height: 28, width: "auto", maxWidth: 130, objectFit: "contain" }} />
+            </a>
+            {/* Miniatura + nome + preço (depois de passar a galeria, no telemóvel) */}
+            <button onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+              className={`md:hidden absolute inset-0 flex items-center gap-2 text-left transition-all duration-200 ${headerSolid ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2 pointer-events-none"}`}>
+              {displayImages[0]?.url && displayImages[0]?.type !== "video" && (
+                <img src={displayImages[0].url} alt="" className="w-9 h-9 rounded-lg object-cover flex-shrink-0 bg-white" style={{ border: "1px solid rgba(74,46,10,0.12)" }} />
+              )}
+              <span className="min-w-0 leading-tight">
+                <span className="block text-[13px] font-semibold truncate" style={{ color: "#2B1A10" }}>{product.title}</span>
+                <span className="block text-[13px] font-extrabold" style={{ color: N.flame }}>{fmt(activePriceNum)}</span>
+              </span>
+            </button>
           </div>
-          <button onClick={handleShare} aria-label="Partilhar" className="w-10 h-10 flex-shrink-0 rounded-full flex items-center justify-center active:bg-gray-100">
-            <Share2 className="w-[18px] h-[18px] text-gray-800" />
+
+          <button onClick={handleShare} aria-label="Partilhar"
+            className="w-10 h-10 flex-shrink-0 rounded-2xl flex items-center justify-center bg-white active:scale-95 transition-transform"
+            style={{ boxShadow: "0 1px 6px rgba(74,46,10,0.15)" }}>
+            <Share2 className="w-[18px] h-[18px]" style={{ color: "#4A2E0A" }} />
           </button>
           <button ref={cartIconRef} onClick={() => navigate("/carrinho")} aria-label="Carrinho"
-            className="relative w-10 h-10 flex-shrink-0 rounded-full flex items-center justify-center active:bg-gray-100">
-            <ShoppingCart className="w-5 h-5 text-gray-800" />
+            className="relative w-10 h-10 flex-shrink-0 rounded-2xl flex items-center justify-center active:scale-95 transition-transform"
+            style={{ background: "#4A2E0A", boxShadow: "0 2px 6px rgba(74,46,10,0.25)" }}>
+            <ShoppingCart className="w-5 h-5 text-white" />
             {cartCount > 0 && (
-              <span className="absolute top-0 right-0 min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center text-[10px] font-bold text-white leading-none"
-                style={{ background: N.flame }}>
+              <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full flex items-center justify-center text-[10px] font-bold text-white leading-none"
+                style={{ background: "#E53935", border: "2px solid #F7F0E6" }}>
                 {cartCount > 99 ? "99+" : cartCount}
               </span>
             )}
           </button>
         </div>
+
         {/* Abas — por baixo do cabeçalho, sem empurrar a página */}
-        <div className={`md:hidden absolute left-0 right-0 top-full bg-white border-b border-gray-200 transition-all duration-200 ${headerSolid ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-2 pointer-events-none"}`}>
+        <div className={`md:hidden absolute left-0 right-0 top-full border-b transition-all duration-200 ${headerSolid ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-2 pointer-events-none"}`}
+          style={{ background: "#F7F0E6", borderColor: "rgba(74,46,10,0.10)" }}>
           <div className="flex gap-5 px-4 h-10 items-end text-[13px] font-semibold overflow-x-auto scrollbar-hide">
             {[
               { id: "produto", label: "Produto" },
@@ -1351,12 +1378,26 @@ const ProductDetail = () => {
             ].map(t => (
               <button key={t.id} onClick={() => goToSection(t.id)}
                 className="pb-2 border-b-2 transition-colors whitespace-nowrap"
-                style={{ color: activeTab === t.id ? "#111827" : "#6B7280", borderColor: activeTab === t.id ? N.flame : "transparent" }}>
+                style={{ color: activeTab === t.id ? "#2B1A10" : "#8A6A45", borderColor: activeTab === t.id ? N.flame : "transparent" }}>
                 {t.label}
               </button>
             ))}
           </div>
         </div>
+      </div>
+
+      {/* Barra de pesquisa — logo abaixo do cabeçalho; sobe com a página (não salta) */}
+      <div className="md:hidden px-3 pb-2.5" style={{ background: "#F7F0E6" }}>
+        <form onSubmit={(e) => { e.preventDefault(); const q = String(new FormData(e.currentTarget).get("q") || "").trim(); if (q) navigate(`/pesquisa?q=${encodeURIComponent(q)}`); }}
+          className="flex items-center h-11 rounded-2xl bg-white" style={{ boxShadow: "0 1px 6px rgba(74,46,10,0.14)" }}>
+          <Search className="w-4 h-4 ml-3.5 flex-shrink-0" style={{ color: "#8A6A45" }} />
+          <input name="q" type="search" enterKeyHint="search" placeholder="Pesquisar no Zangu Shopping"
+            className="flex-1 min-w-0 h-full px-2.5 bg-transparent focus:outline-none placeholder:text-[#A08B74]"
+            style={{ color: "#4A2E0A", fontSize: 16 }} />
+          <button type="submit" className="h-9 px-4 mr-1 rounded-xl text-[13px] font-bold text-white flex-shrink-0" style={{ background: N.flame }}>
+            Procurar
+          </button>
+        </form>
       </div>
 
       <div className="max-w-6xl mx-auto">
