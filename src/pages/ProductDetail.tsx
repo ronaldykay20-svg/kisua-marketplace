@@ -320,15 +320,24 @@ const ZoomLightbox = ({ images, index, onClose, onChange, onShare }: { images: {
 // aparecem apenas quando o produto tem esses dados.
 // Cartão da grelha sem fim, no estilo do AliExpress (modelo do Ronaldo): foto grande, preço,
 // promoção, etiquetas, vendidos + nota e título numa linha. Cada linha só aparece quando há dados.
-const ProductGridCard = ({ product, onClick }: { product: any; onClick: () => void }) => {
+const ProductGridCard = ({ product, onClick, onAdd }: { product: any; onClick: () => void; onAdd: () => void }) => {
   const red = "#E62E3C";
   const promo = product.discountPercent > 0;
   return (
+    <div className="relative flex flex-col min-w-0">
+    <div className="absolute inset-x-0 top-0 pointer-events-none" style={{ aspectRatio: "1/1" }}>
+    <button onClick={product.options?.hasOptions ? onClick : onAdd} aria-label={product.options?.hasOptions ? "Ver opções" : "Adicionar ao carrinho"}
+      className="pointer-events-auto absolute right-2 bottom-2 z-10 w-10 h-10 rounded-full bg-white shadow-md border flex items-center justify-center active:scale-90 transition-transform"
+      style={{ borderColor: LINK }}>
+      <ShoppingCart className="w-5 h-5" style={{ color: LINK }} />
+    </button>
+    </div>
     <button onClick={onClick} className="text-left flex flex-col min-w-0 active:scale-[0.98] transition-transform">
       <div className="w-full rounded-lg overflow-hidden" style={{ aspectRatio: "1/1", background: "#F5F5F5" }}>
         <img src={product.image} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover mix-blend-multiply" />
       </div>
       <span className="mt-2 text-[21px] font-extrabold leading-none whitespace-nowrap" style={{ color: red }}>{product.price}</span>
+      {product.oldPrice && <span className="mt-1 text-[12.5px] leading-none text-gray-400 line-through">{product.oldPrice}</span>}
       {promo && (
         <span className="mt-1.5 flex items-center gap-1 text-[13.5px] leading-none" style={{ color: red }}>
           <svg viewBox="0 0 24 24" className="w-3.5 h-3.5" fill="currentColor" aria-hidden><path d="M13 2 4 14h7l-1 8 9-12h-7z" /></svg>
@@ -343,11 +352,12 @@ const ProductGridCard = ({ product, onClick }: { product: any; onClick: () => vo
       {(product.salesCount > 0 || (product.rating > 0 && product.total_reviews > 0)) && (
         <span className="mt-1.5 flex items-center gap-2 text-[13.5px] leading-none text-gray-500">
           {product.salesCount > 0 && <span>{product.salesCount} vendido(s)</span>}
-          {product.rating > 0 && product.total_reviews > 0 && <span>★ {Number(product.rating).toFixed(1)}</span>}
+          {product.rating > 0 && product.total_reviews > 0 && <span><span style={{ color: "#F5A623" }}>★</span> {Number(product.rating).toFixed(1)} <span style={{ color: LINK }}>({product.total_reviews})</span></span>}
         </span>
       )}
-      <span className="mt-1.5 w-full truncate text-[14px] text-gray-600">{product.title}</span>
+      <span className="mt-1.5 w-full line-clamp-2 text-[14px] leading-snug text-gray-700">{product.title}</span>
     </button>
+    </div>
   );
 };
 
@@ -1192,7 +1202,9 @@ const ProductDetail = () => {
         const { data: m } = await supabase.from("product_media").select("product_id,url").in("product_id", ids).eq("is_cover", true);
         (m || []).forEach((x: any) => { cMap[x.product_id] = x.url; });
       }
+      const options = await fetchCardOptions(ids);
       const mapped = fresh.map((p: any) => ({
+        options: options[p.id], seller_id: p.seller_id, company_id: p.company_id,
         id: p.id, title: p.title, price: fmt(p.price), rating: p.rating || 0,
         image: cMap[p.id] || p.image_url || FALLBACK_IMG,
         condition: p.condition || null, free_shipping: !!p.free_shipping,
@@ -1760,6 +1772,14 @@ const ProductDetail = () => {
                   </div>
                 ))}
               </div>
+              <div className="absolute right-3 top-3 z-10 flex flex-col gap-2">
+                <button onClick={handleFavorite} aria-label="Favorito" className="w-10 h-10 rounded-full border border-gray-200 shadow-sm flex items-center justify-center bg-white">
+                  <Heart className="w-[17px] h-[17px]" style={{ color: isFavorited ? N.flame : "#374151", fill: isFavorited ? N.flame : "none" }} />
+                </button>
+                <button onClick={handleShare} aria-label="Partilhar" className="w-10 h-10 rounded-full border border-gray-200 shadow-sm flex items-center justify-center bg-white">
+                  <Share2 className="w-4 h-4 text-gray-700" />
+                </button>
+              </div>
               {product.discount && (
                 <span className="absolute left-3 top-3 px-2 py-1 rounded-md text-xs font-black text-white shadow pointer-events-none" style={{ background: N.flame }}>{product.discount}</span>
               )}
@@ -1771,7 +1791,7 @@ const ProductDetail = () => {
               )}
             </div>
 
-            {/* Pontos + favorito e partilhar (como a Walmart, por baixo da foto) */}
+            {/* Pontos da galeria, por baixo da foto */}
             <div className="relative flex items-center justify-center px-4 h-12">
               {displayImages.length > 1 && (
                 <div className="flex items-center gap-1.5">
@@ -1781,14 +1801,6 @@ const ProductDetail = () => {
                   ))}
                 </div>
               )}
-              <div className="absolute right-3 flex items-center gap-2">
-                <button onClick={handleFavorite} aria-label="Favorito" className="w-9 h-9 rounded-full border border-gray-200 flex items-center justify-center bg-white">
-                  <Heart className="w-[17px] h-[17px]" style={{ color: isFavorited ? N.flame : "#374151", fill: isFavorited ? N.flame : "none" }} />
-                </button>
-                <button onClick={handleShare} aria-label="Partilhar" className="w-9 h-9 rounded-full border border-gray-200 flex items-center justify-center bg-white">
-                  <Share2 className="w-4 h-4 text-gray-700" />
-                </button>
-              </div>
             </div>
 
             {/* Miniaturas — no computador */}
@@ -2323,7 +2335,7 @@ const ProductDetail = () => {
           <SectionTitle className="mb-4">Também pode gostar</SectionTitle>
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-x-3 gap-y-6">
             {moreProducts.map((p: any) => (
-              <ProductGridCard key={p.id} product={p}
+              <ProductGridCard key={p.id} product={p} onAdd={() => quickAdd(p)}
                 onClick={() => { trackEvent(id!, "card_tap", { tapped_product_id: p.id, section: "more_products" }); navigate(`/produto/${p.id}`); }} />
             ))}
             {!moreProductsDone && !moreProductsError && (moreProductsLoading || moreProducts.length === 0) && <GridSkeleton count={4} />}
