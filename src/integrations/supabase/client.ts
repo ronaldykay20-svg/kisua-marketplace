@@ -1,10 +1,16 @@
 import { createClient } from "@supabase/supabase-js";
 
 // ============================================================
-// CONTA NOVA (activa)
+// SÓ NO RAMO "site-teste": base de dados de TESTE ("Zangu Teste").
+// NUNCA juntar este ficheiro ao ramo principal (main) — o site real
+// usa a conta da loja, que está comentada logo abaixo.
 // ============================================================
-const SUPABASE_URL = "https://fgceqxnbktfavhijpvdl.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_qHQHL8vF3dEn4l3TxFzdUg_tI3cm6oC";
+const SUPABASE_URL = "https://yezgexdtbfbriytqujsr.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_3p882QDcmQ922QftFGKc8w_Mh7mqM6V";
+
+// CONTA DA LOJA (a real, usada no zangushopping.com)
+// const SUPABASE_URL = "https://fgceqxnbktfavhijpvdl.supabase.co";
+// const SUPABASE_ANON_KEY = "sb_publishable_qHQHL8vF3dEn4l3TxFzdUg_tI3cm6oC";
 
 // ============================================================
 // CONTA ANTIGA (guardar para referência)
