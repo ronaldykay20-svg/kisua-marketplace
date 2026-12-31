@@ -36,7 +36,7 @@ const useVitrine = () =>
       const [p, c, s] = await Promise.all([
         supabase.from("products")
           .select("id,title,price,old_price,discount_percent,image_url,category_id,seller_id")
-          .eq("is_active", true).order("created_at", { ascending: false }).order("id").limit(300),
+          .eq("is_active", true).order("created_at", { ascending: false }).order("id").limit(600),
         supabase.from("categories").select("id,name,slug,image_url,color")
           .eq("is_active", true).not("image_url", "is", null).order("sort_order"),
         supabase.from("sellers").select("id,name,slug,logo_url")
@@ -50,8 +50,9 @@ const useVitrine = () =>
 // ── Destaque rotativo ────────────────────────────────────────────────────
 const SLIDES = [
   { loja: "zangu-electronica", kicker: "Electrónica", title: "A tecnologia que procuras, num só lugar", cta: "Ver electrónica", bg: "linear-gradient(120deg,#0d2438,#1f5f86)", imgs: ["smart-tv-55-polegadas", "iphone-14-pro-max", "coluna-jbl-charge"] },
+  { loja: "zangu-relogios", kicker: "Relógios", title: "Um relógio para cada ocasião", cta: "Ver relógios", bg: "linear-gradient(120deg,#101014,#6b5630)", imgs: ["relogio-dourado-desportivo", "relogio-vermelho-desportivo", "relogio-azul-com-bracelete-em-pele"] },
   { loja: "casa-cozinha", kicker: "Casa e cozinha", title: "Cozinha mais rápida, casa mais prática", cta: "Ver casa e cozinha", bg: "linear-gradient(120deg,#6e2718,#cf7436)", imgs: ["air-fryer-digital-com-pega-dourada", "liquidificadora-em-inox", "chaleira-electrica-vermelha"] },
-  { loja: "moda-estilo", kicker: "Moda", title: "Roupa e acessórios para todos os dias", cta: "Ver moda", bg: "linear-gradient(120deg,#3a1d3d,#a8475f)", imgs: ["casaco-acolchoado-preto", "vestido-vermelho", "mochila-preta"] },
+  { loja: "zangu-roupa", kicker: "Moda", title: "Roupa e acessórios para todos os dias", cta: "Ver moda", bg: "linear-gradient(120deg,#3a1d3d,#a8475f)", imgs: ["casaco-universitario-vermelho", "vestido-preto-justo", "casaco-de-ganga-azul"] },
   { loja: "ferramentas-obra", kicker: "Ferramentas", title: "Tudo pronto para a obra", cta: "Ver ferramentas", bg: "linear-gradient(120deg,#26262a,#b57412)", imgs: ["berbequim-dewalt-com-bateria", "mala-de-ferramentas-completa", "caixa-de-ferramentas"] },
 ];
 
@@ -176,7 +177,7 @@ const Fila = ({ items }: { items: P[] }) => (
 const TEMAS = [
   { titulo: "Monta o teu canto gaming", cat: "gaming", bg: "#ece8fb" },
   { titulo: "Equipa a tua casa", cat: "electrodomesticos", bg: "#fbe9dd" },
-  { titulo: "Renova o guarda-roupa", cat: "roupa", bg: "#fbe6ea" },
+  { titulo: "Renova o guarda-roupa", cat: "casacos-hoodies", bg: "#fbe6ea" },
   { titulo: "Som para qualquer momento", cat: "audio", bg: "#e2eff5" },
 ];
 
@@ -219,7 +220,7 @@ const Vitrine = () => {
       <Destaque lojas={lojas} />
 
       <section className="mt-3 md:mt-6" aria-label="Categorias">
-        <div className="grid grid-rows-2 grid-flow-col auto-cols-[92px] md:grid-rows-none md:grid-flow-row md:grid-cols-9 md:auto-cols-auto gap-x-2.5 gap-y-3 md:gap-4 overflow-x-auto scrollbar-hide -mx-3 px-3 md:mx-0 md:px-0">
+        <div className="grid grid-rows-2 grid-flow-col auto-cols-[92px] md:grid-rows-none md:grid-flow-row md:grid-cols-8 md:auto-cols-auto gap-x-2.5 gap-y-3 md:gap-4 overflow-x-auto scrollbar-hide -mx-3 px-3 md:mx-0 md:px-0">
           {(cats.length ? cats : Array.from({ length: 10 }, () => null)).map((c, n) => c ? (
             <button key={c.id} onClick={() => navigate(`/categoria/${encodeURIComponent(c.name)}`)} className="flex flex-col items-center group">
               <span className="relative block w-full aspect-square rounded-2xl" style={{ background: `${c.color || "#8B6343"}1f` }}>
