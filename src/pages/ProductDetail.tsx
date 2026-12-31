@@ -366,6 +366,35 @@ const Accordion = ({ title, open, onToggle, children }: { title: string; open: b
   </div>
 );
 
+// Descrição com texto corrido, títulos (linhas que acabam em ":") e listas ("• ").
+const RichDescription = ({ text }: { text: string }) => {
+  const blocks: { type: "h" | "p" | "ul"; items: string[] }[] = [];
+  String(text).split("\n").map(l => l.trim()).filter(Boolean).forEach(l => {
+    if (l.startsWith("•")) {
+      const item = l.slice(1).trim(); const last = blocks[blocks.length - 1];
+      if (last?.type === "ul") last.items.push(item); else blocks.push({ type: "ul", items: [item] });
+    } else blocks.push({ type: l.endsWith(":") && l.length < 60 ? "h" : "p", items: [l.replace(/:$/, "")] });
+  });
+  return (
+    <div className="text-[14.5px] leading-relaxed text-gray-700">
+      {blocks.map((b, i) => b.type === "h"
+        ? <h3 key={i} className="text-[15px] font-bold text-gray-900 mt-4 mb-1">{b.items[0]}</h3>
+        : b.type === "ul"
+          ? <ul key={i} className="list-disc pl-5 space-y-1">{b.items.map((t, j) => <li key={j}>{t}</li>)}</ul>
+          : <p key={i} className="mt-2 first:mt-0">{b.items[0]}</p>)}
+    </div>
+  );
+};
+
+const PRODUCT_FAQ = [
+  { q: "Como faço para comprar?", a: "Escolha a quantidade e, se houver, a cor ou o tamanho. Toque em Comprar agora ou junte ao carrinho, preencha a morada e o telefone e confirme o pedido." },
+  { q: "Como posso pagar?", a: "Pode pagar na entrega, quando receber o produto, ou por telemóvel e Multicaixa Express." },
+  { q: "Quanto tempo demora a chegar?", a: "Em regra chega até 3 dias depois de confirmar o pedido. A data certa depende da sua província e município." },
+  { q: "Quanto custa o frete?", a: "O valor é calculado ao finalizar a compra, conforme o local de entrega. Os produtos com frete grátis têm essa indicação na página." },
+  { q: "Posso devolver?", a: "Sim, pode devolver grátis até 3 dias depois de receber, se o produto não for o que esperava. Guarde a embalagem e os acessórios." },
+  { q: "Tenho uma dúvida sobre o produto. O que faço?", a: "Fale com a loja antes de comprar ou contacte o apoio do Zangu na página de ajuda." },
+];
+
 // Cores que os vendedores escrevem nas variantes → bolinha no cartão.
 const COLOR_HEX: Record<string, string> = {
   preto: "#111111", branco: "#FFFFFF", cinzento: "#8A8A8A", cinza: "#8A8A8A", prateado: "#C9CCD1", prata: "#C9CCD1",
@@ -526,7 +555,7 @@ const CompareTable = ({ items, onOpen, onAdd }: { items: CompareItem[]; onOpen: 
   type Row = { label: string; Icon: typeof Star; cell: (c: CompareItem) => ReactNode };
   const rows: Row[] = [
     ...(pair.some(c => c.colors.length) ? [{ label: "Cor", Icon: Palette, cell: (c: CompareItem) => <>{c.colors.length === 1 && dot(c.colors[0])}{text(c.colors.join(", "))}</> }] : []),
-    ...specKeys.map(k => ({ label: k, Icon: Shirt, cell: (c: CompareItem) => text(c.specs[k]) })),
+    ...specKeys.map(k => ({ label: k, Icon: k === "Estampa" ? Shirt : Package, cell: (c: CompareItem) => text(c.specs[k]) })),
     ...(pair.some(c => c.sizes.length) ? [{ label: "Tamanhos", Icon: Ruler, cell: (c: CompareItem) => text(c.sizes.join(", ")) }] : []),
     { label: "Preço", Icon: Tag, cell: c => (
       <span className="min-w-0"><b className="block whitespace-nowrap">{c.price}</b>{c.oldPrice && <span className="block text-[11px] text-gray-500 line-through whitespace-nowrap">{c.oldPrice}</span>}</span>
@@ -671,7 +700,7 @@ const ProductDetail = () => {
   const [activeVariantTab, setActiveVariantTab] = useState<string | null>(null);
   const [zoomOpen, setZoomOpen] = useState(false);
   const [descExpanded, setDescExpanded] = useState(false);
-  const [openAcc, setOpenAcc] = useState<Record<string, boolean>>({ detalhes: true });
+  const [openAcc, setOpenAcc] = useState<Record<string, boolean>>({ detalhes: true, specs: true, devolucao: true });
   // ── FIX 2: Estado separado para "Comprar agora" ───────────────────────────
   const [buyingNow, setBuyingNow] = useState(false);
   const touchStartX = useRef<number | null>(null);
@@ -1445,7 +1474,8 @@ const ProductDetail = () => {
   const lowStock = stockLeft !== null && stockLeft > 0 && stockLeft <= 5;
 
   // ── Características principais: frases/linhas da própria descrição ──
-  const keyFeatures: string[] = String(product.description || "")
+  const bulletLines = String(product.description || "").split("\n").filter(l => l.trim().startsWith("•"));
+  const keyFeatures: string[] = (bulletLines.length > 1 ? bulletLines.join("\n") : String(product.description || ""))
     .split(/\n+|(?<=[.!?])\s+/)
     .map(t => t.replace(/^[\s•\-*✓✔·]+/, "").trim())
     .filter(t => t.length > 3);
@@ -1505,6 +1535,7 @@ const ProductDetail = () => {
   const dimensionsStr = (product.length_cm && product.width_cm && product.height_cm) ? `${product.length_cm} × ${product.width_cm} × ${product.height_cm} cm` : null;
 
   const specRows: { label: string; value: string; onClick?: () => void }[] = [
+    ...Object.entries(((dbProduct as any)?.specs || {}) as Record<string, string>).map(([label, value]) => ({ label, value })),
     categoryName       ? { label: "Categoria",  value: categoryName, onClick: () => navigate(`/categoria/${encodeURIComponent(categoryName)}`) } : null,
     product.condition  ? { label: "Condição",   value: conditionLabels[product.condition] || product.condition }  : null,
     product.sku        ? { label: "SKU",         value: product.sku }                                              : null,
@@ -1513,7 +1544,7 @@ const ProductDetail = () => {
     product.freeShipping ? { label: "Frete",     value: "Grátis para Luanda" }                                    : null,
     { label: "Devolução",  value: "Grátis até 3 dias" },
     { label: "Pagamento",  value: "Seguro e encriptado" },
-    { label: "Entrega",    value: "2–5 dias úteis" },
+    { label: "Entrega",    value: "Até 3 dias" },
     publisher?.name    ? { label: "Vendedor",    value: publisher.name, onClick: handlePublisherNavigate }         : null,
     publisher?.province? { label: "Localização", value: String(publisher.province).replace(/0+$/, "").trim() }    : null,
   ].filter(Boolean) as { label: string; value: string; onClick?: () => void }[];
@@ -1697,7 +1728,7 @@ const ProductDetail = () => {
         </form>
       </div>
 
-      <div className="max-w-6xl mx-auto">
+      <div className="pdp-body max-w-6xl mx-auto">
 
         {/* ── TOPO (ordem da Walmart): etiquetas, título e estrelas → galeria → preço →
              opções → destaques → como vai receber → botões → características. ── */}
@@ -1983,9 +2014,7 @@ const ProductDetail = () => {
           <SectionTitle>Sobre este produto</SectionTitle>
           <div className="space-y-2 md:max-w-3xl">
             <Accordion title="Detalhes do produto" open={!!openAcc.detalhes} onToggle={() => setOpenAcc(o => ({ ...o, detalhes: !o.detalhes }))}>
-              <p className="text-[14.5px] leading-relaxed text-gray-700 whitespace-pre-line">
-                {product.description || "Produto de alta qualidade disponível no ZANGU."}
-              </p>
+              <RichDescription text={product.description || "Produto disponível no ZANGU."} />
               {(dbProduct as any)?.sales_count > 0 && (
                 <p className="mt-3 text-xs font-bold" style={{ color: N.palm }}>
                   ✓ Já foi vendido {(dbProduct as any).sales_count}+ {(dbProduct as any).sales_count === 1 ? "vez" : "vezes"} no ZANGU
@@ -2042,6 +2071,17 @@ const ProductDetail = () => {
                 <button onClick={() => navigate("/devolucoes")} className="font-semibold underline underline-offset-2" style={{ color: N.ink }}>Ver regras de devolução</button>
               </p>
             </Accordion>
+            <div className="pt-4">
+              <h3 className="text-[16px] font-bold text-gray-900 mb-2" style={display}>Perguntas frequentes</h3>
+              <div className="border border-gray-200 rounded-xl divide-y divide-gray-200">
+                {PRODUCT_FAQ.map(f => (
+                  <div key={f.q} className="px-4 py-3">
+                    <p className="text-[14px] font-bold text-gray-900">{f.q}</p>
+                    <p className="text-[13.5px] text-gray-700 leading-relaxed mt-1">{f.a}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
 

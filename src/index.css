@@ -110,3 +110,11 @@
   from { opacity: 0.35; }
   to { opacity: 1; }
 }
+
+/* Página de produto: cartões com cantos quase retos (os botões em pílula ficam). */
+.pdp-body .rounded,
+.pdp-body .rounded-md,
+.pdp-body .rounded-lg,
+.pdp-body .rounded-xl,
+.pdp-body .rounded-2xl,
+.pdp-body .rounded-3xl { border-radius: 3px !important; }
