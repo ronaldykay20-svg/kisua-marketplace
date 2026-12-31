@@ -478,99 +478,86 @@ const CarouselCard = ({ product, onOpen, onAdd, liked, onLike, bestSeller, showC
   );
 };
 
-// ─── Tabela "Comparar com semelhantes" ─────────────────────────────────────────
-// Coluna dos nomes fixa à esquerda; os produtos deslizam para o lado e encaixam
-// sempre a seguir a ela. Linhas sem nenhum dado não aparecem; as que têm dados só
-// em alguns produtos mostram "-". As 4 primeiras ficam à vista, o resto em "Ver mais".
+// ─── Comparação frente a frente ────────────────────────────────────────────────
+// O produto aberto fica sempre à esquerda; o da direita escolhe-se nas miniaturas.
+// Sem tabela nem arrasto lateral nos dados: duas fotos grandes e, por baixo, cada
+// característica com os dois valores lado a lado.
 interface CompareItem {
-  id: string; isCurrent?: boolean; image: string; title: string; price: string; oldPrice?: string | null;
+  id: string; isCurrent?: boolean; image: string; title: string; price: string; priceValue: number; oldPrice?: string | null;
   rating: number; reviews: number; hasOptions: boolean; attrs: Record<string, string | null>;
 }
-const COMPARE_LABEL_W = 104;
-const COMPARE_COL_W = 128;
+// Caixa sempre quadrada com a foto inteira lá dentro (o padding em % funciona em todos os telemóveis).
+const SquarePhoto = ({ src, alt }: { src: string; alt: string }) => (
+  <span className="relative block w-full overflow-hidden" style={{ paddingTop: "100%" }}>
+    <img src={src} alt={alt} loading="lazy" className="absolute inset-0 w-full h-full object-contain" />
+  </span>
+);
 const CompareTable = ({ items, onOpen, onAdd }: { items: CompareItem[]; onOpen: (c: CompareItem) => void; onAdd: (c: CompareItem) => void }) => {
-  const [open, setOpen] = useState(true);
-  const [all, setAll] = useState(false);
-  const scRef = useRef<HTMLDivElement>(null);
-  const [bar, setBar] = useState({ w: 100, x: 0 });
-  const measure = useCallback(() => {
-    const el = scRef.current;
-    if (!el || !el.scrollWidth) return;
-    setBar({ w: (el.clientWidth / el.scrollWidth) * 100, x: (el.scrollLeft / el.scrollWidth) * 100 });
-  }, []);
-  useEffect(() => { measure(); window.addEventListener("resize", measure); return () => window.removeEventListener("resize", measure); }, [measure, items.length, open]);
-
-  const labels = Object.keys(items[0]?.attrs || {}).filter(k => items.some(c => c.attrs[k]));
-  const hasOld = items.some(c => c.oldPrice);
-  const shown = all ? labels : labels.slice(0, 4);
-  const line = "#E7DDD0";
-  const stick = "sticky left-0 z-10";
+  const [sel, setSel] = useState(0);
+  const [current, ...others] = items;
+  const other = others[sel] || others[0];
+  if (!current || !other) return null;
+  const pair = [current, other];
+  const labels = Object.keys(current.attrs).filter(k => pair.some(c => c.attrs[k]));
+  const diff = other.priceValue - current.priceValue;
+  const line = "#EDE4D6";
 
   return (
     <div className="bg-white border-b px-3 md:px-6 pt-5 pb-6" style={{ borderColor: "#F0EBDF" }}>
-      <button onClick={() => setOpen(o => !o)} aria-expanded={open} className="block w-full text-left">
-        <SectionTitle className={open ? "" : "!mb-0"} right={<ChevronRight className="w-6 h-6 flex-shrink-0 transition-transform duration-200" style={{ color: "#2B1A10", transform: open ? "rotate(-90deg)" : "rotate(90deg)" }} />}>
-          Comparar semelhantes
-        </SectionTitle>
-      </button>
-      {open && (
-        <div className="rounded-2xl border overflow-hidden md:w-fit md:max-w-full" style={{ borderColor: line }}>
-          <div ref={scRef} onScroll={measure} className="overflow-x-auto scrollbar-hide snap-x snap-proximity" style={{ scrollPaddingLeft: COMPARE_LABEL_W }}>
-            <table className="border-separate" style={{ borderSpacing: 0, tableLayout: "fixed", width: COMPARE_LABEL_W + COMPARE_COL_W * items.length }}>
-              <colgroup>
-                <col style={{ width: COMPARE_LABEL_W }} />
-                {items.map(c => <col key={c.id} style={{ width: COMPARE_COL_W }} />)}
-              </colgroup>
-              <thead>
-                <tr>
-                  <td className={`${stick} bg-white`} />
-                  {items.map(c => (
-                    <th key={c.id} scope="col" className="align-top text-left font-normal px-1.5 pt-2.5 pb-4 snap-start">
-                      <span className="block h-5 text-[12.5px] font-bold leading-5 whitespace-nowrap" style={{ color: N.flame }}>{c.isCurrent ? "Está a ver este" : ""}</span>
-                      <button onClick={() => onOpen(c)} disabled={c.isCurrent} aria-label={c.title} className="block w-full aspect-square overflow-hidden bg-white rounded-lg">
-                        <img src={c.image} alt="" loading="lazy" className="w-full h-full object-cover" />
-                      </button>
-                      <button onClick={() => (c.hasOptions && !c.isCurrent ? onOpen(c) : onAdd(c))}
-                        className="mt-1.5 h-10 px-3 rounded-full text-[13.5px] font-bold inline-flex items-center gap-1 text-white whitespace-nowrap active:scale-[0.96] transition" style={{ background: "#4a2812" }}>
-                        {c.hasOptions && !c.isCurrent ? "Ver opções" : <><Plus className="w-4 h-4" /> Adicionar</>}
-                      </button>
-                      <span className="block mt-2 text-[16px] font-bold leading-tight whitespace-nowrap" style={{ color: "#1f1611", ...display }}>{c.price}</span>
-                      {hasOld && <span className="block h-4 text-[12px] leading-4 text-gray-500 line-through whitespace-nowrap">{c.oldPrice || ""}</span>}
-                      <button onClick={() => onOpen(c)} disabled={c.isCurrent} className={`w-full text-left text-[13.5px] leading-snug line-clamp-2 min-h-[38px] mt-1 text-gray-700 ${c.isCurrent ? "" : "underline underline-offset-2"}`}>{c.title}</button>
-                      <span className="flex items-center gap-1 mt-1.5 h-4 text-[12px] text-gray-500 whitespace-nowrap">
-                        {c.reviews > 0
-                          ? <><img src={ratingImg(c.rating)} alt={`${c.rating} estrelas`} className="h-3.5 w-auto" draggable={false} />{c.reviews}</>
-                          : "Sem avaliações"}
-                      </span>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {shown.map(k => (
-                  <tr key={k}>
-                    <th scope="row" className={`${stick} px-2 py-3.5 text-center text-[13px] font-bold leading-snug border-t border-r`} style={{ background: "#FDF3E3", borderColor: line, color: "#2B1A10" }}>{k}</th>
-                    {items.map((c, i) => (
-                      <td key={c.id} className={`px-2.5 py-3.5 text-[13.5px] leading-snug align-middle border-t break-words ${i < items.length - 1 ? "border-r" : ""}`} style={{ borderColor: line, color: "#1f1611" }}>{c.attrs[k] || "-"}</td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {labels.length > 4 && (
-            <button onClick={() => setAll(a => !a)} aria-expanded={all} className="w-full h-[52px] flex items-center justify-center gap-2 text-[15px] font-bold border-t" style={{ borderColor: line, color: "#2B1A10" }}>
-              {all ? "Ver menos" : "Ver mais"}
-              <ChevronRight className="w-5 h-5 transition-transform duration-200" style={{ transform: all ? "rotate(-90deg)" : "rotate(90deg)" }} />
+      <SectionTitle>Comparar semelhantes</SectionTitle>
+      <div className="md:max-w-2xl">
+        <p className="text-[13px] font-semibold text-gray-600 mb-2">Toque num produto para comparar</p>
+        <div className="flex gap-2.5 overflow-x-auto scrollbar-hide -mx-3 px-3 md:mx-0 md:px-0 pb-1">
+          {others.map((c, i) => (
+            <button key={c.id} onClick={() => setSel(i)} aria-pressed={c.id === other.id} aria-label={c.title}
+              className="flex-shrink-0 w-[68px] rounded-xl border-2 p-1 bg-white active:scale-95 transition" style={{ borderColor: c.id === other.id ? N.flame : line }}>
+              <SquarePhoto src={c.image} alt="" />
             </button>
-          )}
-          {bar.w < 99 && (
-            <div className="px-1 pb-1.5 pt-1" aria-hidden>
-              <div className="h-1 rounded-full" style={{ width: `${bar.w}%`, marginLeft: `${bar.x}%`, background: "#D8CBBB" }} />
-            </div>
-          )}
+          ))}
         </div>
-      )}
+
+        <div className="grid grid-cols-2 gap-2.5 mt-3">
+          {pair.map(c => (
+            <div key={c.id} className="min-w-0 flex flex-col rounded-2xl border p-2.5" style={{ borderColor: c.isCurrent ? line : N.flame }}>
+              <span className="self-start px-2 py-1 mb-2 rounded-md text-[11.5px] font-bold leading-none" style={c.isCurrent ? { background: "#FDF3E3", color: "#4a2812" } : { background: N.flame, color: "#fff" }}>
+                {c.isCurrent ? "Este produto" : "Comparado"}
+              </span>
+              <button onClick={() => onOpen(c)} disabled={c.isCurrent} aria-label={c.title} className="block w-full">
+                <SquarePhoto src={c.image} alt={c.title} />
+              </button>
+              <button onClick={() => onOpen(c)} disabled={c.isCurrent} className="text-left mt-2 text-[14px] leading-snug text-gray-800 line-clamp-2 min-h-[39px]">{c.title}</button>
+              <span className="mt-1.5 text-[18px] font-bold leading-tight" style={{ color: "#1f1611", ...display }}>{c.price}</span>
+              <span className="h-4 text-[12.5px] leading-4 text-gray-500 line-through">{c.oldPrice || ""}</span>
+              <span className="flex items-center gap-1 mt-1 h-4 text-[12px] text-gray-500 whitespace-nowrap">
+                {c.reviews > 0
+                  ? <><img src={ratingImg(c.rating)} alt={`${c.rating} estrelas`} className="h-3.5 w-auto" draggable={false} />{c.reviews}</>
+                  : "Sem avaliações"}
+              </span>
+              <button onClick={() => (c.hasOptions && !c.isCurrent ? onOpen(c) : onAdd(c))}
+                className="mt-2.5 w-full h-11 rounded-full text-[14px] font-bold flex items-center justify-center gap-1 text-white active:scale-[0.96] transition" style={{ background: "#4a2812" }}>
+                {c.hasOptions && !c.isCurrent ? "Ver opções" : <><Plus className="w-4 h-4" /> Adicionar</>}
+              </button>
+            </div>
+          ))}
+        </div>
+
+        <p className="mt-3 rounded-xl px-3 py-2.5 text-[14px] text-center font-semibold" style={{ background: "#FDF3E3", color: "#2B1A10" }}>
+          {diff === 0 ? "Os dois têm o mesmo preço" : <>O produto comparado custa <b>{fmt(Math.abs(diff))} {diff < 0 ? "a menos" : "a mais"}</b></>}
+        </p>
+
+        <dl className="mt-3">
+          {labels.map(k => (
+            <div key={k} className="border-b last:border-b-0 py-2.5" style={{ borderColor: line }}>
+              <dt className="text-center text-[11.5px] font-bold uppercase tracking-wide" style={{ color: "#8A6A45" }}>{k}</dt>
+              <div className="grid grid-cols-2 gap-2.5 mt-1">
+                {pair.map(c => (
+                  <dd key={c.id} className="min-w-0 px-1 text-center text-[14px] leading-snug break-words" style={{ color: "#1f1611" }}>{c.attrs[k] || "-"}</dd>
+                ))}
+              </div>
+            </div>
+          ))}
+        </dl>
+      </div>
     </div>
   );
 };
@@ -2023,12 +2010,12 @@ const ProductDetail = () => {
           const cur = dbProduct as any;
           const items: CompareItem[] = [
             {
-              id: id!, isCurrent: true, image: displayImages.find(i => i.type !== "video")?.url || product.image, title: product.title, price: activePrice,
+              id: id!, isCurrent: true, image: displayImages.find(i => i.type !== "video")?.url || product.image, title: product.title, price: activePrice, priceValue: Number(String(activePrice).replace(/\D/g, "")),
               oldPrice: product.oldPrice || null, rating: Number(cur?.rating) || 0, reviews: Number(cur?.total_reviews) || 0,
               hasOptions: !!compareData.currentOptions?.hasOptions, attrs: attrs(cur || {}, compareData.currentOptions, publisher?.name || null),
             },
             ...compareData.items.map((p: any) => ({
-              id: p.id, image: p.image, title: p.title, price: p.priceLabel, oldPrice: p.oldLabel, rating: Number(p.rating) || 0, reviews: Number(p.total_reviews) || 0,
+              id: p.id, image: p.image, title: p.title, price: p.priceLabel, priceValue: Number(p.price), oldPrice: p.oldLabel, rating: Number(p.rating) || 0, reviews: Number(p.total_reviews) || 0,
               hasOptions: !!p.options?.hasOptions, attrs: attrs(p, p.options, p.storeName),
             })),
           ];
