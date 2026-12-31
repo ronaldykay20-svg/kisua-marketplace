@@ -318,68 +318,36 @@ const ZoomLightbox = ({ images, index, onClose, onChange, onShare }: { images: {
 // Largura fluida (ocupa a coluna da grelha), foto grande, preço em destaque.
 // Só mostra o que existe de facto: desconto, preço antigo, vendas e frete grátis
 // aparecem apenas quando o produto tem esses dados.
-// Cartão da grelha sem fim: foto, loja, título, estrelas, preço, poupança, características,
-// entrega, pagamento e botão. Cada linha só aparece quando há dados.
-const ProductGridCard = ({ product, onClick, onAdd, liked, onLike }: { product: any; onClick: () => void; onAdd: () => void; liked: boolean; onLike: () => void }) => {
-  const saving = product.rawOldPrice > product.rawPrice ? product.rawOldPrice - product.rawPrice : 0;
-  const opt = product.options;
+// Cartão da grelha sem fim, no estilo do AliExpress (modelo do Ronaldo): foto grande, preço,
+// promoção, etiquetas, vendidos + nota e título numa linha. Cada linha só aparece quando há dados.
+const ProductGridCard = ({ product, onClick }: { product: any; onClick: () => void }) => {
+  const red = "#E62E3C";
+  const promo = product.discountPercent > 0;
   return (
-    <div className="flex flex-col min-w-0">
-      <div className="relative w-full">
-        <button onClick={onClick} aria-label={product.title} className="block w-full rounded-lg overflow-hidden" style={{ aspectRatio: "1/1", background: "#F3F1EC" }}>
-          <img src={product.image} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
-        </button>
-        {product.discountPercent > 0 && (
-          <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded-md text-[11px] font-black text-white pointer-events-none" style={{ background: N.flame }}>-{product.discountPercent}%</span>
-        )}
-        <button onClick={onLike} aria-label={liked ? "Tirar dos favoritos" : "Guardar nos favoritos"} aria-pressed={liked}
-          className="absolute top-0 right-0 w-11 h-11 flex items-center justify-center active:scale-90 transition-transform">
-          <span className="w-8 h-8 rounded-full flex items-center justify-center" style={{ background: "rgba(255,255,255,0.85)" }}>
-            <Heart className="w-[19px] h-[19px]" style={liked ? { fill: N.flame, color: N.flame } : { color: "#2B1A10" }} />
-          </span>
-        </button>
+    <button onClick={onClick} className="text-left flex flex-col min-w-0 active:scale-[0.98] transition-transform">
+      <div className="w-full rounded-lg overflow-hidden" style={{ aspectRatio: "1/1", background: "#F5F5F5" }}>
+        <img src={product.image} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
       </div>
-      <button onClick={onClick} className="text-left mt-2 flex flex-col">
-        {product.storeName && <span className="text-[12px] font-semibold truncate" style={{ color: LINK }}>{product.storeName}</span>}
-        <span className="text-[14px] leading-snug line-clamp-2 text-gray-900">{product.title}</span>
-        {product.rating > 0 && product.total_reviews > 0 && (
-          <span className="flex items-center gap-1 mt-1 text-[12px] text-gray-600">
-            <img src={ratingImg(product.rating)} alt={`${product.rating} estrelas`} className="h-3.5 w-auto" draggable={false} />
-            <b>{Number(product.rating).toFixed(1)}</b>
-            <span style={{ color: LINK }}>({product.total_reviews})</span>
-          </span>
-        )}
-        <span className="mt-1.5 text-[20px] font-black leading-none whitespace-nowrap" style={{ color: "#FF6A00" }}>{product.price}</span>
-        {saving > 0 && (
-          <span className="flex items-center gap-1.5 mt-1 flex-wrap text-[12px]">
-            <span className="text-gray-500 line-through">{product.oldPrice}</span>
-            <b style={{ color: N.palm }}>Poupa {fmt(saving)}</b>
-          </span>
-        )}
-        {opt?.colors?.length > 0 && (
-          <span className="flex items-center gap-1.5 mt-1.5">
-            {opt.colors.slice(0, 5).map((c: any) => (
-              <span key={c.value} className="w-[15px] h-[15px] rounded-full border border-black/15 bg-cover bg-center"
-                style={c.hex ? { background: c.hex } : { backgroundImage: `url(${c.image})` }} />
-            ))}
-          </span>
-        )}
-        {product.features.map((f: string) => (
-          <span key={f} className="flex gap-1 mt-1 text-[12px] leading-snug text-gray-700">
-            <span style={{ color: N.palm }}>✓</span><span className="line-clamp-2">{f}</span>
-          </span>
-        ))}
-        <span className="mt-1.5 text-[12px] leading-snug text-gray-700">{product.free_shipping ? "Frete grátis, chega" : "Entrega, chega"} <b>até {deliveryLimit()}</b></span>
-        <span className="text-[12px] leading-snug text-gray-500">Pague na entrega · Devolução grátis 3 dias</span>
-        {product.salesCount > 0 && <span className="text-[12px] text-gray-500">{product.salesCount} vendidos</span>}
-      </button>
-      <div className="mt-auto pt-2">
-        <button onClick={opt?.hasOptions ? onClick : onAdd}
-          className="w-full h-10 rounded-lg text-[14px] font-bold flex items-center justify-center gap-1.5 text-white active:scale-[0.97] transition" style={{ background: "#4a2812" }}>
-          {opt?.hasOptions ? "Ver opções" : <><Plus className="w-[18px] h-[18px]" /> Adicionar</>}
-        </button>
-      </div>
-    </div>
+      <span className="mt-2 text-[21px] font-extrabold leading-none whitespace-nowrap" style={{ color: red }}>{product.price}</span>
+      {promo && (
+        <span className="mt-1.5 flex items-center gap-1 text-[13.5px] leading-none" style={{ color: red }}>
+          <svg viewBox="0 0 24 24" className="w-3.5 h-3.5" fill="currentColor" aria-hidden><path d="M13 2 4 14h7l-1 8 9-12h-7z" /></svg>
+          Promo · {product.discountPercent}% OFF
+        </span>
+      )}
+      <span className="mt-1.5 flex flex-wrap gap-1">
+        <span className="px-1.5 py-0.5 rounded text-[11.5px] font-bold" style={{ background: "#FBE38E", color: "#222" }}>Pague na entrega</span>
+        {product.free_shipping && <span className="px-1.5 py-0.5 rounded text-[11.5px] font-bold text-white" style={{ background: "#1F8A4C" }}>Frete grátis</span>}
+        {promo && <span className="px-1.5 py-0.5 rounded text-[11.5px] font-bold text-white" style={{ background: red }}>Promo</span>}
+      </span>
+      {(product.salesCount > 0 || (product.rating > 0 && product.total_reviews > 0)) && (
+        <span className="mt-1.5 flex items-center gap-2 text-[13.5px] leading-none text-gray-500">
+          {product.salesCount > 0 && <span>{product.salesCount} vendido(s)</span>}
+          {product.rating > 0 && product.total_reviews > 0 && <span>★ {Number(product.rating).toFixed(1)}</span>}
+        </span>
+      )}
+      <span className="mt-1.5 w-full truncate text-[14px] text-gray-600">{product.title}</span>
+    </button>
   );
 };
 
@@ -1224,11 +1192,7 @@ const ProductDetail = () => {
         const { data: m } = await supabase.from("product_media").select("product_id,url").in("product_id", ids).eq("is_cover", true);
         (m || []).forEach((x: any) => { cMap[x.product_id] = x.url; });
       }
-      const [options, stores] = await Promise.all([fetchCardOptions(ids), fetchStoreNames(fresh)]);
       const mapped = fresh.map((p: any) => ({
-        rawPrice: Number(p.price) || 0, rawOldPrice: Number(p.old_price) || 0,
-        options: options[p.id], storeName: stores[p.id], features: featureList(p.description).slice(0, 2),
-        seller_id: p.seller_id, company_id: p.company_id,
         id: p.id, title: p.title, price: fmt(p.price), rating: p.rating || 0,
         image: cMap[p.id] || p.image_url || FALLBACK_IMG,
         condition: p.condition || null, free_shipping: !!p.free_shipping,
@@ -2355,13 +2319,11 @@ const ProductDetail = () => {
              Começa pela mesma família de categorias e continua com o resto da loja;
              só acaba quando não há mais produtos. Fica no fim para não esconder
              as avaliações e a loja. ── */}
-        <div id="recomendados" className="px-3 md:px-6 pt-6 pb-4" style={{ background: "#FAF9F6", scrollMarginTop: 120 }}>
+        <div id="recomendados" className="px-3 md:px-6 pt-6 pb-4 bg-white" style={{ scrollMarginTop: 120 }}>
           <SectionTitle className="mb-4">Também pode gostar</SectionTitle>
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-x-3 gap-y-6">
             {moreProducts.map((p: any) => (
-              <ProductGridCard key={p.id} product={p} liked={isFavorite(p.id)}
-                onLike={() => { if (!user) { navigate("/auth"); return; } toggleFavorite(p.id); }}
-                onAdd={() => quickAdd(p)}
+              <ProductGridCard key={p.id} product={p}
                 onClick={() => { trackEvent(id!, "card_tap", { tapped_product_id: p.id, section: "more_products" }); navigate(`/produto/${p.id}`); }} />
             ))}
             {!moreProductsDone && !moreProductsError && (moreProductsLoading || moreProducts.length === 0) && <GridSkeleton count={4} />}
