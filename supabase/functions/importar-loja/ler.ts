@@ -225,7 +225,9 @@ export const dadosDaPagina = (html: string, base: URL): Dados => {
 
   const logos: string[] = [], capas: string[] = [];
   const juntar = (lista: string[], v: unknown) => {
-    const u = v ? imagem(v, base) : null;
+    let u = v ? imagem(v, base) : null;
+    // Lojas que pedem a largura no link (muitas vezes 1 ou 3000): fica a medida certa.
+    if (u && /[?&]width=\d+/.test(u)) u = u.replace(/([?&]width=)\d+/, `$1${lista === logos ? 400 : 1600}`);
     if (u && u.length < 600 && !lista.includes(u)) lista.push(u);
   };
 

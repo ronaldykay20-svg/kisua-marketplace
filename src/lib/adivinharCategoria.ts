@@ -25,7 +25,7 @@ const REGRAS: [string, RegExp][] = [
   ["roupa-interior", /\b(cuecas?|meias?|soutien|sutia|boxers?|underwear|socks?|lingerie|pijamas?)\b/],
   ["vestidos-saias", /\b(vestidos?|saias?|dress(es)?|skirts?)\b/],
   ["calcas-calcoes", /\b(calcas?|calcao|calcoes|jeans|shorts?|pants|leggings?|bermudas?)\b/],
-  ["casacos-hoodies", /\b(casacos?|hoodies?|sweat(shirt)?s?|jaqueta|blazer|jackets?|colete|sweater|pullover)\b/],
+  ["casacos-hoodies", /\b(casacos?|hoodies?|sweat(shirt)?s?|jaqueta|blazer|jackets?|colete|sweater|pullover|moletom)\b/],
   ["t-shirts-camisas", /\b(t-?shirts?|camisolas?|camisas?|polos?|tees?|blusas?|shirts?)\b/],
 ];
 
