@@ -405,8 +405,12 @@ const CompanyDashboard = () => {
           <Building2 className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
           <h2 className="text-lg font-bold text-foreground mb-2">Sem empresa associada</h2>
           <p className="text-sm text-muted-foreground">
-            A sua conta não pertence a nenhuma empresa. Contacte o administrador.
+            A sua conta não pertence a nenhuma empresa. Fale connosco para a associar.
           </p>
+          <div className="mt-4 flex flex-col gap-2">
+            <a href="/reportar-problema?tipo=conta" className="h-11 inline-flex items-center justify-center rounded-full bg-primary text-primary-foreground text-sm font-bold">Pedir para associar a minha empresa</a>
+            <a href="/conta" className="h-11 inline-flex items-center justify-center rounded-full border border-border text-sm font-bold text-foreground">Voltar à minha conta</a>
+          </div>
         </div>
       </div>
     );

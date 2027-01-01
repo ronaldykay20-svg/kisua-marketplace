@@ -28,7 +28,7 @@ const PROVINCES = [
 const BENEFITS = [
   { icon: Package,    title: "Sem Stock",        desc: "Não precisas de ter produtos físicos. O fornecedor trata do envio" },
   { icon: DollarSign, title: "Define o teu lucro", desc: "Tu defines o preço de venda. A diferença para o custo é o teu lucro" },
-  { icon: TrendingUp, title: "Escala rápido",     desc: "Adiciona centenas de produtos à tua loja em minutos" },
+  { icon: TrendingUp, title: "Escala rápido",     desc: "Adiciona produtos do catálogo à tua loja em minutos" },
   { icon: Shield,     title: "Risco zero",        desc: "Só pagas ao fornecedor quando tens uma venda confirmada" },
 ];
 

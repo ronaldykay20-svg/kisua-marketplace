@@ -126,3 +126,25 @@
   -webkit-hyphens: auto;
   hyphens: auto;
 }
+
+/* Painéis e páginas de quem vende: as mesmas cores, cantos e letra do resto do site. */
+html.tema-zangu {
+  --foreground: 22 46% 12%;
+  --card-foreground: 22 46% 12%;
+  --popover-foreground: 22 46% 12%;
+  --primary: 21 90% 48%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 40 92% 55%;
+  --secondary-foreground: 22 46% 12%;
+  --muted: 33 45% 95%;
+  --muted-foreground: 27 16% 42%;
+  --border: 35 37% 89%;
+  --input: 33 34% 84%;
+  --ring: 21 90% 48%;
+  --radius: 0.75rem;
+  --blue-gradient: linear-gradient(120deg, #6e2718, #cf7436);
+  --walmart-blue: 21 90% 48%;
+}
+html.tema-zangu .rounded-card { border-radius: 14px; }
+html.tema-zangu h1, html.tema-zangu h2 { font-family: 'Space Grotesk', sans-serif; }
+html.tema-zangu .bg-primary.rounded-2xl, html.tema-zangu .bg-primary.rounded-card { background-image: linear-gradient(120deg, #6e2718, #cf7436); }

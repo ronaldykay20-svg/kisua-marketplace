@@ -10,7 +10,7 @@ import { useNavigate } from "react-router-dom";
 const BUCKET = "sellers";
 
 const benefits = [
-  { icon: Users,      title: "Milhões de Clientes",  desc: "Alcance compradores em toda Angola" },
+  { icon: Users,      title: "Todo o país",  desc: "Alcance compradores em toda Angola" },
   { icon: TrendingUp, title: "Aumente Vendas",        desc: "Ferramentas para impulsionar o seu negócio" },
   { icon: Shield,     title: "Pagamentos Seguros",    desc: "Receba com segurança e rapidez" },
   { icon: Store,      title: "Loja Personalizada",    desc: "Crie a sua loja com a sua marca" },
@@ -529,7 +529,7 @@ const VenderKwanza = () => {
         <Store className="w-12 h-12 text-primary-foreground/80 mx-auto mb-3" />
         <h1 className="text-2xl font-black text-primary-foreground mb-2">Venda no Zangu</h1>
         <p className="text-sm text-primary-foreground/80 mb-6 max-w-md mx-auto">
-          O maior marketplace de Angola. Comece a vender hoje e alcance milhões de compradores.
+          O marketplace de Angola. Comece a vender hoje e chegue a compradores em todo o país.
         </p>
         <button onClick={handleStart} disabled={loading || checking}
           className="px-8 py-3 bg-secondary text-secondary-foreground font-bold text-sm rounded-xl disabled:opacity-70 flex items-center justify-center gap-2 mx-auto">

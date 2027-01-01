@@ -119,6 +119,9 @@ const HIDE_FOOTER_PATHS = [
   /^\/equipa\//,
 ];
 
+// Páginas que ainda usam as cores base do tema: recebem as do Zangu.
+const TEMA_ZANGU_PATHS = [/^\/vender$/, /^\/criar-loja/, /^\/seja-fornecedor/, /^\/painel-/, /^\/catalogo-fornecedores/, /^\/central-pedidos/, /^\/admin/, /^\/equipa\//];
+
 // ── Layout partilhado ────────────────────────────────────────────────────
 // Este componente é montado UMA ÚNICA VEZ, como "pai" de todas as rotas
 // (ver <Route element={<Layout />}> mais abaixo). Só o conteúdo dentro de
@@ -143,6 +146,11 @@ const Layout = () => {
 
   useEffect(() => {
     trackPageView(location.pathname);
+  }, [location.pathname]);
+
+  // No elemento raiz, para as janelas que abrem por cima também apanharem.
+  useEffect(() => {
+    document.documentElement.classList.toggle("tema-zangu", TEMA_ZANGU_PATHS.some((p) => p.test(location.pathname)));
   }, [location.pathname]);
 
   return (

@@ -175,7 +175,7 @@ export default function SejFornecedor() {
               </div>
               <h2 className="text-xl font-bold mb-1">Torna-te Fornecedor</h2>
               <p className="text-sm opacity-80 leading-relaxed">
-                Regista a tua empresa no Zangu e começa a vender através de centenas de dropshippers em todo o país.
+                Regista a tua empresa no Zangu e começa a vender através dos dropshippers do Zangu, em todo o país.
               </p>
             </div>
 

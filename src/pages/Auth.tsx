@@ -208,7 +208,7 @@ const Auth = () => {
                   {view === "login" ? (isReturning ? "Bem-vindo de volta!" : "Bem-vindo!") : "Criar conta"}
                 </h1>
                 <p className="zango-body text-sm mt-2" style={{ color: `${PALETTE.carvao}99` }}>
-                  Zangu Shopping — o maior marketplace de Angola.
+                  Zangu Shopping — o marketplace de Angola.
                 </p>
               </div>
 
