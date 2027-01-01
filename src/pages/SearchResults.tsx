@@ -359,7 +359,7 @@ const SearchResults = () => {
               ) : (
                 <>
                   <p className="text-[12.5px] text-gray-600">{!nomeDoTipo && !analise.certo ? (analise.tipos.length ? "Toca em baixo no que procuras" : "Vê os mais parecidos") : tipo && (!analise.certo || tipo !== analise.tipos[0]?.id) ? "A mostrar" : tipo && !analise.firme ? "Talvez seja" : analise.reconheceu ? "Parece ser" : "Comparado pela cor e forma"}</p>
-                  <p className="text-[19px] font-extrabold leading-tight text-[#14100c]" style={display}>{nomeDoTipo || (analise.certo ? "Vários produtos" : "Não tenho a certeza")}</p>
+                  <p className="text-[19px] font-extrabold leading-tight text-[#14100c]" style={display}>{nomeDoTipo || (analise.certo ? "Vários produtos" : "Os mais parecidos")}</p>
                   <p className="mt-1 flex items-center gap-1.5 text-[12.5px] text-gray-600">
                     <span className="w-3.5 h-3.5 rounded-full border border-black/20" style={{ background: AMOSTRA_COR[corPrincipal(analise.impressao)] }} />
                     Cor principal: {NOMES_COR[corPrincipal(analise.impressao)]}
