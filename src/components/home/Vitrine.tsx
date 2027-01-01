@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Camera, ChevronLeft, ChevronRight, LayoutGrid, Percent, Store, Truck, Wallet } from "lucide-react";
 import Cartao from "@/components/home/Cartao";
 import Montras from "@/components/home/Montras";
+import Blocos from "@/components/home/Blocos";
+import { Banner, Mosaico, type Peca } from "@/components/home/Cenas";
 import Historias from "@/components/home/Historias";
 import { DEPARTAMENTOS } from "@/lib/departamentos";
 import { useArrasto } from "@/hooks/useArrasto";
 import { getViewedProducts } from "@/lib/recentBrowsing";
 import { useVitrine, kz, recorte, semExemplo, paginaLoja, type P, type Loja } from "@/components/home/dados";
 import { useDeviceLayout } from "@/hooks/useDeviceLayout";
-import megafoneImg from "@/assets/product-page/megafone.webp";
 import entregaMotaImg from "@/assets/product-page/entrega-mota.webp";
 import payEntregaImg from "@/assets/product-page/entrega-dinheiro.webp";
 import garantiaImg from "@/assets/product-badges/garantia.webp";
@@ -24,8 +25,6 @@ import suporteImg from "@/assets/product-badges/suporte.webp";
 
 const BROWN = "#4a2812";
 const FLAME = "#E8531F";
-const LINK = "#0053E2";
-const RED = "#E62E3C";
 const display = { fontFamily: "'Space Grotesk', sans-serif" };
 
 // ── Destaque rotativo ────────────────────────────────────────────────────
@@ -196,45 +195,44 @@ const Vantagens = ({ className = "" }: { className?: string }) => {
   );
 };
 
-// ── Atalhos arrastáveis ──────────────────────────────────────────────────
-const ATALHOS = [
-  { t: "Promoções", s: "Preços que baixaram", img: "xbox-series-x", bg: "linear-gradient(140deg,#e0303f,#8c1220)", para: "/promocoes" },
-  { t: "Entrega grátis", s: "Nas zonas indicadas", img: "air-fryer-digital-com-pega-dourada", bg: "linear-gradient(140deg,#1f9360,#0d5636)", filtro: "gratis" },
-  { t: "Até 10 000 Kz", s: "Cabe no bolso", img: "power-bank-xiaomi", bg: "linear-gradient(140deg,#2f6fe0,#123c8c)", filtro: "barato" },
-  { t: "Lojas", s: "Conhece quem vende", img: "mochila-preta", bg: "linear-gradient(140deg,#a8641f,#5a3008)", para: "/vendedores" },
-  { t: "Vender", s: "Abre a tua loja", img: "camara-canon-eos-com-lente", bg: "linear-gradient(140deg,#7b449c,#3c1a55)", para: "/criar-loja" },
-];
+// ── Atalhos em forma de fichas arrastáveis ───────────────────────────────
+const filtrar = (f: string) => window.dispatchEvent(new CustomEvent("zangu:filtro", { detail: f }));
 
 const Atalhos = ({ className = "" }: { className?: string }) => {
   const navigate = useNavigate();
   const arrasto = useArrasto<HTMLDivElement>();
+  const fichas = [
+    { t: "Promoções", Icone: Percent, cor: "#E62E3C", abrir: () => navigate("/promocoes") },
+    { t: "Entrega grátis", Icone: Truck, cor: "#158A4A", abrir: () => filtrar("gratis") },
+    { t: "Até 10 000 Kz", Icone: Wallet, cor: "#0053E2", abrir: () => filtrar("barato") },
+    { t: "Lojas", Icone: Store, cor: "#A8641F", abrir: () => navigate("/vendedores") },
+    { t: "Vender", Icone: Camera, cor: "#7B449C", abrir: () => navigate("/criar-loja") },
+  ];
   return (
-    <div ref={arrasto} className={`flex gap-2.5 overflow-x-auto scrollbar-hide snap-x -mx-3 px-3 scroll-px-3 md:mx-0 md:px-0 md:scroll-px-0 ${className}`}>
-      {ATALHOS.map((a) => (
-        <button key={a.t} style={{ background: a.bg }}
-          onClick={() => (a.para ? navigate(a.para) : window.dispatchEvent(new CustomEvent("zangu:filtro", { detail: a.filtro })))}
-          className="relative snap-start flex-shrink-0 w-[150px] h-[112px] md:w-auto md:flex-1 md:h-[130px] rounded-lg overflow-hidden text-left text-white active:scale-[0.97] transition-transform">
-          <span className="relative z-10 block p-2.5">
-            <span className="block text-[15px] md:text-[18px] font-extrabold leading-tight" style={display}>{a.t}</span>
-            <span className="block text-[11.5px] md:text-[13px] leading-tight text-white/85">{a.s}</span>
-          </span>
-          <img src={recorte(a.img)} alt="" loading="lazy" draggable={false} className="absolute right-1 bottom-1 w-[74px] h-[64px] md:w-[96px] md:h-[84px] object-contain object-right-bottom drop-shadow-[0_6px_6px_rgba(0,0,0,0.35)]" />
+    <div ref={arrasto} className={`flex gap-2 overflow-x-auto scrollbar-hide -mx-3 px-3 py-1 md:mx-0 md:px-0 ${className}`}>
+      <button onClick={() => navigate("/categorias")} aria-label="Todas as categorias" className="flex-shrink-0 w-11 h-11 rounded-full border border-[#E5DACB] bg-white flex items-center justify-center">
+        <LayoutGrid className="w-5 h-5 text-[#2B1A10]" />
+      </button>
+      {fichas.map((f) => (
+        <button key={f.t} onClick={f.abrir} className="flex-shrink-0 inline-flex items-center gap-2 h-11 pl-2 pr-4 rounded-full border border-[#E5DACB] bg-white text-[13.5px] font-bold text-[#2B1A10] active:scale-95 transition-transform">
+          <span className="w-7 h-7 rounded-full flex items-center justify-center" style={{ background: f.cor }}><f.Icone className="w-4 h-4 text-white" /></span>
+          {f.t}
         </button>
       ))}
     </div>
   );
 };
 
-// ── Cabeçalho de secção (o mesmo estilo da página do produto) ────────────
-const Titulo = ({ children, img, onMore, more = "Ver tudo" }: { children: React.ReactNode; img?: string | null; onMore?: () => void; more?: string }) => (
-  <div className="flex items-center gap-2 rounded-xl bg-[#FDF6E6] pl-1 pr-2.5 py-1 mb-3">
-    <img src={img || megafoneImg} alt="" loading="lazy" className="w-9 h-9 rounded-lg object-cover flex-shrink-0" />
-    <h2 className="min-w-0 text-[16px] md:text-[20px] font-extrabold leading-tight" style={{ ...display, color: "#2B1A10" }}>{children}</h2>
-    <span aria-hidden className="h-[3px] flex-1 min-w-[12px] rounded-full" style={{ background: "#F97316" }} />
+// ── Cabeçalho de secção ──────────────────────────────────────────────────
+const Titulo = ({ children, sub, img, onMore, more = "Ver tudo" }: { children: React.ReactNode; sub?: string; img?: string | null; onMore?: () => void; more?: string }) => (
+  <div className="flex items-start gap-2.5 mb-2.5">
+    {img && <img src={img} alt="" loading="lazy" className="w-10 h-10 rounded-full object-cover flex-shrink-0 border border-[#E5DACB]" />}
+    <div className="min-w-0 flex-1">
+      <h2 className="text-[20px] md:text-[26px] font-extrabold leading-tight text-[#14100c]" style={display}>{children}</h2>
+      {sub && <p className="mt-0.5 text-[13.5px] md:text-[15px] leading-snug text-gray-500">{sub}</p>}
+    </div>
     {onMore && (
-      <button onClick={onMore} className="flex items-center flex-shrink-0 h-9 text-[13px] font-bold" style={{ color: LINK }}>
-        {more}<ChevronRight className="w-4 h-4" />
-      </button>
+      <button onClick={onMore} className="flex-shrink-0 h-8 text-[13.5px] font-semibold underline underline-offset-2 text-[#14100c]">{more}</button>
     )}
   </div>
 );
@@ -242,19 +240,32 @@ const Titulo = ({ children, img, onMore, more = "Ver tudo" }: { children: React.
 const Fila = ({ items }: { items: P[] }) => {
   const arrasto = useArrasto<HTMLDivElement>();
   return (
-  <div ref={arrasto} className="flex gap-3 md:gap-4 overflow-x-auto scrollbar-hide snap-x -mx-3 px-3 scroll-px-3 md:mx-0 md:px-0 md:scroll-px-0 pb-1">
-    {items.map((p) => <Cartao key={p.id} p={p} />)}
-  </div>
+    <div ref={arrasto} className="flex gap-3 md:gap-4 overflow-x-auto scrollbar-hide snap-x -mx-3 px-3 scroll-px-3 md:mx-0 md:px-0 md:scroll-px-0 pb-1">
+      {items.map((p) => <Cartao key={p.id} p={p} />)}
+    </div>
   );
 };
 
-// ── Cartões por tema (4 fotos cada) ──────────────────────────────────────
+// ── Temas: banner em cena + fila de produtos ─────────────────────────────
 const TEMAS = [
-  { titulo: "Canto gaming", cat: "gaming" },
-  { titulo: "Equipa a casa", cat: "electrodomesticos" },
-  { titulo: "Guarda-roupa", cat: "casacos-hoodies" },
-  { titulo: "Som e música", cat: "audio" },
+  { id: "gaming", titulo: "Poupa no teu canto gaming", h: "Melhora o teu canto", s: "De comandos a auriculares.", cats: ["gaming", "computadores", "audio"], para: "/departamento/electronicos",
+    imgs: ["portatil-fino-prateado", "xbox-series-x", "headset-gamer-rgb"], parede: "linear-gradient(160deg,#0f2b22,#24523f)", mesa: "linear-gradient(180deg,#6a4427,#3a2414)" },
+  { id: "cozinha", titulo: "O essencial da cozinha", h: "Feito em casa, com gosto", s: "Panelas, máquinas e mais.", cats: ["cozinha", "electrodomesticos"], para: "/departamento/dep-casa",
+    imgs: ["air-fryer-digital-com-pega-dourada", "panela-em-inox-com-tampa", "chaleira-electrica-vermelha"], parede: "linear-gradient(180deg,#7f95ad,#a8bccd)", azulejo: true, mesa: "linear-gradient(180deg,#d6a970,#a87844)" },
+  { id: "moda", titulo: "Roupa para todos os dias", h: "Entra no estilo", s: "Casacos, vestidos, calçado e mais.", cats: ["casacos-hoodies", "vestidos-saias", "calcado", "t-shirts-camisas"], para: "/departamento/moda",
+    imgs: ["casaco-universitario-vermelho", "hoodie-bege", "sapatos-pretos-classicos"], parede: "linear-gradient(160deg,#d9c7b0,#f2e7d8)", claro: true, mesa: "linear-gradient(180deg,#b98a5a,#8e623b)" },
+  { id: "beleza", titulo: "Cuida de ti em casa", h: "Para o teu cuidado", s: "Perfumes, maquilhagem e cabelo.", cats: ["beleza-higiene", "cuidado-pessoal"], para: "/departamento/dep-beleza",
+    imgs: ["secador-de-cabelo-preto-e-vermelho", "perfume-bleu", "batom-vermelho"], parede: "linear-gradient(160deg,#eeb9c2,#fbe4e6)", claro: true, mesa: "linear-gradient(180deg,#d9c3ad,#b39879)" },
 ];
+
+// Um produto de cada categoria de cada vez, para não saírem todos iguais
+const variar = (items: P[], n: number) => {
+  const mapa = new Map<string, P[]>();
+  items.forEach((p) => { const k = p.category_id || ""; const g = mapa.get(k); if (g) g.push(p); else mapa.set(k, [p]); });
+  const g = [...mapa.values()]; const out: P[] = [];
+  for (let i = 0; out.length < Math.min(n, items.length); i++) g.forEach((x) => { if (x[i] && out.length < n) out.push(x[i]); });
+  return out;
+};
 
 const Vitrine = () => {
   const navigate = useNavigate();
@@ -264,22 +275,22 @@ const Vitrine = () => {
   const [vistosIds] = useState(getViewedProducts);
 
   const v = useMemo(() => {
-    const porCat = (slug: string) => { const c = cats.find((x) => x.slug === slug); return { c, items: products.filter((p) => c && p.category_id === c.id) }; };
-    const ofertas = products.filter((p) => (p.discount_percent || 0) > 0).sort((a, b) => (b.discount_percent || 0) - (a.discount_percent || 0)).slice(0, 14);
-    // Baixo preço: alterna lojas, para não sair tudo da mesma
+    const porDesconto = products.filter((p) => (p.discount_percent || 0) > 0).sort((a, b) => (b.discount_percent || 0) - (a.discount_percent || 0));
+    const gratis = products.filter((p) => p.free_shipping);
     const baratos = products.filter((p) => p.price <= 10000);
-    const grupos = lojas.map((l) => baratos.filter((p) => p.seller_id === l.id));
-    const ate10: P[] = [];
-    for (let i = 0; i < 6; i++) grupos.forEach((g) => { if (g[i] && ate10.length < 14) ate10.push(g[i]); });
-    const temas = TEMAS.map((t) => ({ ...t, ...porCat(t.cat) })).filter((t) => t.c && t.items.length >= 4);
-    // Fila de cada loja: um produto de cada categoria de cada vez
-    const filas = lojas.map((l) => {
-      const mapa = new Map<string, P[]>();
-      products.filter((p) => p.seller_id === l.id).forEach((p) => { const k = p.category_id || ""; mapa.set(k, [...(mapa.get(k) || []), p]); });
-      const g = [...mapa.values()]; const out: P[] = [];
-      for (let i = 0; i < 12 && out.length < 12; i++) g.forEach((x) => { if (x[i] && out.length < 12) out.push(x[i]); });
-      return { l, out };
-    }).filter((f) => f.out.length >= 4);
+    const blocos = {
+      promo: porDesconto.slice(0, 4),
+      gratis: variar(gratis, 4),
+      barato: variar(baratos, 4),
+      novos: variar(products.slice(0, 60), 4),
+    };
+    const temas = TEMAS.map((t) => {
+      const ids = new Set(cats.filter((c) => t.cats.includes(c.slug)).map((c) => c.id));
+      const itens = products.filter((p) => p.category_id && ids.has(p.category_id));
+      return { ...t, itens: variar(itens, 12), desde: itens.length ? Math.min(...itens.map((p) => Number(p.price))) : 0 };
+    }).filter((t) => t.itens.length >= 4);
+    // Fila de cada loja
+    const filas = lojas.map((l) => ({ l, out: variar(products.filter((p) => p.seller_id === l.id), 12) })).filter((f) => f.out.length >= 4);
     const vistos = vistosIds.map((id) => products.find((p) => p.id === id)).filter(Boolean).slice(0, 14) as P[];
     // Categorias-mãe são os departamentos; na grelha só entram as outras
     const maes = new Set(cats.map((c) => c.parent_id).filter(Boolean));
@@ -290,13 +301,14 @@ const Vitrine = () => {
       const ids = new Set(cats.filter((c) => mae && (c.parent_id === mae.id || c.id === mae.id)).map((c) => c.id));
       porDep.set(d.slug, products.filter((p) => p.category_id && ids.has(p.category_id)));
     });
-    // Três lojas por dia na página inicial; as outras têm vez nos dias seguintes
+    // Duas lojas por dia na página inicial; as outras têm vez nos dias seguintes
     const dia = Math.floor(Date.now() / 86400000);
-    const deHoje = filas.length <= 3 ? filas : [0, 1, 2].map((i) => filas[(dia * 3 + i) % filas.length]);
+    const deHoje = filas.length <= 2 ? filas : [0, 1].map((i) => filas[(dia * 2 + i) % filas.length]);
     const quantos = (l: Loja) => products.filter((p) => (l.empresa ? p.company_id : p.seller_id) === l.id).length;
     const montras = todas.map((l) => ({ l, n: quantos(l), fotos: products.filter((p) => (l.empresa ? p.company_id : p.seller_id) === l.id).slice(0, 3) }))
       .filter((x) => x.fotos.length === 3);
-    return { ofertas, ate10, temas, filas: deHoje, vistos, folhas, porDep, montras };
+    const maior = (slug: string) => Math.max(0, ...(porDep.get(slug) || []).map((p) => p.discount_percent || 0));
+    return { blocos, temas, filas: deHoje, vistos, folhas, porDep, montras, descCasa: maior("dep-casa"), descBeleza: maior("dep-beleza") };
   }, [products, cats, lojas, todas, vistosIds]);
 
   if (isError) return (
@@ -306,14 +318,38 @@ const Vitrine = () => {
     </div>
   );
 
+  const blocos = [
+    { titulo: "Promoções, a não perder", fundo: "#FCEB4F", etiqueta: "Promoção", corEtiqueta: "#FFF59A", itens: v.blocos.promo, ver: () => navigate("/promocoes") },
+    { titulo: "Com entrega grátis", fundo: "#BDECCF", etiqueta: "Entrega grátis", corEtiqueta: "#DDF6E6", itens: v.blocos.gratis, ver: () => filtrar("gratis") },
+    { titulo: "Cabe no bolso", fundo: "#C9DEFF", etiqueta: "Até 10 000 Kz", corEtiqueta: "#E3EEFF", itens: v.blocos.barato, ver: () => filtrar("barato") },
+    { titulo: "Acabaram de chegar", fundo: "#FFD9B8", etiqueta: "Novo", corEtiqueta: "#FFEBD9", itens: v.blocos.novos, ver: () => filtrar("tudo") },
+  ].filter((b) => b.itens.length >= 4);
+
+  const mosaico: [Peca, Peca, Peca] = [
+    { titulo: "Entrega grátis em muitos produtos", link: "Ver produtos", img: "air-fryer-digital-com-pega-dourada", fundo: "#1D4ED8", abrir: () => filtrar("gratis") },
+    { titulo: v.descCasa ? `Até ${v.descCasa}% em coisas de casa` : "Para a tua casa", link: "Ver agora", img: "liquidificadora-em-inox", fundo: "#F3DFC4", claro: true, abrir: () => navigate("/departamento/dep-casa") },
+    { titulo: v.descBeleza ? `Beleza com até ${v.descBeleza}% de desconto` : "Beleza para o dia a dia", link: "Ver agora", img: "perfume-bleu", fundo: "#F8D7DE", claro: true, abrir: () => navigate("/departamento/dep-beleza") },
+  ];
+
+  const tema = (t: (typeof v.temas)[number]) => (
+    <section key={t.id} className="mt-6 md:mt-10">
+      <Banner c={t} />
+      <div className="mt-4">
+        <Titulo sub={t.s} onMore={() => navigate(t.para)}>{t.h}</Titulo>
+        <Fila items={t.itens} />
+      </div>
+    </section>
+  );
+  const [primeiro, segundo, ...resto] = v.temas;
+
   return (
     <>
     {movel && (
       <>
         <HeroMovel porDep={v.porDep} products={products} />
         <div className="pdp-body relative z-10 -mt-4 rounded-t-lg bg-background px-3 pt-3">
+          <Atalhos className="mb-2" />
           <Historias lojas={lojas} products={products} className="mb-2" />
-          <Atalhos className="mb-2.5" />
           <Vantagens className="grid" />
         </div>
       </>
@@ -321,7 +357,7 @@ const Vitrine = () => {
     <div className="pdp-body px-3 md:px-0 pt-2 md:pt-4">
       <p className="flex items-center gap-2 mb-2.5 text-[11.5px] font-semibold text-center leading-tight text-[#8a6a50]">
         <span aria-hidden className="h-[3px] flex-1 min-w-[12px] rounded-full bg-[#F97316]" />
-        Site de teste: lojas, fotos e preços de exemplo
+        Site de teste: lojas, fotos, preços e vendas de exemplo
         <span aria-hidden className="h-[3px] flex-1 min-w-[12px] rounded-full bg-[#F97316]" />
       </p>
 
@@ -333,9 +369,9 @@ const Vitrine = () => {
           <button onClick={() => navigate("/promocoes")} className="h-10 border-b-[3px] border-transparent hover:border-[#F97316]">Promoções</button>
         </nav>
       )}
+      {!movel && <Atalhos className="mb-3" />}
       {!movel && <Historias lojas={lojas} products={products} className="mb-3" />}
       {!movel && <Destaque />}
-      {!movel && <Atalhos className="mt-3" />}
 
       <section className="mt-4 md:mt-6" aria-label="Categorias">
         <Titulo more="Ver todas" onMore={() => navigate("/categorias")}>Categorias</Titulo>
@@ -351,56 +387,31 @@ const Vitrine = () => {
 
       <Vantagens className="hidden md:grid md:mt-8" />
 
-      {!data && <div className="h-[260px] mt-6 rounded-2xl bg-[#f4ede4]" />}
+      {!data && <div className="h-[260px] mt-6 rounded-lg bg-[#f4ede4]" />}
 
-      {v.ofertas.length > 0 && (
-        <section className="mt-6 md:mt-10">
-          <Titulo onMore={() => navigate("/promocoes")}>Preços que baixaram</Titulo>
-          <Fila items={v.ofertas} />
-        </section>
-      )}
+      {blocos.length > 0 && <section className="mt-6 md:mt-10"><Blocos blocos={blocos} /></section>}
 
       {v.vistos.length > 1 && (
-        <section className="mt-7 md:mt-10">
-          <Titulo more="Ver" onMore={() => navigate(`/produto/${v.vistos[0].id}`)}>Vistos recentemente</Titulo>
+        <section className="mt-6 md:mt-10">
+          <Titulo more="Ver" onMore={() => navigate(`/produto/${v.vistos[0].id}`)}>Continua de onde paraste</Titulo>
           <Fila items={v.vistos} />
         </section>
       )}
 
-      {v.temas.length > 0 && (
-        <section className="mt-7 md:mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
-          {v.temas.map((t) => (
-            <div key={t.cat} className="rounded-lg border border-gray-200 bg-white p-2">
-              <Titulo more="Ver" onMore={() => navigate(`/categoria/${encodeURIComponent(t.c!.name)}`)}>{t.titulo}</Titulo>
-              <div className="grid grid-cols-2 gap-2">
-                {t.items.slice(0, 4).map((p) => (
-                  <button key={p.id} onClick={() => navigate(`/produto/${p.id}`)} aria-label={`${p.title}, ${kz(p.price)}`} className="text-left min-w-0">
-                    <span className="block w-full aspect-square rounded-lg overflow-hidden bg-[#F5F5F5]">
-                      <img src={p.image_url || "/placeholder.svg"} alt="" loading="lazy" className="w-full h-full object-contain mix-blend-multiply" />
-                    </span>
-                    <span className="block mt-1 text-[12px] leading-tight text-gray-800 truncate">{p.title}</span>
-                    <span className="block mt-0.5 text-[15px] font-extrabold leading-tight" style={{ color: RED }}>{kz(p.price)}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          ))}
-        </section>
-      )}
+      {primeiro && tema(primeiro)}
 
-      {v.ate10.length > 3 && (
-        <section className="mt-7 md:mt-10">
-          <Titulo>Até 10 000 Kz</Titulo>
-          <Fila items={v.ate10} />
-        </section>
-      )}
+      {data && <section className="mt-6 md:mt-10"><Mosaico pecas={mosaico} /></section>}
+
+      {segundo && tema(segundo)}
 
       {v.montras.length > 1 && (
         <section className="mt-7 md:mt-10">
-          <Titulo onMore={() => navigate("/vendedores")}>Lojas e vendedores</Titulo>
+          <Titulo sub="Quem vende no Zangu." onMore={() => navigate("/vendedores")}>Lojas e vendedores</Titulo>
           <Montras items={v.montras} />
         </section>
       )}
+
+      {resto.map(tema)}
 
       {v.filas.map(({ l, out }) => (
         <section key={l.id} className="mt-7 md:mt-10">

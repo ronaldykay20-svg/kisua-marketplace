@@ -1,7 +1,6 @@
 import { useRef, useEffect, useState, memo } from "react";
 import HomeBannerSlot from "@/components/HomeBannerSlot";
 import RecommendedProducts from "@/components/RecommendedProducts";
-import PromoProductCards from "@/components/PromoProductCards";
 import SavingsGrid from "@/components/SavingsGrid";
 import FeedInicial from "@/components/home/FeedInicial";
 import Vitrine from "@/components/home/Vitrine";
@@ -124,9 +123,6 @@ const MobileLayout = () => {
           <HomeBannerSlot slot={7} device="mobile" />
         </LazySection>
       )}
-      <LazySection estimatedHeight={1}>
-        <PromoProductCards />
-      </LazySection>
       {(bannersLoading || occupiedSlots.has(8)) && (
         <LazySection estimatedHeight={280}>
           <HomeBannerSlot slot={8} device="mobile" />
@@ -225,11 +221,6 @@ const TabletLayout = () => {
           <HomeBannerSlot slot={207} device="tablet" />
         </LazySection>
       )}
-      <LazySection estimatedHeight={1} rootMargin="80px">
-        <div className="mt-4">
-          <PromoProductCards />
-        </div>
-      </LazySection>
       <HomeBannerSlot slot={208} device="tablet" compact />
       {(bannersLoading || occupiedSlots.has(209)) && (
         <LazySection estimatedHeight={280}>
@@ -316,11 +307,6 @@ const DesktopLayout = () => {
               <HomeBannerSlot slot={307} device="desktop" />
             </LazySection>
           )}
-          <LazySection estimatedHeight={1} rootMargin="80px">
-            <div className="mt-4">
-              <PromoProductCards />
-            </div>
-          </LazySection>
           {(bannersLoading || occupiedSlots.has(308)) && (
             <LazySection estimatedHeight={280}>
               <HomeBannerSlot slot={308} device="desktop" />

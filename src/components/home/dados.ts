@@ -8,6 +8,7 @@ export interface P {
   rating: number | null; total_reviews: number | null; free_shipping: boolean | null;
   free_shipping_scope?: string | null; free_shipping_province_id?: string | number | null;
   zonaGratis?: string | null; // onde a entrega é grátis, ex.: "Em Luanda"
+  stock?: number | null; sales_count?: number | null;
 }
 export interface Cat { id: string; name: string; slug: string; image_url: string | null; color: string | null; parent_id: string | null }
 export interface Loja {
@@ -29,7 +30,7 @@ export const useVitrine = () =>
     queryFn: async () => {
       const [p, c, s, e, pr] = await Promise.all([
         supabase.from("products")
-          .select("id,title,price,old_price,discount_percent,image_url,category_id,seller_id,company_id,rating,total_reviews,free_shipping,free_shipping_scope,free_shipping_province_id")
+          .select("id,title,price,old_price,discount_percent,image_url,category_id,seller_id,company_id,rating,total_reviews,free_shipping,free_shipping_scope,free_shipping_province_id,stock,sales_count")
           .eq("is_active", true).order("created_at", { ascending: false }).order("id").limit(600),
         supabase.from("categories").select("id,name,slug,image_url,color,parent_id").eq("is_active", true).order("sort_order"),
         supabase.from("sellers").select("id,name,slug,logo_url,cover_url,is_featured,is_verified")

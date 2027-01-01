@@ -1,0 +1,42 @@
+import { useNavigate } from "react-router-dom";
+import { Heart } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+
+// Coração dos cartões. Usa uma só consulta partilhada, por mais cartões que
+// haja no ecrã.
+const Coracao = ({ id, titulo, className = "" }: { id: string; titulo: string; className?: string }) => {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  const chave = ["favoritos_ids", user?.id];
+  const { data: ids = [] } = useQuery({
+    queryKey: chave,
+    enabled: !!user,
+    queryFn: async () => {
+      const { data } = await supabase.from("favorites").select("product_id").eq("user_id", user!.id);
+      return (data || []).map((f: any) => f.product_id as string);
+    },
+  });
+  const sim = ids.includes(id);
+
+  const alternar = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!user) { navigate("/auth"); return; }
+    qc.setQueryData<string[]>(chave, (v = []) => (sim ? v.filter((x) => x !== id) : [...v, id]));
+    const { error } = sim
+      ? await supabase.from("favorites").delete().eq("user_id", user.id).eq("product_id", id)
+      : await supabase.from("favorites").insert({ user_id: user.id, product_id: id });
+    if (error) qc.invalidateQueries({ queryKey: chave });
+  };
+
+  return (
+    <button onClick={alternar} aria-pressed={sim} aria-label={`${sim ? "Tirar" : "Guardar"} ${titulo} ${sim ? "dos" : "nos"} favoritos`}
+      className={`absolute w-8 h-8 rounded-full bg-white shadow-md flex items-center justify-center active:scale-90 transition-transform ${className}`}>
+      <Heart className="w-[17px] h-[17px]" style={sim ? { fill: "#E62E3C", color: "#E62E3C" } : { color: "#1a1a1a" }} />
+    </button>
+  );
+};
+
+export default Coracao;
