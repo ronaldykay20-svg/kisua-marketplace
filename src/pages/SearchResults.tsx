@@ -40,7 +40,7 @@ const Linha = ({ p }: { p: P }) => {
   const navigate = useNavigate();
   const { comprar, ocupado } = useComprar(p.id);
   return (
-    <div role="link" tabIndex={0} onClick={() => navigate(`/produto/${p.id}`)} className="flex gap-3 py-3 cursor-pointer">
+    <div data-produto role="link" tabIndex={0} onClick={() => navigate(`/produto/${p.id}`)} className="flex gap-3 py-3 cursor-pointer">
       <div className="w-[118px] h-[118px] flex-shrink-0 rounded-md bg-[#F5F5F5] overflow-hidden">
         <img src={p.image_url || "/placeholder.svg"} alt={p.title} loading="lazy" className="w-full h-full object-contain mix-blend-multiply" />
       </div>

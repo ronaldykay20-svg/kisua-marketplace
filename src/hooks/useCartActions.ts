@@ -38,6 +38,7 @@ export const useAddToCart = () => {
     },
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: ["cart"] });
+      queryClient.invalidateQueries({ queryKey: ["cart_count"] });
       toast.success("Adicionado ao carrinho!");
       trackEvent("add_to_cart", { productId: variables.productId, metadata: { quantity: variables.quantity } });
     },

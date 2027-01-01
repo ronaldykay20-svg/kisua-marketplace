@@ -1,10 +1,11 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
-  Award, CircleHelp, CreditCard, FileText, Flag, Info, Lock, Mail, MessageCircle,
+  Award, CircleHelp, Cookie, CreditCard, FileText, Flag, Info, Lock, Mail, MessageCircle,
   Percent, Phone, RotateCcw, ShoppingBag, Ticket, Truck, ChevronRight, ChevronDown, type LucideIcon,
 } from "lucide-react";
 import { CONTACTOS } from "@/lib/contactos";
+import { useRevelar } from "@/lib/movimento";
 
 // ─────────────────────────────────────────────────────────────────────────
 // A base comum das páginas de ajuda e de informação: o mesmo cabeçalho, o
@@ -24,6 +25,7 @@ export const PAGINAS_INFO: { para: string; nome: string; Icone: LucideIcon }[] =
   { para: "/sobre-nos", nome: "Sobre nós", Icone: Info },
   { para: "/termos-uso", nome: "Termos", Icone: FileText },
   { para: "/privacidade", nome: "Privacidade", Icone: Lock },
+  { para: "/cookies", nome: "Cookies", Icone: Cookie },
 ];
 
 const TITULO = { fontFamily: "'Space Grotesk', sans-serif" };
@@ -94,9 +96,10 @@ export const Titulo = ({ children, id }: { children: ReactNode; id?: string }) =
   <h2 id={id} className="mt-6 mb-2.5 text-[19px] md:text-[23px] font-extrabold text-[#2B1A10] scroll-mt-28" style={TITULO}>{children}</h2>
 );
 
-export const Caixa = ({ children, className = "" }: { children: ReactNode; className?: string }) => (
-  <div className={`rounded-[14px] border border-[#EFE7DC] bg-white p-3.5 md:p-5 ${className}`}>{children}</div>
-);
+export const Caixa = ({ children, className = "" }: { children: ReactNode; className?: string }) => {
+  const entrada = useRevelar<HTMLDivElement>();
+  return <div ref={entrada} className={`rounded-[14px] border border-[#EFE7DC] bg-white p-3.5 md:p-5 ${className}`}>{children}</div>;
+};
 
 export interface Passo { Icone: LucideIcon; titulo: string; texto: ReactNode; para?: string; accao?: string }
 

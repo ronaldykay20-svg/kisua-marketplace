@@ -2,6 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { Banknote, Check, Flame, Plus, ShoppingCart, Star, Truck } from "lucide-react";
 import Coracao from "@/components/home/Coracao";
 import { useComprar } from "@/components/home/Cartao";
+import { useRevelar, voarParaCarrinho } from "@/lib/movimento";
 import { kz, semExemplo, type P } from "@/components/home/dados";
 
 // Cartões das páginas de categoria: um para a grelha e outro, mais
@@ -81,15 +82,16 @@ export const CartaoGrade = ({ p, descricao }: { p: P; descricao?: string | null 
   const navigate = useNavigate();
   const { comprar, ocupado, feito } = useComprar(p.id);
   const abrir = () => navigate(`/produto/${p.id}`);
+  const entrada = useRevelar<HTMLDivElement>();
   const menos = desconto(p);
   const restam = poucos(p);
   const poupa = menos > 0 && p.old_price && p.old_price > p.price ? p.old_price - p.price : 0;
   const resumo = resumir(p.title, descricao);
   return (
-    <div role="link" tabIndex={0} onClick={abrir} onKeyDown={abrirComTecla(abrir)} className="group min-w-0 cursor-pointer flex flex-col">
+    <div ref={entrada} data-produto role="link" tabIndex={0} onClick={abrir} onKeyDown={abrirComTecla(abrir)} className="zg-toque group min-w-0 cursor-pointer flex flex-col">
       <div className="relative aspect-square rounded-[4px] overflow-hidden bg-white">
         <img src={p.image_url || "/placeholder.svg"} alt={p.title} loading="lazy" decoding="async" className="w-full h-full object-contain mix-blend-multiply transition-transform duration-300 md:group-hover:scale-105" />
-        {menos > 0 && <span className="absolute left-0 top-2 pl-1.5 pr-2 py-0.5 rounded-r-full bg-[#E62E3C] text-white text-[12px] font-extrabold">-{menos}%</span>}
+        {menos > 0 && <span className="zg-brilho absolute left-0 top-2 pl-1.5 pr-2 py-0.5 rounded-r-full bg-[#E62E3C] text-white text-[12px] font-extrabold">-{menos}%</span>}
         <Coracao id={p.id} titulo={p.title} className="top-1 right-1" />
         {restam > 0
           ? <span className="absolute left-0 bottom-1 px-2 py-0.5 rounded-r-full bg-[#FFF1E6] text-[10.5px] font-extrabold text-[#C2410C]">{restam === 1 ? "Só resta 1" : `Restam ${restam}`}</span>
@@ -131,14 +133,15 @@ export const CartaoLista = ({ p, loja, descricao }: { p: P; loja?: string; descr
   const navigate = useNavigate();
   const { comprar, ocupado, feito } = useComprar(p.id);
   const abrir = () => navigate(`/produto/${p.id}`);
+  const entrada = useRevelar<HTMLDivElement>();
   const menos = desconto(p);
   const restam = poucos(p);
   return (
-    <div role="link" tabIndex={0} onClick={abrir} onKeyDown={abrirComTecla(abrir)}
+    <div ref={entrada} data-produto role="link" tabIndex={0} onClick={abrir} onKeyDown={abrirComTecla(abrir)}
       className="group flex gap-3 py-2 rounded-[4px] bg-white cursor-pointer">
       <div className="relative w-[128px] h-[128px] md:w-[180px] md:h-[180px] flex-shrink-0 rounded-[4px] overflow-hidden bg-white">
         <img src={p.image_url || "/placeholder.svg"} alt={p.title} loading="lazy" decoding="async" className="w-full h-full object-contain p-2 mix-blend-multiply" />
-        {menos > 0 && <span className="absolute left-0 top-2 pl-1.5 pr-2 py-0.5 rounded-r-full bg-[#E62E3C] text-white text-[11px] font-extrabold">-{menos}%</span>}
+        {menos > 0 && <span className="zg-brilho absolute left-0 top-2 pl-1.5 pr-2 py-0.5 rounded-r-full bg-[#E62E3C] text-white text-[11px] font-extrabold">-{menos}%</span>}
         <Coracao id={p.id} titulo={p.title} className="top-1 right-1" />
       </div>
       <div className="flex-1 min-w-0 flex flex-col">

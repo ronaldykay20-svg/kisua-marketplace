@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Heart } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -20,10 +21,12 @@ const Coracao = ({ id, titulo, className = "" }: { id: string; titulo: string; c
     },
   });
   const sim = ids.includes(id);
+  const [toquei, setToquei] = useState(false); // só anima depois de um toque
 
   const alternar = async (e: React.MouseEvent) => {
     e.stopPropagation();
     if (!user) { navigate("/auth"); return; }
+    setToquei(true);
     qc.setQueryData<string[]>(chave, (v = []) => (sim ? v.filter((x) => x !== id) : [...v, id]));
     const { error } = sim
       ? await supabase.from("favorites").delete().eq("user_id", user.id).eq("product_id", id)
@@ -34,7 +37,7 @@ const Coracao = ({ id, titulo, className = "" }: { id: string; titulo: string; c
   return (
     <button onClick={alternar} aria-pressed={sim} aria-label={`${sim ? "Tirar" : "Guardar"} ${titulo} ${sim ? "dos" : "nos"} favoritos`}
       className={`absolute w-8 h-8 rounded-full bg-white shadow-md flex items-center justify-center active:scale-90 transition-transform ${className}`}>
-      <Heart className="w-[17px] h-[17px]" style={sim ? { fill: "#E62E3C", color: "#E62E3C" } : { color: "#1a1a1a" }} />
+      <Heart key={String(sim)} className={`w-[17px] h-[17px] ${toquei && sim ? "zg-pop" : ""}`} style={sim ? { fill: "#E62E3C", color: "#E62E3C" } : { color: "#1a1a1a" }} />
     </button>
   );
 };

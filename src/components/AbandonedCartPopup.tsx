@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { X, ImageOff, ShoppingBag, Truck, ShieldCheck, AlertTriangle } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { useEscolhas } from "@/lib/consentimento";
 import { useCart } from "@/hooks/useSupabaseData";
 import { useFreeShippingThreshold } from "@/hooks/useFreight";
 
@@ -40,6 +41,7 @@ const AbandonedCartPopup = () => {
   const navigate = useNavigate();
   const { data: cartItems = [] } = useCart();
   const [visible, setVisible] = useState(false);
+  const autorizou = !!useEscolhas()?.marketing;
   const [closing, setClosing] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -81,6 +83,7 @@ const AbandonedCartPopup = () => {
   const hiddenCount = Math.max(0, itemCount - VISIBLE_LIMIT);
 
   const eligible =
+    autorizou &&
     !!user &&
     itemCount > 0 &&
     !EXCLUDED_PATH_PREFIXES.some((p) => location.pathname.startsWith(p));

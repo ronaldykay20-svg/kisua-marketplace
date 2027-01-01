@@ -65,7 +65,7 @@ const Etiqueta = ({ p, n, tom }: { p: P; n: number; tom: Tom }) => {
     <div className="relative flex-shrink-0 w-[168px] md:w-[204px] px-1.5 pt-[26px] flex flex-col snap-start">
       <Corda />
       <Pendurado n={n}>
-        <div role="link" tabIndex={0} onClick={abrir} onKeyDown={(e) => { if (e.key === "Enter" && e.target === e.currentTarget) abrir(); }}
+        <div data-produto role="link" tabIndex={0} onClick={abrir} onKeyDown={(e) => { if (e.key === "Enter" && e.target === e.currentTarget) abrir(); }}
           className="relative flex-1 cursor-pointer pb-2.5" style={{ background: tom.fundo, clipPath: FORMA }}>
           <span aria-hidden className="block mx-auto pt-2 w-2.5"><span className="block w-2.5 h-2.5 rounded-full bg-white" /></span>
           <div className="relative mx-2 mt-1.5 aspect-square rounded-[8px] bg-white">

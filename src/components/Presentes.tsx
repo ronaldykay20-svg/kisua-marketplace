@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { X } from "lucide-react";
 import { toast } from "sonner";
 import { useSiteSetting } from "@/hooks/useSiteSettings";
+import { useEscolhas } from "@/lib/consentimento";
 import { CHAVE_PRESENTES, lerPresentes, type ConfigPresentes } from "@/lib/presentes";
 
 const hoje = () => new Date().toISOString().slice(0, 10);
@@ -88,20 +89,18 @@ const Presentes = () => {
   const [pos, setPos] = useState({ x: 0, y: 0 });
   const arrasto = useRef<{ x: number; y: number; px: number; py: number; mexeu: boolean } | null>(null);
 
-  // A janela aparece uma vez por dia, e nunca por cima do aviso de cookies
+  // A janela abre sozinha uma vez por dia, e só a quem autorizou ofertas.
+  // A caixa flutuante continua lá para quem quiser tocar.
+  const autorizou = !!useEscolhas()?.marketing;
   useEffect(() => {
-    if (!aqui || !isFetched || !c.janela || verHistoria || ler("presente_janela") === hoje()) return;
+    if (!aqui || !autorizou || !isFetched || !c.janela || verHistoria || ler("presente_janela") === hoje()) return;
     let t: number;
-    const tentar = (ms: number) => {
-      t = window.setTimeout(() => {
-        if (!ler("zg_cookie_consent")) return tentar(2000);
-        gravar("presente_janela", hoje());
-        setJanela(true);
-      }, ms);
-    };
-    tentar(Math.max(1, Number(c.espera) || 6) * 1000);
+    t = window.setTimeout(() => {
+      gravar("presente_janela", hoje());
+      setJanela(true);
+    }, Math.max(1, Number(c.espera) || 6) * 1000);
     return () => window.clearTimeout(t);
-  }, [aqui, isFetched, c.janela, c.espera, verHistoria]);
+  }, [aqui, autorizou, isFetched, c.janela, c.espera, verHistoria]);
 
   useEffect(() => { if (!aqui) setJanela(false); }, [aqui]);
 

@@ -20,7 +20,7 @@ const secoes = [
   },
   {
     titulo: "5. Cookies",
-    texto: "Usamos cookies para manter a sessão activa, lembrar preferências e analisar o tráfego. Pode gerir as preferências de cookies nas definições do seu browser.",
+    texto: "Guardamos no seu aparelho o necessário para a sessão, o carrinho e os endereços. Só com a sua autorização lembramos o que viu, contamos visitas e abrimos ofertas. Pode ver a lista completa e mudar a escolha quando quiser na Política de cookies (ligação Cookies, no fim das páginas).",
   },
   {
     titulo: "6. Os seus direitos",

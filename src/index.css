@@ -148,3 +148,32 @@ html.tema-zangu {
 html.tema-zangu .rounded-card { border-radius: 14px; }
 html.tema-zangu h1, html.tema-zangu h2 { font-family: 'Space Grotesk', sans-serif; }
 html.tema-zangu .bg-primary.rounded-2xl, html.tema-zangu .bg-primary.rounded-card { background-image: linear-gradient(120deg, #6e2718, #cf7436); }
+
+/* ── Movimento: só para quem não pediu menos animações ── */
+@media (prefers-reduced-motion: no-preference) {
+  [data-rev="oculto"] { opacity: 0; }
+  [data-rev="visto"] { animation: zg-entrar 0.55s cubic-bezier(0.2, 0.7, 0.3, 1) backwards; }
+  @keyframes zg-entrar { from { opacity: 0; transform: translateY(26px) scale(0.97); } to { opacity: 1; transform: none; } }
+
+  .zg-pagina { animation: zg-aparecer 0.3s ease-out; }
+  @keyframes zg-aparecer { from { opacity: 0; } to { opacity: 1; } }
+
+  .zg-toque { transition: transform 0.18s ease; }
+  .zg-toque:active { transform: scale(0.97); }
+  @media (hover: hover) { .zg-toque:hover { transform: translateY(-4px); } }
+
+  .zg-pop { animation: zg-pop 0.4s cubic-bezier(0.3, 1.6, 0.5, 1); }
+  @keyframes zg-pop { 0% { transform: scale(0.4); } 60% { transform: scale(1.3); } 100% { transform: scale(1); } }
+
+  /* Reflexo que passa de vez em quando nas etiquetas de desconto */
+  .zg-brilho { overflow: hidden; }
+  .zg-brilho::after {
+    content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+    background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.7) 50%, transparent 70%);
+    animation: zg-brilho 3.6s ease-in-out infinite;
+  }
+  @keyframes zg-brilho { 0%, 65% { transform: translateX(-100%); } 90%, 100% { transform: translateX(100%); } }
+
+  .zg-subir { animation: zg-subir 0.45s cubic-bezier(0.2, 0.8, 0.3, 1); }
+  @keyframes zg-subir { from { transform: translateY(48px); opacity: 0; } to { transform: none; opacity: 1; } }
+}

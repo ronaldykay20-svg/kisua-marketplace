@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { trackViewedCategory } from "@/lib/recentBrowsing";
+import { podeUsar } from "@/lib/consentimento";
 
 type CategoryViewSource = "menu" | "product";
 
@@ -22,7 +23,7 @@ export function useCategoryTracking() {
     categoryId: string | null | undefined,
     source: CategoryViewSource = "product"
   ) => {
-    if (!categoryId) return;
+    if (!categoryId || !podeUsar("personalizacao")) return;
 
     trackViewedCategory(categoryId);
 

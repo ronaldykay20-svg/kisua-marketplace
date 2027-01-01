@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { podeUsar } from "@/lib/consentimento";
 import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -268,7 +269,7 @@ const Historias = ({ lojas, products, className = "", soDestas = false }: { loja
     setVistas((v) => {
       if (v[g.id] === assinatura(g)) return v;
       const novo = { ...v, [g.id]: assinatura(g) };
-      try { localStorage.setItem(CHAVE, JSON.stringify(novo)); } catch { /* sem armazenamento */ }
+      if (podeUsar("personalizacao")) try { localStorage.setItem(CHAVE, JSON.stringify(novo)); } catch { /* sem armazenamento */ }
       return novo;
     });
   }, []);

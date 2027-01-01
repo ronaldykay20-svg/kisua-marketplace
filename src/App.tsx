@@ -11,6 +11,7 @@ import DesktopNavbar from "@/components/DesktopNavbar";
 import BottomNav from "@/components/BottomNav";
 import Presentes from "@/components/Presentes";
 import Footer from "@/components/Footer";
+import VoltarAoTopo from "@/components/VoltarAoTopo";
 import CookieConsentBanner from "@/components/CookieConsentBanner";
 import WelcomeCouponPopup from "@/components/WelcomeCouponPopup";
 import AbandonedCartPopup from "@/components/AbandonedCartPopup";
@@ -54,6 +55,7 @@ const ReportarProblema = lazy(() => import("./pages/ReportarProblema.tsx"));
 const SobreNos = lazy(() => import("./pages/SobreNos.tsx"));
 const TermosUso = lazy(() => import("./pages/TermosUso.tsx"));
 const Privacidade = lazy(() => import("./pages/Privacidade.tsx"));
+const Cookies = lazy(() => import("./pages/Cookies.tsx"));
 const Comissoes = lazy(() => import("./pages/Comissoes.tsx"));
 const Cupoes = lazy(() => import("./pages/Cupoes.tsx"));
 const LojasVerificadas = lazy(() => import("./pages/LojasVerificadas.tsx"));
@@ -163,12 +165,15 @@ const Layout = () => {
       )}
       <ErrorBoundary key={location.pathname}>
         <Suspense fallback={<PageFallback />}>
-          <Outlet />
+          <div className="zg-pagina">
+            <Outlet />
+          </div>
         </Suspense>
       </ErrorBoundary>
 
       {!hideFooter && <Footer />}
       {!hideBottomNav && <BottomNav />}
+      <VoltarAoTopo />
       <Presentes />
       <CookieConsentBanner />
       <WelcomeCouponPopup />
@@ -216,6 +221,7 @@ const App = () => (
               <Route path="/sobre-nos" element={<SobreNos />} />
               <Route path="/termos-uso" element={<TermosUso />} />
               <Route path="/privacidade" element={<Privacidade />} />
+              <Route path="/cookies" element={<Cookies />} />
               <Route path="/comissoes" element={<Comissoes />} />
               <Route path="/lojas-verificadas" element={<LojasVerificadas />} />
               <Route path="/vender" element={<ProtectedRoute><VenderKwanza /></ProtectedRoute>} />

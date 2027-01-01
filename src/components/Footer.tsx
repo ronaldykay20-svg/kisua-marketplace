@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Facebook, Instagram, Youtube, Twitter, Linkedin, MessageCircle, Music2, MapPin, ChevronDown, Truck, Wallet, Headset } from "lucide-react";
 import { useFeatureAccess } from "@/hooks/useFeatureAccess";
+import { abrirCookies } from "@/lib/consentimento";
 
 const SOCIAL_DEFS = [
   { key: "social_facebook_url", label: "Facebook", Icon: Facebook },
@@ -135,6 +136,7 @@ const Footer = () => {
         { label: "Sobre nós", href: "/sobre-nos" },
         { label: "Termos de uso", href: "/termos-uso" },
         { label: "Privacidade", href: "/privacidade" },
+        { label: "Cookies", href: "/cookies" },
         { label: "Lojas e vendedores", href: "/vendedores" },
       ],
     },
@@ -220,6 +222,7 @@ const Footer = () => {
 
         <div className="border-t border-white/10 pt-5 flex flex-col sm:flex-row gap-2 sm:items-center sm:justify-between text-[11px] text-[#a07855]">
           <p>© {new Date().getFullYear()} ZANGU · Todos os direitos reservados</p>
+          <button type="button" onClick={abrirCookies} className="self-start sm:self-auto text-[12px] font-bold text-[#f0d6b8] underline underline-offset-2">Escolher cookies</button>
           <p className="flex items-center gap-1">🇦🇴 Feito em Angola com orgulho</p>
         </div>
 

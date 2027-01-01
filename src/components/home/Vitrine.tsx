@@ -10,6 +10,7 @@ import Blocos from "@/components/home/Blocos";
 import { Banner } from "@/components/home/Cenas";
 import Bolso from "@/components/home/Bolso";
 import BotaoFoto from "@/components/BotaoFoto";
+import Revelar from "@/components/Revelar";
 import Historias from "@/components/home/Historias";
 import { DEPARTAMENTOS } from "@/lib/departamentos";
 import { useArrasto } from "@/hooks/useArrasto";
@@ -234,7 +235,7 @@ const Atalhos = ({ className = "" }: { className?: string }) => {
 
 // ── Cabeçalho de secção ──────────────────────────────────────────────────
 const Titulo = ({ children, sub, img, onMore, more = "Ver tudo" }: { children: React.ReactNode; sub?: string; img?: string | null; onMore?: () => void; more?: string }) => (
-  <div className="flex items-start gap-2.5 mb-2.5">
+  <Revelar className="flex items-start gap-2.5 mb-2.5">
     {img && <img src={img} alt="" loading="lazy" className="w-10 h-10 rounded-full object-cover flex-shrink-0 border border-[#E5DACB]" />}
     <div className="min-w-0 flex-1">
       <h2 className="text-[20px] md:text-[26px] font-extrabold leading-tight text-[#14100c]" style={display}>{children}</h2>
@@ -243,7 +244,7 @@ const Titulo = ({ children, sub, img, onMore, more = "Ver tudo" }: { children: R
     {onMore && (
       <button onClick={onMore} className="flex-shrink-0 h-8 text-[13.5px] font-semibold underline underline-offset-2 text-[#14100c]">{more}</button>
     )}
-  </div>
+  </Revelar>
 );
 
 // Ordem pela qual os tipos aparecem; os que faltam vêm depois, do maior para o menor
@@ -359,7 +360,7 @@ const Vitrine = () => {
   const tema = (t: (typeof v.temas)[number]) => (
     <QuandoPerto key={t.id} id={`tema-${t.id}`} altura={640}>
       <section className="mt-6 md:mt-10">
-        <Banner c={t} />
+        <Revelar><Banner c={t} /></Revelar>
         <div className="mt-4">
           <Titulo sub={t.s} onMore={() => navigate(t.para)}>{t.h}</Titulo>
           {fila(t.itens)}
@@ -416,7 +417,7 @@ const Vitrine = () => {
 
       {!data && <div className="h-[260px] mt-6 rounded-lg bg-[#f4ede4]" />}
 
-      {blocos.length > 0 && <section className="mt-6 md:mt-10"><Blocos blocos={blocos} /></section>}
+      {blocos.length > 0 && <section className="mt-6 md:mt-10"><Revelar><Blocos blocos={blocos} /></Revelar></section>}
 
       {v.fio.length >= 3 && (
         <section className="mt-7 md:mt-10" aria-label="Roupas no fio">
@@ -443,7 +444,7 @@ const Vitrine = () => {
       {v.montras.length > 1 && (
         <section className="mt-7 md:mt-10">
           <Titulo sub="Quem vende no Zangu." onMore={() => navigate("/vendedores")}>Lojas e vendedores</Titulo>
-          <Montras items={v.montras} />
+          <Revelar><Montras items={v.montras} /></Revelar>
         </section>
       )}
 

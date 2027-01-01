@@ -1,17 +1,10 @@
 import { supabase } from "@/integrations/supabase/client";
+import { podeUsar } from "@/lib/consentimento";
 
 const SESSION_KEY = "zg_session_id";
-const CONSENT_KEY = "zg_cookie_consent";
 
 export function hasAnalyticsConsent(): boolean {
-  try {
-    const raw = localStorage.getItem(CONSENT_KEY);
-    if (!raw) return false;
-    const prefs = JSON.parse(raw);
-    return !!prefs.analytics;
-  } catch {
-    return false;
-  }
+  return podeUsar("analytics");
 }
 
 function detectDevice(ua: string): string {

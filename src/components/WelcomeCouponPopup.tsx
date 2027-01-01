@@ -4,6 +4,7 @@ import { X, Gift } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
+import { useEscolhas } from "@/lib/consentimento";
 import { fetchWelcomeCoupons, fetchCollectedCouponIds, collectCoupon, DisplayCoupon } from "@/lib/coupons";
 
 const SHOWN_KEY_PREFIX = "zg_welcome_popup_last_shown";
@@ -19,6 +20,7 @@ const WelcomeCouponPopup = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [visible, setVisible] = useState(false);
+  const autorizou = !!useEscolhas()?.marketing;
   const [collecting, setCollecting] = useState(false);
 
   const { data: coupons = [] } = useQuery({
@@ -41,6 +43,8 @@ const WelcomeCouponPopup = () => {
   const pendingCoupons = user ? coupons.filter((c) => !collectedIds.has(c.id)) : coupons;
 
   useEffect(() => {
+    // Só abre sozinha a quem autorizou ofertas
+    if (!autorizou) { setVisible(false); return; }
     // Enquanto ainda não sabemos o que o utilizador logado já resgatou, não decide nada
     if (user && collectedLoading) return;
     if (pendingCoupons.length === 0) return;
@@ -49,10 +53,15 @@ const WelcomeCouponPopup = () => {
     const lastShown = Number(localStorage.getItem(shownKey) || 0);
     if (Date.now() - lastShown < COOLDOWN_MS) return;
 
-    setVisible(true);
-    localStorage.setItem(shownKey, String(Date.now()));
+    // Espera um pouco: ninguém quer uma janela mal acaba de tocar em "Aceitar"
+    const t = window.setTimeout(() => {
+      if (window.location.pathname === "/cookies") return;
+      setVisible(true);
+      localStorage.setItem(shownKey, String(Date.now()));
+    }, 4000);
+    return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pendingCoupons.length, user, collectedLoading]);
+  }, [autorizou, pendingCoupons.length, user, collectedLoading]);
 
   if (!visible || pendingCoupons.length === 0) return null;
 

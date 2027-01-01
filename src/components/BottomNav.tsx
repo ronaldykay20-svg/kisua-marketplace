@@ -49,11 +49,12 @@ const BottomNav = () => {
               aria-current={isActive ? "page" : undefined}
               className="flex-1 flex flex-col items-center justify-center gap-0.5 active:scale-95 transition-transform"
             >
-              <span className="relative flex items-center justify-center w-11 h-7 rounded-full transition-colors" style={{ background: isActive ? "#F97316" : "transparent" }}>
+              <span data-cesto={tab.path === "/carrinho" ? "" : undefined} className="relative flex items-center justify-center w-11 h-7 rounded-full transition-colors" style={{ background: isActive ? "#F97316" : "transparent" }}>
                 <tab.icon className="w-5 h-5" style={{ color: isActive ? "#FFFFFF" : "#CDB9A6" }} />
                 {tab.badge > 0 && (
                   <span
-                    className="absolute -top-1 right-0 min-w-[16px] h-4 rounded-full text-white text-[9px] font-black flex items-center justify-center px-1 border border-[#2B1A10]"
+                    key={tab.badge}
+                    className="zg-pop absolute -top-1 right-0 min-w-[16px] h-4 rounded-full text-white text-[9px] font-black flex items-center justify-center px-1 border border-[#2B1A10]"
                     style={{ background: "#E53935" }}
                   >
                     {tab.badge > 9 ? "9+" : tab.badge}

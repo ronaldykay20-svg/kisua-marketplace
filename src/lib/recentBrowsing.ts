@@ -2,6 +2,8 @@
 // Usado por "Recomendado para si" para complementar a RPC quando ainda não há
 // dados suficientes no servidor.
 
+import { podeUsar } from "@/lib/consentimento";
+
 const VIEWED_KEY = "recent_viewed_products";
 const SEARCH_KEY = "recent_search_queries";
 const CATEGORY_KEY = "recent_viewed_categories";
@@ -19,6 +21,7 @@ function readList(key: string): string[] {
 }
 
 function writeList(key: string, list: string[]) {
+  if (!podeUsar("personalizacao")) return; // só com autorização
   try {
     localStorage.setItem(key, JSON.stringify(list.slice(0, MAX)));
   } catch {
