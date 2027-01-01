@@ -158,9 +158,11 @@ export function semelhanca(a: Uint8Array, b: Uint8Array): number {
   return 0.32 * cor + 0.12 * mapa + 0.2 * forma + 0.28 * bordas + 0.08 * prop;
 }
 
-// A cor que mais aparece no objecto (índice em NOMES_COR)
+// A cor do objecto (índice em NOMES_COR). Uma cor viva que ocupe pelo menos
+// um quinto ganha ao preto e ao cinzento das sombras e das peças.
 export const corPrincipal = (d: Uint8Array) => {
-  let k = 0;
+  let k = 0, viva = 4;
   for (let i = 1; i < N_COR; i++) if (d[i] > d[k]) k = i;
-  return k;
+  for (let i = 5; i < N_COR; i++) if (d[i] > d[viva]) viva = i;
+  return d[viva] >= 0.2 * 255 ? viva : k;
 };

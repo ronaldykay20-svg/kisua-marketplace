@@ -200,7 +200,10 @@ const SearchResults = () => {
     const ord = [...products].sort((a, b) => nota(b) - nota(a));
     const iguais = tipo ? ord.filter((p) => tipoDe(p.title) === tipo) : ord.slice(0, 12);
     const ids = new Set(iguais.map((p) => p.id));
-    const outros = ord.filter((p) => !ids.has(p.id)).slice(0, 18);
+    // Sugestões: primeiro as da mesma categoria dos melhores resultados
+    const afins = new Set(iguais.slice(0, 4).map((p) => p.category_id));
+    const resto = ord.filter((p) => !ids.has(p.id));
+    const outros = [...resto.filter((p) => afins.has(p.category_id)), ...resto.filter((p) => !afins.has(p.category_id))].slice(0, 12);
     return { iguais, outros };
   }, [analise, products, tipo]);
 
