@@ -1,188 +1,119 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Search, Crown, Medal, Award, Star, ChevronLeft, ChevronRight, ShoppingCart, Loader2, Trophy, Store, Package } from "lucide-react";
-import { useSellerRanking, useProductRanking, useCompanyRanking } from "@/hooks/useSalesCount";
+import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { BadgeCheck, Crown, Search, Star, Trophy } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { kz, semExemplo } from "@/components/home/dados";
+import { linkLoja, Logo, useDiretorio } from "@/components/lojas/Diretorio";
 
-const ITEMS_PER_PAGE = 10;
+type Aba = "produtos" | "vendedor" | "empresa";
+const ABAS: { id: Aba; nome: string }[] = [{ id: "produtos", nome: "Produtos" }, { id: "vendedor", nome: "Vendedores" }, { id: "empresa", nome: "Empresas" }];
+interface Linha { id: string; nome: string; img: string | null; vendas: number; nota: number; detalhe: string; para: string; verificada?: boolean }
 
-type RankingTab = "vendedores" | "empresas" | "produtos";
+const useProdutosVendidos = () =>
+  useQuery({
+    queryKey: ["ranking_produtos"],
+    staleTime: 1000 * 60 * 2,
+    queryFn: async (): Promise<Linha[]> => {
+      const { data, error } = await (supabase as any).from("products")
+        .select("id,title,price,image_url,sales_count,rating,product_media(url,is_cover)")
+        .eq("is_active", true).order("sales_count", { ascending: false }).limit(30);
+      if (error) throw error;
+      return (data || []).map((p: any) => ({
+        id: p.id, nome: semExemplo(p.title), img: (p.product_media?.find((m: any) => m.is_cover) || p.product_media?.[0])?.url || p.image_url,
+        vendas: Number(p.sales_count || 0), nota: Number(p.rating || 0), detalhe: kz(p.price), para: `/produto/${p.id}`,
+      }));
+    },
+  });
+
+const MEDALHAS = ["#E8A400", "#8A94A6", "#B4570A"];
 
 const Ranking = () => {
-  const navigate = useNavigate();
-  const [tab, setTab] = useState<RankingTab>("vendedores");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [currentPage, setCurrentPage] = useState(1);
+  const [aba, setAba] = useState<Aba>("produtos");
+  const [procura, setProcura] = useState("");
+  const produtos = useProdutosVendidos();
+  const lojas = useDiretorio();
+  const carregar = aba === "produtos" ? produtos.isLoading : lojas.isLoading;
 
-  const { data: sellers = [], isLoading: loadingSellers } = useSellerRanking();
-  const { data: products = [], isLoading: loadingProducts } = useProductRanking();
-  const { data: companies = [], isLoading: loadingCompanies } = useCompanyRanking();
+  const linhas: Linha[] = aba === "produtos" ? produtos.data || [] : (lojas.data || [])
+    .filter((l) => l.tipo === aba)
+    .sort((a, b) => b.vendas - a.vendas || b.nota - a.nota)
+    .map((l) => ({ id: l.id, nome: semExemplo(l.nome), img: l.logo, vendas: l.vendas, nota: l.nota, detalhe: `${l.total} produtos`, para: linkLoja(l), verificada: l.verificada }));
 
-  const tabs: { key: RankingTab; label: string; icon: any }[] = [
-    { key: "vendedores", label: "Vendedores", icon: Trophy },
-    { key: "empresas", label: "Empresas", icon: Store },
-    { key: "produtos", label: "Produtos", icon: Package },
-  ];
-
-  const currentData = tab === "vendedores" ? sellers : tab === "empresas" ? companies : products;
-  const isLoading = tab === "vendedores" ? loadingSellers : tab === "empresas" ? loadingCompanies : loadingProducts;
-
-  const filtered = searchQuery
-    ? currentData.filter((s: any) => (s.name || s.title || "").toLowerCase().includes(searchQuery.toLowerCase()))
-    : currentData;
-
-  const totalPages = Math.max(1, Math.ceil(filtered.length / ITEMS_PER_PAGE));
-  const paginated = filtered.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
-  const top3 = currentData.slice(0, 3);
-
-  const top3Labels = ["Campeão de Vendas", "2º Lugar", "3º Lugar"];
-  const top3Colors = ["from-primary to-primary/80", "from-muted-foreground to-muted-foreground/80", "from-amber-700 to-amber-600"];
-
-  const getRankColor = (rank: number) => {
-    if (rank === 1) return "bg-secondary/10 text-secondary border-secondary/30";
-    if (rank === 2) return "bg-muted text-muted-foreground border-border";
-    if (rank === 3) return "bg-amber-700/10 text-amber-700 border-amber-700/30";
-    return "bg-muted text-foreground border-border";
-  };
-
-  const getItemName = (item: any) => item.name || item.title || "";
-  const getItemImage = (item: any) => item.logo_url || item.image || item.image_url || "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&h=200&fit=crop";
-  const getItemLink = (item: any) => {
-    if (tab === "vendedores") return `/vendedor/${item.id}`;
-    if (tab === "empresas") return `/empresa/${item.id}`;
-    return `/produto/${item.id}`;
-  };
+  const posicoes = new Map(linhas.map((l, i) => [l.id, i + 1]));
+  const q = procura.trim().toLowerCase();
+  const podio = q ? [] : linhas.slice(0, 3);
+  const resto = q ? linhas.filter((l) => l.nome.toLowerCase().includes(q)) : linhas.slice(3);
+  const maximo = Math.max(1, linhas[0]?.vendas || 1);
 
   return (
-    <div className="min-h-screen bg-background pb-14 md:pb-0">
-      <div className="container mx-auto px-4 pt-3 flex items-center gap-3">
-        <button onClick={() => navigate(-1)} className="text-foreground"><ArrowLeft className="w-5 h-5" /></button>
-        <h1 className="text-lg font-black text-foreground tracking-tight">RANKING</h1>
+    <div className="pdp-body mx-auto max-w-[900px] px-3 md:px-6 pt-1 pb-10">
+      <header className="relative overflow-hidden rounded-[16px] text-white p-4 md:p-6" style={{ background: "linear-gradient(120deg,#2B1A10,#8a3d16)" }}>
+        <Trophy aria-hidden className="absolute -right-4 -bottom-5 w-32 h-32 text-white/15" strokeWidth={1.4} />
+        <h1 className="relative text-[25px] md:text-[34px] font-extrabold leading-tight" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>Os mais vendidos</h1>
+        <p className="relative text-[13.5px] text-white/85">O que Angola está a comprar no Zangu.</p>
+      </header>
+
+      <div role="tablist" className="mt-2.5 grid grid-cols-3 gap-1 rounded-full bg-[#F6F2EC] p-1">
+        {ABAS.map((a) => (
+          <button key={a.id} role="tab" aria-selected={aba === a.id} onClick={() => { setAba(a.id); setProcura(""); }}
+            className={`h-10 rounded-full text-[13px] font-extrabold ${aba === a.id ? "bg-white text-[#2B1A10] shadow" : "text-[#8a6a4a]"}`}>{a.nome}</button>
+        ))}
       </div>
 
-      <div className="bg-card border-b border-border sticky top-0 z-30">
-        <div className="container mx-auto px-4 flex">
-          {tabs.map(t => (
-            <button
-              key={t.key}
-              onClick={() => { setTab(t.key); setCurrentPage(1); setSearchQuery(""); }}
-              className={`flex-1 flex items-center justify-center gap-1.5 py-3 text-xs font-bold border-b-2 transition ${
-                tab === t.key ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <t.icon className="w-4 h-4" />
-              {t.label}
-            </button>
-          ))}
+      {carregar ? (
+        <div className="mt-3 space-y-2 animate-pulse">{[0, 1, 2, 3, 4].map((i) => <div key={i} className="h-16 rounded-[12px] bg-[#F6F2EC]" />)}</div>
+      ) : !linhas.length ? (
+        <div className="mt-3 rounded-[14px] border border-[#EFE7DC] bg-white py-10 px-4 text-center">
+          <Trophy className="w-10 h-10 mx-auto text-[#E8531F]" />
+          <p className="mt-2 text-[15px] font-extrabold text-[#2B1A10]">Ainda não há classificação aqui</p>
+          <Link to="/vendedores" className="mt-3 inline-flex h-10 px-5 items-center rounded-full bg-[#F97316] text-white text-[13px] font-extrabold">Ver vendedores</Link>
         </div>
-      </div>
-
-      <div className="container mx-auto px-4 py-4 space-y-5">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <input
-            type="text"
-            placeholder={`Pesquisar ${tab}...`}
-            value={searchQuery}
-            onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
-            className="w-full pl-9 pr-4 py-2.5 rounded-card border border-border bg-card text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
-          />
-        </div>
-
-        {isLoading ? (
-          <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>
-        ) : (
-          <>
-            {top3.length > 0 && (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {top3.map((item: any, i: number) => (
-                  <div key={item.id} onClick={() => navigate(getItemLink(item))}
-                    className="bg-card rounded-card border border-border overflow-hidden cursor-pointer hover:shadow-lg transition group">
-                    <div className={`bg-gradient-to-r ${top3Colors[i]} px-3 py-2`}>
-                      <span className="text-xs font-black text-primary-foreground uppercase tracking-wide">{top3Labels[i]}</span>
-                    </div>
-                    <div className="p-4 flex flex-col items-center">
-                      <div className={`w-20 h-20 ${tab === "produtos" ? "rounded-card" : "rounded-full"} overflow-hidden mb-3 bg-muted border-2 border-border`}>
-                        <img src={getItemImage(item)} alt={getItemName(item)} className="w-full h-full object-cover" />
-                      </div>
-                      <p className="text-sm font-bold text-foreground text-center line-clamp-2">{getItemName(item)}</p>
-                      {tab === "produtos" && item.price && (
-                        <span className="text-xs font-black text-primary mt-1">{Number(item.price).toLocaleString("pt-AO")} Kz</span>
-                      )}
-                      {tab === "vendedores" && (
-                        <div className="flex items-center gap-1 mt-1.5">
-                          <Star className="w-3.5 h-3.5 text-secondary fill-secondary" />
-                          <span className="text-xs font-semibold text-foreground">{item.rating}</span>
-                          <span className="text-[10px] text-muted-foreground">({item.reviews_count || 0} avaliações)</span>
-                        </div>
-                      )}
-                      <p className="text-xs text-muted-foreground mt-1 font-semibold">{item.sales} vendas</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <div>
-              <h2 className="text-lg font-black text-foreground mb-3 uppercase tracking-tight">
-                Campeões de Vendas — {tabs.find(t => t.key === tab)?.label}
-              </h2>
-              <div className="bg-card rounded-card border border-border overflow-hidden">
-                <div className="grid grid-cols-[48px_1fr_100px] md:grid-cols-[60px_1fr_150px] bg-primary text-primary-foreground">
-                  <div className="px-3 py-3 text-xs font-black uppercase">#</div>
-                  <div className="px-3 py-3 text-xs font-black uppercase">{tab === "produtos" ? "Produto" : tab === "empresas" ? "Empresa" : "Vendedor"}</div>
-                  <div className="px-3 py-3 text-xs font-black uppercase text-center">Vendas</div>
-                </div>
-
-                {paginated.length === 0 ? (
-                  <p className="text-center py-8 text-sm text-muted-foreground">Nenhum resultado encontrado.</p>
-                ) : (
-                  paginated.map((item: any, i: number) => {
-                    const rank = (currentPage - 1) * ITEMS_PER_PAGE + i + 1;
-                    return (
-                      <div key={item.id} onClick={() => navigate(getItemLink(item))}
-                        className={`grid grid-cols-[48px_1fr_100px] md:grid-cols-[60px_1fr_150px] items-center cursor-pointer hover:bg-muted/50 transition ${
-                          i !== paginated.length - 1 ? "border-b border-border" : ""
-                        }`}>
-                        <div className="px-3 py-3 flex items-center justify-center">
-                          <span className={`w-8 h-8 rounded-card border flex items-center justify-center text-sm font-black ${getRankColor(rank)}`}>{rank}</span>
-                        </div>
-                        <div className="px-3 py-3 flex items-center gap-3">
-                          <img src={getItemImage(item)} alt={getItemName(item)}
-                            className={`w-10 h-10 md:w-12 md:h-12 ${tab === "produtos" ? "rounded-card" : "rounded-full"} object-cover flex-shrink-0`} />
-                          <span className="text-sm font-semibold text-foreground truncate">{getItemName(item)}</span>
-                        </div>
-                        <div className="px-3 py-3 text-center">
-                          <span className="text-xs font-semibold text-muted-foreground">{item.sales} vendas</span>
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-
-              {totalPages > 1 && (
-                <div className="flex items-center justify-center gap-1.5 mt-4">
-                  <span className="text-xs text-muted-foreground mr-2">Página {currentPage} de {totalPages}</span>
-                  <button onClick={() => setCurrentPage(Math.max(1, currentPage - 1))} disabled={currentPage === 1}
-                    className="w-8 h-8 rounded-card border border-border flex items-center justify-center text-muted-foreground hover:bg-muted disabled:opacity-40 transition">
-                    <ChevronLeft className="w-4 h-4" />
-                  </button>
-                  {Array.from({ length: Math.min(totalPages, 5) }).map((_, i) => (
-                    <button key={i} onClick={() => setCurrentPage(i + 1)}
-                      className={`w-8 h-8 rounded-card text-xs font-bold transition ${
-                        currentPage === i + 1 ? "bg-primary text-primary-foreground" : "border border-border text-foreground hover:bg-muted"
-                      }`}>{i + 1}</button>
-                  ))}
-                  <button onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))} disabled={currentPage === totalPages}
-                    className="w-8 h-8 rounded-card border border-border flex items-center justify-center text-muted-foreground hover:bg-muted disabled:opacity-40 transition">
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                </div>
-              )}
+      ) : (
+        <>
+          {podio.length > 0 && (
+            <div className="mt-6 grid grid-cols-3 gap-2 items-end">
+              {[1, 0, 2].map((i) => {
+                const l = podio[i];
+                if (!l) return <span key={i} />;
+                return (
+                  <Link key={l.id} to={l.para} className={`relative rounded-[14px] border bg-white px-1.5 pb-2.5 pt-5 text-center ${i === 0 ? "border-[#E8A400] shadow-md -translate-y-3" : "border-[#EFE7DC]"}`}>
+                    <span className="absolute -top-3 left-1/2 -translate-x-1/2 w-7 h-7 rounded-full text-white text-[13px] font-extrabold flex items-center justify-center" style={{ background: MEDALHAS[i] }}>
+                      {i === 0 ? <Crown className="w-4 h-4" /> : i + 1}
+                    </span>
+                    <Logo l={{ nome: l.nome, logo: l.img }} className={`mx-auto ${i === 0 ? "w-20 h-20" : "w-16 h-16"} ${aba === "produtos" ? "rounded-[10px]" : "rounded-full"} border border-[#F0E8DD] text-[22px]`} />
+                    <p className="mt-1.5 text-[12px] font-bold leading-tight text-[#2B1A10] line-clamp-2 min-h-[30px]">{l.nome}</p>
+                    <p className="text-[12px] font-extrabold text-[#E8531F]">{l.vendas} vendidos</p>
+                  </Link>
+                );
+              })}
             </div>
-          </>
-        )}
-      </div>
+          )}
+
+          <label className="mt-2 flex items-center gap-2 h-11 px-3.5 rounded-full border border-[#E5DACB] bg-white">
+            <Search className="w-4 h-4 text-[#8a6a4a]" />
+            <input value={procura} onChange={(e) => setProcura(e.target.value)} placeholder="Procurar na classificação" aria-label="Procurar na classificação" className="flex-1 min-w-0 bg-transparent text-[16px] md:text-[14px] focus:outline-none" />
+          </label>
+
+          <ol className="mt-2 rounded-[14px] border border-[#EFE7DC] bg-white divide-y divide-[#F0E8DD]">
+            {resto.map((l) => (
+              <li key={l.id}>
+                <Link to={l.para} className="flex items-center gap-2.5 p-2.5">
+                  <span className="w-7 text-center text-[15px] font-extrabold text-[#8a6a4a] tabular-nums">{posicoes.get(l.id)}</span>
+                  <Logo l={{ nome: l.nome, logo: l.img }} className={`w-12 h-12 border border-[#F0E8DD] ${aba === "produtos" ? "rounded-[8px]" : "rounded-full"}`} />
+                  <span className="flex-1 min-w-0">
+                    <span className="flex items-center gap-1 text-[13.5px] font-bold text-[#2B1A10]"><span className="truncate">{l.nome}</span>{l.verificada && <BadgeCheck className="w-3.5 h-3.5 flex-shrink-0 text-[#0053E2]" />}</span>
+                    <span className="flex items-center gap-2 text-[11.5px] text-gray-500">{l.detalhe}{l.nota > 0 && <span className="flex items-center gap-0.5"><Star className="w-3 h-3 text-[#F5A623] fill-[#F5A623]" />{l.nota.toFixed(1)}</span>}</span>
+                    <span className="block mt-1 h-1.5 rounded-full bg-[#F6F2EC]"><span className="block h-full rounded-full bg-[#F97316]" style={{ width: `${Math.round((l.vendas / maximo) * 100)}%` }} /></span>
+                  </span>
+                  <span className="text-right text-[12px] font-extrabold text-[#14100c] tabular-nums">{l.vendas}<span className="block text-[10px] font-normal text-gray-500">vendidos</span></span>
+                </Link>
+              </li>
+            ))}
+            {!resto.length && <li className="p-4 text-center text-[13px] text-gray-500">{q ? "Nada com esse nome." : "São só estes por agora."}</li>}
+          </ol>
+        </>
+      )}
     </div>
   );
 };

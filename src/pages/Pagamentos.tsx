@@ -10,7 +10,7 @@ const situacao = (o: any) => {
   if (o.status === "cancelled") return { nome: "Cancelado", cor: "#6b6258", fundo: "#F1EDE8" };
   if (o.payment_rejection_reason) return { nome: "Recusado", cor: "#A5121F", fundo: "#FDECEC" };
   if (o.payment_verified || o.status === "delivered") return { nome: "Pago", cor: "#0F5C34", fundo: "#E2F4E9" };
-  if (o.payment_method === "cash_on_delivery") return { nome: "Pagas na entrega", cor: "#0B45B5", fundo: "#E6EEFF" };
+  if (o.payment_method === "cash_on_delivery") return { nome: "Paga na entrega", cor: "#0B45B5", fundo: "#E6EEFF" };
   if (o.payment_proof_url) return { nome: "Em verificação", cor: "#B45309", fundo: "#FEF3C7" };
   return { nome: "Por pagar", cor: "#B45309", fundo: "#FEF3C7" };
 };

@@ -74,7 +74,7 @@ const Cupoes = () => {
           return (
             <article key={c.id} className="flex rounded-[14px] border border-[#F6D3B5] bg-white overflow-hidden">
               <div className="w-[104px] flex-shrink-0 flex flex-col items-center justify-center text-center text-white p-2" style={{ background: "linear-gradient(160deg,#F97316,#C2410C)" }}>
-                <span className="text-[21px] font-extrabold leading-tight">{valor(c)}</span>
+                <span className={`font-extrabold leading-tight whitespace-nowrap ${valor(c).length > 4 ? "text-[17px]" : "text-[24px]"}`}>{valor(c)}</span>
                 <span className="text-[11px] font-bold opacity-90">de desconto</span>
               </div>
               <div className="flex-1 min-w-0 p-3 border-l-2 border-dashed border-[#F6D3B5]">
