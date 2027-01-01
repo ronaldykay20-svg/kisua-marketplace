@@ -19,10 +19,11 @@ const useCountdown = (endDate: string | null) => {
     const i = setInterval(tick, 1000);
     return () => clearInterval(i);
   }, [endDate]);
-  const h = String(Math.floor(t / 3600)).padStart(2, "0");
+  const d = Math.floor(t / 86400);
+  const h = String(Math.floor(t / 3600) % 24).padStart(2, "0");
   const m = String(Math.floor((t % 3600) / 60)).padStart(2, "0");
   const s = String(t % 60).padStart(2, "0");
-  return { h, m, s, total: t };
+  return { d, h, m, s, total: t };
 };
 
 const TimerBox = ({ value, label, compact }: { value: string; label: string; compact?: boolean }) => (
@@ -54,7 +55,7 @@ const HeroSection = ({
   bidsCount,
 }: {
   auction: any;
-  countdown: { h: string; m: string; s: string };
+  countdown: { d: number; h: string; m: string; s: string };
   bidsCount: number;
 }) => {
   if (!auction) {
@@ -80,7 +81,7 @@ const HeroSection = ({
   }
 
   return (
-    <div className="relative w-full overflow-hidden" style={{ minHeight: 260, maxHeight: 340 }}>
+    <div className="relative overflow-hidden mx-3 md:mx-auto md:max-w-5xl mt-1 rounded-[16px]" style={{ minHeight: 260, maxHeight: 340 }}>
       {auction.image_url ? (
         <img
           src={auction.image_url}
@@ -135,6 +136,7 @@ const HeroSection = ({
             </p>
           </div>
           <div className="flex gap-1.5">
+            {countdown.d > 0 && <TimerBox value={`${countdown.d}d`} label="D" compact />}
             <TimerBox value={countdown.h} label="H" compact />
             <TimerBox value={countdown.m} label="M" compact />
             <TimerBox value={countdown.s} label="S" compact />
@@ -157,12 +159,12 @@ const HowItWorks = () => (
   <section className="container mx-auto px-3 mt-5">
     <div className="grid grid-cols-3 gap-2">
       {HOW_IT_WORKS.map((step, i) => (
-        <div key={step.title} className="rounded-2xl p-3 text-center bg-card border border-border">
+        <div key={step.title} className="rounded-[14px] p-3 text-center bg-card border border-[#EFE7DC]">
           <div
             className="w-9 h-9 rounded-full flex items-center justify-center mx-auto mb-2"
-            style={{ background: "rgba(200,169,126,0.15)" }}
+            style={{ background: "#FFF1E6" }}
           >
-            <step.icon className="w-4 h-4" style={{ color: "#a07a4a" }} />
+            <step.icon className="w-4 h-4" style={{ color: "#E8531F" }} />
           </div>
           <p className="text-[11px] font-black text-foreground leading-tight mb-1">
             {i + 1}. {step.title}
@@ -184,10 +186,10 @@ const TRUST_BADGES = [
 
 const TrustBadges = () => (
   <section className="container mx-auto px-3 mt-4">
-    <div className="flex items-center justify-between gap-2 rounded-2xl px-3 py-3 bg-card border border-border">
+    <div className="flex items-center justify-between gap-2 rounded-[14px] px-3 py-3 bg-card border border-[#EFE7DC]">
       {TRUST_BADGES.map(b => (
         <div key={b.label} className="flex flex-col items-center flex-1 text-center gap-1">
-          <b.icon className="w-4 h-4" style={{ color: "#a07a4a" }} />
+          <b.icon className="w-4 h-4" style={{ color: "#E8531F" }} />
           <span className="text-[9px] font-bold text-muted-foreground leading-tight">{b.label}</span>
         </div>
       ))}
@@ -233,7 +235,7 @@ const BidModal = ({
       onClick={onClose}
     >
       <div
-        className="bg-card border border-border rounded-2xl p-5 w-[90vw] max-w-sm shadow-xl"
+        className="bg-card border border-[#EFE7DC] rounded-[14px] p-5 w-[90vw] max-w-sm shadow-xl"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-3">
@@ -279,7 +281,7 @@ const BidModal = ({
           step={Number(auction.bid_increment || 1000)}
           value={value}
           onChange={e => setValue(Number(e.target.value))}
-          className="w-full mt-1 mb-1 px-3 py-2 border border-border rounded-xl text-sm font-bold text-foreground bg-background focus:outline-none focus:ring-2 focus:ring-amber-400"
+          className="w-full mt-1 mb-1 px-3 py-2 border border-[#EFE7DC] rounded-xl text-sm font-bold text-foreground bg-background focus:outline-none focus:ring-2 focus:ring-amber-400"
         />
         {value < minBid && (
           <p className="text-[11px] text-destructive mb-2">
@@ -290,7 +292,7 @@ const BidModal = ({
           onClick={() => value >= minBid && onConfirm(value)}
           disabled={value < minBid}
           className="w-full mt-3 py-2.5 rounded-xl font-bold text-sm text-white transition disabled:opacity-50"
-          style={{ background: "linear-gradient(135deg,#c8a97e,#a07a4a)" }}
+          style={{ background: "#F97316" }}
         >
           CONTINUAR — {value.toLocaleString("pt-AO")} Kz
         </button>
@@ -364,7 +366,7 @@ const ProofModal = ({
       onClick={onClose}
     >
       <div
-        className="bg-card border border-border rounded-2xl p-5 w-[90vw] max-w-sm shadow-xl max-h-[90vh] overflow-y-auto"
+        className="bg-card border border-[#EFE7DC] rounded-[14px] p-5 w-[90vw] max-w-sm shadow-xl max-h-[90vh] overflow-y-auto"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-3">
@@ -410,7 +412,7 @@ const ProofModal = ({
                       toast.success("Copiado!");
                     }}
                     className="p-1.5 rounded-lg"
-                    style={{ background: "rgba(200,169,126,0.2)", color: "#a07a4a" }}
+                    style={{ background: "rgba(200,169,126,0.2)", color: "#E8531F" }}
                   >
                     <Copy className="w-3.5 h-3.5" />
                   </button>
@@ -430,7 +432,7 @@ const ProofModal = ({
           placeholder="Referência da transferência (opcional)"
           value={reference}
           onChange={e => setReference(e.target.value)}
-          className="w-full mb-2 px-3 py-2 border border-border rounded-xl text-sm text-foreground bg-background focus:outline-none focus:ring-2 focus:ring-amber-400"
+          className="w-full mb-2 px-3 py-2 border border-[#EFE7DC] rounded-xl text-sm text-foreground bg-background focus:outline-none focus:ring-2 focus:ring-amber-400"
         />
         <input
           ref={fileRef}
@@ -450,7 +452,7 @@ const ProofModal = ({
           onClick={handleSubmit}
           disabled={!file || uploading}
           className="w-full mt-2 py-2.5 rounded-xl font-bold text-sm text-white transition disabled:opacity-50"
-          style={{ background: "linear-gradient(135deg,#c8a97e,#a07a4a)" }}
+          style={{ background: "#F97316" }}
         >
           {uploading ? "Enviando..." : "ENVIAR COMPROVANTE"}
         </button>
@@ -460,10 +462,10 @@ const ProofModal = ({
 };
 
 const CardTimerInline = ({ ends_at }: { ends_at: string }) => {
-  const { h, m, s } = useCountdown(ends_at);
+  const { d, h, m, s } = useCountdown(ends_at);
   return (
     <span className="text-[10px] font-bold text-white tabular-nums">
-      {h}:{m}:{s}
+      {d > 0 ? `${d}d ${h}h` : `${h}:${m}:${s}`}
     </span>
   );
 };
@@ -475,9 +477,9 @@ const LeilaoEmBreve = () => {
       <div className="flex-1 flex flex-col items-center justify-center text-center px-6 py-16">
         <div
           className="w-16 h-16 rounded-full flex items-center justify-center mb-4"
-          style={{ background: "rgba(200,169,126,0.15)" }}
+          style={{ background: "#FFF1E6" }}
         >
-          <Sparkles className="w-8 h-8" style={{ color: "#a07a4a" }} />
+          <Sparkles className="w-8 h-8" style={{ color: "#E8531F" }} />
         </div>
         <h1 className="text-2xl font-black text-foreground mb-2">Leilões — Em breve</h1>
         <p className="text-sm text-muted-foreground max-w-sm">
@@ -487,7 +489,7 @@ const LeilaoEmBreve = () => {
         <button
           onClick={() => navigate("/")}
           className="mt-6 px-5 py-2.5 rounded-xl text-sm font-bold text-white"
-          style={{ background: "linear-gradient(135deg,#c8a97e,#a07a4a)" }}
+          style={{ background: "#F97316" }}
         >
           Voltar à página inicial
         </button>
@@ -591,7 +593,7 @@ const Leilao = () => {
   if (loadingAccess) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
-        <Loader2 className="w-6 h-6 animate-spin" style={{ color: "#c8a97e" }} />
+        <Loader2 className="w-6 h-6 animate-spin" style={{ color: "#E8531F" }} />
       </div>
     );
   }
@@ -631,7 +633,7 @@ const Leilao = () => {
       {displayed && (
         <div className="px-3 mt-3">
           <div
-            className="rounded-2xl p-4 text-center shadow-sm"
+            className="rounded-[14px] p-4 text-center shadow-sm"
             style={{
               background: "#ffffff",
               border: "1px solid #e5e7eb",
@@ -644,6 +646,12 @@ const Leilao = () => {
               Leilão termina em
             </p>
             <div className="flex justify-center gap-3">
+              {countdown.d > 0 && (
+                <>
+                  <TimerBox value={String(countdown.d)} label={countdown.d === 1 ? "Dia" : "Dias"} />
+                  <span className="text-2xl font-black text-[#1a1a1a] self-start mt-2">:</span>
+                </>
+              )}
               <TimerBox value={countdown.h} label="Horas" />
               <span
                 className="text-3xl font-black self-start mt-1"
@@ -666,7 +674,7 @@ const Leilao = () => {
 
       {isLoading && (
         <div className="flex justify-center py-10">
-          <Loader2 className="w-6 h-6 animate-spin" style={{ color: "#c8a97e" }} />
+          <Loader2 className="w-6 h-6 animate-spin" style={{ color: "#E8531F" }} />
         </div>
       )}
 
@@ -681,7 +689,7 @@ const Leilao = () => {
 
       {displayed && (
         <section className="container mx-auto px-3 mt-4">
-          <div className="rounded-2xl overflow-hidden shadow-lg border border-border">
+          <div className="rounded-[14px] overflow-hidden shadow-lg border border-[#EFE7DC]">
             <div className="relative aspect-video overflow-hidden bg-muted">
               {displayed.image_url ? (
                 <img
@@ -697,7 +705,7 @@ const Leilao = () => {
               {displayed.is_featured && (
                 <span
                   className="absolute top-2 left-2 px-2 py-1 rounded-lg text-[10px] font-black text-white"
-                  style={{ background: "linear-gradient(135deg,#c8a97e,#a07a4a)" }}
+                  style={{ background: "#F97316" }}
                 >
                   DESTAQUE
                 </span>
@@ -747,7 +755,7 @@ const Leilao = () => {
               <button
                 onClick={() => openBidModal(displayed)}
                 className="w-full py-3 rounded-xl font-black text-sm text-white transition shadow-md active:scale-95"
-                style={{ background: "linear-gradient(135deg,#c8a97e,#a07a4a)" }}
+                style={{ background: "#F97316" }}
               >
                 🔨 DAR LANCE
               </button>
@@ -781,7 +789,7 @@ const Leilao = () => {
                       </div>
                       <span
                         className="font-black"
-                        style={idx === 0 ? { color: "#a07a4a" } : {}}
+                        style={idx === 0 ? { color: "#E8531F" } : {}}
                       >
                         {Number(b.amount).toLocaleString("pt-AO")} Kz
                       </span>
@@ -807,7 +815,7 @@ const Leilao = () => {
               }`}
               style={
                 activeCategory === c.label
-                  ? { background: "linear-gradient(135deg,#c8a97e,#a07a4a)", borderColor: "transparent" }
+                  ? { background: "#F97316", borderColor: "transparent" }
                   : {}
               }
             >
@@ -822,7 +830,7 @@ const Leilao = () => {
         <section className="container mx-auto px-3 mt-4">
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-sm font-black text-foreground uppercase tracking-wide flex items-center gap-1.5">
-              <Trophy className="w-4 h-4" style={{ color: "#c8a97e" }} /> Leilões em Andamento
+              <Trophy className="w-4 h-4" style={{ color: "#E8531F" }} /> Leilões em Andamento
             </h2>
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -830,7 +838,7 @@ const Leilao = () => {
               <div
                 key={a.id}
                 onClick={() => setSelectedAuction(a)}
-                className="rounded-2xl overflow-hidden shadow-md border border-border cursor-pointer group active:scale-95 transition bg-card"
+                className="rounded-[14px] overflow-hidden shadow-md border border-[#EFE7DC] cursor-pointer group active:scale-95 transition bg-card"
               >
                 <div className="relative aspect-square overflow-hidden bg-muted">
                   {a.image_url ? (
@@ -865,7 +873,7 @@ const Leilao = () => {
                       openBidModal(a);
                     }}
                     className="w-full py-2 rounded-xl text-[11px] font-black text-white transition active:scale-95"
-                    style={{ background: "linear-gradient(135deg,#c8a97e,#a07a4a)" }}
+                    style={{ background: "#F97316" }}
                   >
                     DAR LANCE
                   </button>
@@ -878,7 +886,7 @@ const Leilao = () => {
 
       <section className="container mx-auto px-3 mt-5 grid grid-cols-1 md:grid-cols-2 gap-3">
         <div
-          className="rounded-2xl p-5 flex flex-col justify-center"
+          className="rounded-[14px] p-5 flex flex-col justify-center"
           style={{ background: "linear-gradient(135deg,#1e3a8a,#1e40af)" }}
         >
           <div className="flex items-center gap-2 mb-1">
@@ -889,13 +897,13 @@ const Leilao = () => {
           <button
             onClick={() => navigate("/auth")}
             className="self-start px-4 py-2 rounded-xl text-xs font-bold text-white"
-            style={{ background: "linear-gradient(135deg,#c8a97e,#a07a4a)" }}
+            style={{ background: "#F97316" }}
           >
             CADASTRE-SE
           </button>
         </div>
         <div
-          className="rounded-2xl p-5 flex flex-col justify-center"
+          className="rounded-[14px] p-5 flex flex-col justify-center"
           style={{ background: "linear-gradient(135deg,#14532d,#166534)" }}
         >
           <div className="flex items-center gap-2 mb-1">
@@ -915,7 +923,7 @@ const Leilao = () => {
             {finished.map((a: any) => (
               <div
                 key={a.id}
-                className="rounded-2xl overflow-hidden border border-border opacity-80 bg-card"
+                className="rounded-[14px] overflow-hidden border border-[#EFE7DC] opacity-80 bg-card"
               >
                 <div className="relative aspect-square overflow-hidden bg-muted">
                   {a.image_url ? (

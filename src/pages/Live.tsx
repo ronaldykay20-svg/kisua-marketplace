@@ -2321,8 +2321,7 @@ const ReleaseCard = ({
 
   return (
     <div onClick={onClick}
-      className="group relative rounded-2xl overflow-hidden cursor-pointer shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
-      style={{ background: cream }}>
+      className="group relative rounded-[14px] border border-[#EFE7DC] bg-white overflow-hidden cursor-pointer hover:shadow-lg transition-shadow">
       <div className="relative aspect-video overflow-hidden bg-gray-900">
         {release.thumbnail_url
           ? <img src={release.thumbnail_url} alt={release.title}
@@ -2344,7 +2343,7 @@ const ReleaseCard = ({
         )}
         {expired && (
           <div className="absolute top-2 left-2 px-2 py-1 rounded-lg" style={{ background: "rgba(40,40,40,0.80)" }}>
-            <span className="text-[10px] font-bold text-white">TERMINADO</span>
+            <span className="text-[10px] font-bold text-white">VER DE NOVO</span>
           </div>
         )}
         {release.video_duration_s && (
@@ -2353,7 +2352,7 @@ const ReleaseCard = ({
           </div>
         )}
         {!upcoming && (
-          <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+          <div className="absolute inset-0 flex items-center justify-center">
             <div className="w-14 h-14 rounded-full flex items-center justify-center shadow-xl" style={{ background: "rgba(255,255,255,0.92)" }}>
               <Play className="w-6 h-6 ml-1" style={{ color: brown }} />
             </div>
@@ -2496,7 +2495,7 @@ const Lancamentos = () => {
   const ended    = releases.filter(isExpired);
 
   return (
-    <div className="min-h-screen" style={{ background: "#faf6f0" }}>
+    <div className="pdp-body min-h-screen bg-white">
       <style>{`
         @keyframes relPulse {
           0%,100% { box-shadow:0 0 0 0 currentColor;opacity:1; }
@@ -2504,67 +2503,32 @@ const Lancamentos = () => {
         }
       `}</style>
 
-      <div className="sticky top-0 z-40" style={{
-        background: `linear-gradient(160deg,${cream} 0%,${sand} 60%,#C9A87C 100%)`,
-        borderBottom: `1px solid rgba(74,46,10,0.15)`,
-        boxShadow: "0 2px 16px rgba(74,46,10,0.12)",
-      }}>
-        <div className="max-w-screen-xl mx-auto px-4 md:px-6 py-3 md:py-4">
-          <div className="flex items-center gap-3 md:gap-4">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-2xl flex items-center justify-center flex-shrink-0"
-                style={{ background: "rgba(245,200,66,0.18)", border: "1px solid rgba(245,200,66,0.35)" }}>
-                <Film className="w-4 h-4" style={{ color: brown }} />
-              </div>
-              <div className="hidden md:block">
-                <h1 className="text-lg font-black" style={{ color: brown }}>Lançamentos</h1>
-                <p className="text-[11px]" style={{ color: sandDark }}>Vídeos programados com produtos em destaque</p>
-              </div>
-              <h1 className="md:hidden text-base font-black" style={{ color: brown }}>Lançamentos</h1>
-            </div>
-            <div className="flex-1" />
-            {canPublish && (
-              <button onClick={() => setShowCreate(true)}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-black text-white flex-shrink-0 transition active:scale-95"
-                style={{ background: myCount >= MAX_RELEASES ? "#ccc" : `linear-gradient(135deg, ${sandDark}, ${brown})` }}>
-                <Plus className="w-4 h-4" />
-                <span className="hidden md:inline">Criar lançamento</span>
-                <span className="md:hidden">Criar</span>
-                {myCount > 0 && (
-                  <span className="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black"
-                    style={{ background: myCount >= MAX_RELEASES ? "rgba(229,57,53,0.8)" : "rgba(255,255,255,0.25)" }}>
-                    {myCount}/{MAX_RELEASES}
-                  </span>
-                )}
-              </button>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2 mt-3 pb-1 overflow-x-auto no-scrollbar">
-            {[
-              { key: "all",      label: "Todos",         count: releases.length },
-              { key: "live",     label: "Ao vivo agora", count: liveNow.length  },
-              { key: "upcoming", label: "Próximos",      count: upcoming.length },
-              { key: "ended",    label: "Terminados",    count: ended.length    },
-            ].map(f => (
-              <button key={f.key} onClick={() => setFilter(f.key as any)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all flex-shrink-0"
-                style={{
-                  background: filter === f.key ? brown : "rgba(74,46,10,0.10)",
-                  color: filter === f.key ? "white" : brown,
-                  border: `1px solid ${filter === f.key ? "transparent" : "rgba(74,46,10,0.15)"}`,
-                }}>
-                {f.key === "live" && f.count > 0 && <PulseDot color={filter === f.key ? "#fff" : "#E53935"} />}
-                {f.label}
-                {f.count > 0 && (
-                  <span className="px-1.5 rounded-full text-[10px]"
-                    style={{ background: filter === f.key ? "rgba(255,255,255,0.20)" : brownLight, color: filter === f.key ? "white" : brown }}>
-                    {f.count}
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
+      <div className="max-w-screen-xl mx-auto px-3 md:px-6 pt-1">
+        <header className="relative overflow-hidden rounded-[16px] text-white p-4 md:p-7" style={{ background: "linear-gradient(120deg,#1a0a02,#6e2718)" }}>
+          <Film aria-hidden className="absolute -right-4 -bottom-5 w-32 h-32 text-white/10" strokeWidth={1.4} />
+          <h1 className="relative text-[27px] md:text-[38px] font-extrabold leading-tight" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>Lançamentos</h1>
+          <p className="relative text-[13.5px] text-white/85">Vídeos das lojas, com os produtos à mão para comprar.</p>
+          {canPublish && (
+            <button onClick={() => setShowCreate(true)} disabled={myCount >= MAX_RELEASES}
+              className="relative mt-3 h-10 px-4 inline-flex items-center gap-1.5 rounded-full bg-[#F97316] text-white text-[13px] font-extrabold disabled:opacity-50">
+              <Plus className="w-4 h-4" /> Criar lançamento{myCount > 0 ? ` (${myCount}/${MAX_RELEASES})` : ""}
+            </button>
+          )}
+        </header>
+        <div className="flex gap-1.5 overflow-x-auto scrollbar-hide -mx-3 px-3 md:mx-0 md:px-0 pt-2.5">
+          {[
+            { key: "all",      label: "Todos",         count: releases.length },
+            { key: "live",     label: "Ao vivo agora", count: liveNow.length  },
+            { key: "upcoming", label: "Próximos",      count: upcoming.length },
+            { key: "ended",    label: "Já passaram",   count: ended.length    },
+          ].map(f => (
+            <button key={f.key} aria-pressed={filter === f.key} onClick={() => setFilter(f.key as any)}
+              className={`flex-shrink-0 h-9 px-3.5 flex items-center gap-1.5 rounded-full border text-[13px] whitespace-nowrap ${filter === f.key ? "bg-[#2B1A10] border-[#2B1A10] text-white font-extrabold" : "bg-white border-[#E5DACB] text-[#3D1C08] font-semibold"}`}>
+              {f.key === "live" && f.count > 0 && <PulseDot color={filter === f.key ? "#fff" : "#E53935"} />}
+              {f.label}
+              {f.count > 0 && <span className="opacity-60">{f.count}</span>}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -2573,35 +2537,8 @@ const Lancamentos = () => {
 
         {!isLoading && (
           <>
-            {canPublish && (
-              <div className="mb-6 rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center gap-4"
-                style={{ background: `linear-gradient(135deg,${brown} 0%,#2d1206 100%)` }}>
-                <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0" style={{ background: "rgba(245,200,66,0.15)" }}>
-                    <Zap className="w-5 h-5" style={{ color: gold }} />
-                  </div>
-                  <div>
-                    <p className="text-sm font-black text-white">
-                      {myCount >= MAX_RELEASES
-                        ? "Limite atingido — elimina um lançamento para publicar novo"
-                        : `${MAX_RELEASES - myCount} slot${MAX_RELEASES - myCount !== 1 ? "s" : ""} disponível${MAX_RELEASES - myCount !== 1 ? "s" : ""}`}
-                    </p>
-                    <p className="text-[11px] text-white/60 mt-0.5">
-                      Cada lançamento pode ter até 5 produtos novos · vídeo máx. 7 min
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 sm:ml-auto flex-wrap">
-                  {Array.from({ length: MAX_RELEASES }).map((_, i) => (
-                    <div key={i} className="w-3 h-3 rounded-full" style={{ background: i < myCount ? gold : "rgba(255,255,255,0.20)" }} />
-                  ))}
-                  <button onClick={() => setShowCreate(true)} disabled={myCount >= MAX_RELEASES}
-                    className="ml-2 flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black"
-                    style={{ background: myCount >= MAX_RELEASES ? "rgba(255,255,255,0.15)" : gold, color: myCount >= MAX_RELEASES ? "rgba(255,255,255,0.5)" : brown }}>
-                    <Plus className="w-3.5 h-3.5" /> Novo
-                  </button>
-                </div>
-              </div>
+            {canPublish && myCount >= MAX_RELEASES && (
+              <p className="mb-4 rounded-[12px] border border-[#F6D3B5] bg-[#FFF8F1] p-3 text-[13px] text-[#3D1C08]">Chegaste ao limite de {MAX_RELEASES} lançamentos. Elimina um para publicar outro.</p>
             )}
 
             {filter === "all" && liveNow.length > 0 && (
@@ -2624,16 +2561,15 @@ const Lancamentos = () => {
             )}
 
             {filtered.length === 0 ? (
-              <div className="rounded-2xl py-16 text-center" style={{ background: cream, border: `1px dashed rgba(74,46,10,0.20)` }}>
-                <Film className="w-10 h-10 mx-auto mb-3" style={{ color: sandDark, opacity: 0.4 }} />
-                <p className="text-sm font-bold" style={{ color: sandDark }}>Nenhum lançamento</p>
-                {canPublish && (
-                  <button onClick={() => setShowCreate(true)}
-                    className="mt-4 flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-black text-white mx-auto"
-                    style={{ background: `linear-gradient(135deg, ${sandDark}, ${brown})` }}>
-                    <Plus className="w-4 h-4" /> Criar primeiro lançamento
-                  </button>
-                )}
+              <div className="rounded-[14px] border border-[#EFE7DC] py-12 px-4 text-center">
+                <Film className="w-10 h-10 mx-auto text-[#E8531F]" />
+                <p className="mt-2 text-[15px] font-extrabold text-[#2B1A10]">
+                  {filter === "live" ? "Nada ao vivo agora" : filter === "upcoming" ? "Nada marcado" : filter === "ended" ? "Ainda nada passou" : "Ainda não há lançamentos"}
+                </p>
+                <div className="mt-3 flex justify-center gap-2">
+                  {filter !== "all" && releases.length > 0 && <button onClick={() => setFilter("all")} className="h-10 px-5 rounded-full bg-[#F97316] text-white text-[13px] font-extrabold">Ver todos</button>}
+                  <button onClick={() => navigate("/vendedores")} className="h-10 px-5 rounded-full border border-[#E5DACB] text-[13px] font-extrabold text-[#3D1C08]">Ver lojas</button>
+                </div>
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
