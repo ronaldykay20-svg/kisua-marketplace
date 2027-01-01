@@ -1,4 +1,5 @@
 import { useState, useMemo, useRef } from "react";
+import { idGeo } from "@/hooks/useFreight";
 import {
   useAdminFreightCompanies,
   FreightCompany,
@@ -304,13 +305,13 @@ export default function AdminFreightCompaniesTab() {
     const ok = await saveRate({
       id: rateForm.id,
       company_id: rateForm.company_id,
-      origin_province_id: Number(rateForm.origin_province_id),
-      dest_province_id: Number(rateForm.dest_province_id),
+      origin_province_id: idGeo(rateForm.origin_province_id),
+      dest_province_id: idGeo(rateForm.dest_province_id),
       origin_municipality_id: rateForm.origin_municipality_id
-        ? Number(rateForm.origin_municipality_id)
+        ? idGeo(rateForm.origin_municipality_id)
         : null,
       dest_municipality_id: rateForm.dest_municipality_id
-        ? Number(rateForm.dest_municipality_id)
+        ? idGeo(rateForm.dest_municipality_id)
         : null,
       material_type_id: rateForm.material_type_id
         ? Number(rateForm.material_type_id)

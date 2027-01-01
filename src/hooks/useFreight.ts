@@ -245,6 +245,10 @@ async function saveDestMunicipalityPackage(
   await supabase.from(table).insert(rows);
 }
 
+// Os ids de província e município são números numa base e UUID noutra
+// (a de teste). Converte só quando o texto é mesmo um número.
+export const idGeo = (v: string | number): any => (/^\d+$/.test(String(v)) ? Number(v) : v);
+
 // ─── useFreight (base / checkout) ────────────────────────────────────────────
 
 export function useFreight() {
@@ -278,8 +282,8 @@ export function useFreight() {
   }, []);
 
   const getMunicipalitiesByProvince = useCallback(
-    (provinceId: number): Municipality[] =>
-      municipalities.filter((m) => m.province_id === provinceId),
+    (provinceId: number | string): Municipality[] =>
+      municipalities.filter((m) => String(m.province_id) === String(provinceId)),
     [municipalities]
   );
 

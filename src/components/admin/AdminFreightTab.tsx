@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { useAdminFreight, FreightZone, FreightSettings } from "@/hooks/useFreight";
+import { useAdminFreight, FreightZone, FreightSettings, idGeo } from "@/hooks/useFreight";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -369,14 +369,14 @@ export default function AdminFreightTab() {
     const payload = {
       id: form.id,
       zone_type: form.zone_type,
-      origin_province_id: Number(form.origin_province_id),
+      origin_province_id: idGeo(form.origin_province_id),
       origin_municipality_id: form.origin_municipality_id
-        ? Number(form.origin_municipality_id)
+        ? idGeo(form.origin_municipality_id)
         : null,
-      dest_province_id: Number(form.dest_province_id),
+      dest_province_id: idGeo(form.dest_province_id),
       dest_municipality_id:
         form.dest_municipality_mode === "single" && form.dest_municipality_id
-          ? Number(form.dest_municipality_id)
+          ? idGeo(form.dest_municipality_id)
           : null,
       dest_municipality_ids:
         form.dest_municipality_mode === "multiple"
@@ -503,11 +503,11 @@ export default function AdminFreightTab() {
   // ── Municípios disponíveis no formulário ───────────────────────────────────
 
   const originMunicipalities = form.origin_province_id
-    ? getMunicipalitiesByProvince(Number(form.origin_province_id))
+    ? getMunicipalitiesByProvince(idGeo(form.origin_province_id))
     : [];
 
   const destMunicipalities = form.dest_province_id
-    ? getMunicipalitiesByProvince(Number(form.dest_province_id))
+    ? getMunicipalitiesByProvince(idGeo(form.dest_province_id))
     : [];
 
   const showMunicipalities = form.zone_type === "intra_municipal";

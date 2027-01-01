@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { idGeo } from "@/hooks/useFreight";
 import { Store, TrendingUp, Shield, Users, CheckCircle2, Loader2, ArrowLeft, ArrowRight, Upload, X, Building2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -131,8 +132,8 @@ const VenderKwanza = () => {
         whatsapp: form.whatsapp.trim() || null,
         website: form.website.trim() || null,
         address: form.address.trim() || null,
-        province_id: form.province_id ? Number(form.province_id) : null,
-        municipality_id: form.municipality_id ? Number(form.municipality_id) : null,
+        province_id: form.province_id ? idGeo(form.province_id) : null,
+        municipality_id: form.municipality_id ? idGeo(form.municipality_id) : null,
         logo_url: form.logo_url || null,
         cover_url: form.cover_url || null,
         is_legalized: form.is_legalized,

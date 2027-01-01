@@ -9,7 +9,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import FreightCalculator from "@/components/freight/FreightCalculator";
-import { useFreight } from "@/hooks/useFreight";
+import { useFreight, idGeo } from "@/hooks/useFreight";
 import { validateCouponCode, redeemCouponCode, fetchWalletCoupons, markWalletCouponUsed, ValidateCouponResult, WalletCoupon } from "@/lib/coupons";
 import { trackEvent } from "@/lib/analytics";
 import { isFreeShippingEligible } from "@/lib/freeShipping";
@@ -176,7 +176,7 @@ const Checkout = () => {
   }, []);
 
   const municipalities = address.provinceId
-    ? getMunicipalitiesByProvince(Number(address.provinceId))
+    ? getMunicipalitiesByProvince(idGeo(address.provinceId))
     : [];
 
   const productIds = cartItems.map((item: any) => item.product_id);

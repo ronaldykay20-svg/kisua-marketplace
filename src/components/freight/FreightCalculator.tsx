@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { useFreight, useCheckoutFreight, DeliveryType } from "@/hooks/useFreight";
+import { useFreight, useCheckoutFreight, DeliveryType, idGeo } from "@/hooks/useFreight";
 import { Badge } from "@/components/ui/badge";
 import {
   Truck,
@@ -735,7 +735,7 @@ function AddressSelector({ onMunicipalitySelect, selectedCode }: AddressSelector
   const [selectedProvince, setSelectedProvince] = useState("");
 
   const municipalities = selectedProvince
-    ? getMunicipalitiesByProvince(Number(selectedProvince))
+    ? getMunicipalitiesByProvince(idGeo(selectedProvince))
     : [];
 
   return (

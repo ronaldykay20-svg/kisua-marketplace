@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { idGeo } from "@/hooks/useFreight";
 import { Save, Upload, X, User, Image as ImageIcon, AlertTriangle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -65,8 +66,8 @@ const SellerProfileEditor = ({ seller }: Props) => {
           phone: form.phone || null,
           whatsapp: form.whatsapp || null,
           email: form.email || null,
-          province_id: form.province_id ? Number(form.province_id) : null,
-          municipality_id: form.municipality_id ? Number(form.municipality_id) : null,
+          province_id: form.province_id ? idGeo(form.province_id) : null,
+          municipality_id: form.municipality_id ? idGeo(form.municipality_id) : null,
           municipality_code: form.municipality_code || null,
           address: form.address || null,
           website: form.website || null,

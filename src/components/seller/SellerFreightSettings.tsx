@@ -3,8 +3,7 @@ import {
   useSellerFreight,
   useFreight,
   FreightMode,
-  FreightZoneTier,
-} from "@/hooks/useFreight";
+  FreightZoneTier, idGeo } from "@/hooks/useFreight";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -293,9 +292,9 @@ export default function SellerFreightSettings({ sellerId }: Props) {
       freight_mode: selectedMode,
       custom_default_price_kwz: customDefault ? Number(customDefault) : null,
       pickup_address: pickupAddress || null,
-      pickup_province_id: pickupProvinceId ? Number(pickupProvinceId) : null,
+      pickup_province_id: pickupProvinceId ? idGeo(pickupProvinceId) : null,
       pickup_municipality_id: pickupMunicipalityId
-        ? Number(pickupMunicipalityId)
+        ? idGeo(pickupMunicipalityId)
         : null,
       public_note: publicNote || null,
     });
@@ -448,14 +447,14 @@ export default function SellerFreightSettings({ sellerId }: Props) {
     const payload = {
       id: form.id,
       zone_type: form.zone_type,
-      origin_province_id: Number(form.origin_province_id),
+      origin_province_id: idGeo(form.origin_province_id),
       origin_municipality_id: form.origin_municipality_id
-        ? Number(form.origin_municipality_id)
+        ? idGeo(form.origin_municipality_id)
         : null,
-      dest_province_id: Number(form.dest_province_id),
+      dest_province_id: idGeo(form.dest_province_id),
       dest_municipality_id:
         form.dest_municipality_mode === "single" && form.dest_municipality_id
-          ? Number(form.dest_municipality_id)
+          ? idGeo(form.dest_municipality_id)
           : null,
       dest_municipality_ids:
         form.dest_municipality_mode === "multiple"
@@ -523,15 +522,15 @@ export default function SellerFreightSettings({ sellerId }: Props) {
   // ── Municípios disponíveis ─────────────────────────────────────────────────
 
   const originMunicipalities = form.origin_province_id
-    ? getMunicipalitiesByProvince(Number(form.origin_province_id))
+    ? getMunicipalitiesByProvince(idGeo(form.origin_province_id))
     : [];
 
   const destMunicipalities = form.dest_province_id
-    ? getMunicipalitiesByProvince(Number(form.dest_province_id))
+    ? getMunicipalitiesByProvince(idGeo(form.dest_province_id))
     : [];
 
   const pickupMunicipalities = pickupProvinceId
-    ? getMunicipalitiesByProvince(Number(pickupProvinceId))
+    ? getMunicipalitiesByProvince(idGeo(pickupProvinceId))
     : [];
 
   const showZones = selectedMode === "custom" || selectedMode === "mixed";
