@@ -13,6 +13,7 @@ import iconMenu from "@/assets/navbar/icon-menu.webp";
 import iconBell from "@/assets/navbar/icon-bell.webp";
 import zanguLogo from "@/assets/navbar/zangu-logo.webp";
 import HomeHeaderMovel from "@/components/home/HomeHeaderMovel";
+import MenuLateral from "@/components/MenuLateral";
 import { contacto } from "@/lib/telefone";
 
 // Reserva pra quando uma categoria não tem foto própria nem uma estática
@@ -113,7 +114,7 @@ const Navbar = () => {
     ? dbCategories.map((c: any) => ({
         id: c.id,
         name: c.name,
-        image: c.display_image_url || staticCategories.find((s) => s.name === c.name)?.image || CATEGORY_FALLBACK_IMG,
+        image: c.display_image_url || c.image_url || staticCategories.find((s) => s.name === c.name)?.image || CATEGORY_FALLBACK_IMG,
       }))
     : staticCategories.map((c) => ({ id: c.name, name: c.name, image: c.image }));
 
@@ -218,6 +219,8 @@ const Navbar = () => {
     },
     enabled: !!user,
   });
+
+  const fecharMenu = useCallback(() => setMenuOpen(false), []);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -683,94 +686,7 @@ const Navbar = () => {
       )}
 
       {/* ══ MENU LATERAL ══ */}
-      {menuOpen && (
-        <div className="fixed inset-0 z-[60] flex">
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setMenuOpen(false)} />
-          <div className="relative w-[85%] max-w-[320px] bg-card h-full overflow-y-auto flex flex-col animate-in slide-in-from-left duration-200">
-            <div className="flex items-center justify-between p-4"
-              style={{ background: `linear-gradient(135deg, ${cream} 0%, ${sand} 100%)` }}>
-              {user ? (
-                <div className="flex items-center gap-2.5">
-                  <div className="w-10 h-10 rounded-full flex items-center justify-center font-black text-base"
-                    style={{ background: brownLight, color: brown, border: `2px solid ${sandDark}` }}>
-                    {userDisplayName.charAt(0).toUpperCase()}
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold" style={{ color: brown }}>Ola, {userDisplayName}</p>
-                    <p className="text-[10px]" style={{ color: sandDark }}>{contacto(user.email)}</p>
-                  </div>
-                </div>
-              ) : (
-                <button onClick={() => { navigate("/auth"); setMenuOpen(false); }} className="flex items-center gap-2">
-                  <div className="w-9 h-9 rounded-full flex items-center justify-center" style={{ background: brownLight }}>
-                    <User className="w-5 h-5" style={{ color: brown }} />
-                  </div>
-                  <span className="text-sm font-bold" style={{ color: brown }}>Entrar / Registar</span>
-                </button>
-              )}
-              <button onClick={() => setMenuOpen(false)} className="w-8 h-8 rounded-full flex items-center justify-center" style={{ background: brownLight }}>
-                <X className="w-4 h-4" style={{ color: brown }} />
-              </button>
-            </div>
-            <div className="p-3 border-b border-border">
-              <div className="grid grid-cols-5 gap-1">
-                {quickLinks.map(link => (
-                  <button key={link.label} onClick={() => { navigate(link.path); setMenuOpen(false); }}
-                    className="flex flex-col items-center gap-1.5 py-2.5 rounded-xl hover:bg-muted transition-colors">
-                    <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: cream }}>
-                      <link.icon className="w-4 h-4" style={{ color: sandDark }} />
-                    </div>
-                    <span className="text-[9px] font-semibold text-foreground">{link.label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="flex-1 p-1">
-              <p className="text-[10px] font-bold uppercase tracking-wider px-3 pt-3 pb-2" style={{ color: sandDark }}>Categorias</p>
-              <div className="space-y-0.5">
-                {categories.map((cat: any) => (
-                  <button key={cat.name}
-                    onClick={() => { navigate(`/categoria/${encodeURIComponent(cat.name)}`); setMenuOpen(false); }}
-                    className="w-full flex items-center gap-3 px-3 py-2 hover:bg-muted rounded-xl transition-colors">
-                    <img
-                      src={cat.image}
-                      alt={cat.name}
-                      className="w-10 h-10 rounded-full object-cover border-2"
-                      style={{ borderColor: sand }}
-                      onError={(e) => { (e.target as HTMLImageElement).src = CATEGORY_FALLBACK_IMG; }}
-                    />
-                    <span className="text-sm font-medium text-foreground flex-1 text-left">{cat.name}</span>
-                    <ChevronRight className="w-4 h-4 text-muted-foreground" />
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="border-t border-border p-3 space-y-0.5">
-              {[
-                { label: "Minha conta",              path: "/conta" },
-                { label: "Meus pedidos",              path: "/pedidos" },
-                { label: "Favoritos",                 path: "/favoritos" },
-                { label: "Ajuda",                     path: "/ajuda" },
-                { label: "Vender no ZANGU",           path: "/vender" },
-                ...(!isAffiliate ? [{ label: "Criar Loja Dropshipping", path: "/criar-loja" }] : []),
-                { label: "Seja Fornecedor",           path: "/seja-fornecedor" },
-              ].map(link => (
-                <button key={link.label} onClick={() => { navigate(link.path); setMenuOpen(false); }}
-                  className="w-full text-left px-3 py-2.5 rounded-xl text-sm font-medium text-foreground hover:bg-muted transition-colors">
-                  {link.label}
-                </button>
-              ))}
-              {user && (
-                <button onClick={async () => { await signOut(); setMenuOpen(false); navigate("/"); }}
-                  className="w-full text-left px-3 py-2.5 rounded-xl text-sm font-medium flex items-center gap-2 hover:bg-red-50 transition-colors"
-                  style={{ color: "#E53935" }}>
-                  <LogOut className="w-4 h-4" /> Sair da conta
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      {menuOpen && <MenuLateral fechar={fecharMenu} afiliado={!!isAffiliate} />}
     </>
   );
 };

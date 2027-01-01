@@ -66,7 +66,7 @@ const Chuva = ({ onApanhar }: { onApanhar: () => void }) => {
   }) as React.CSSProperties;
 
   return (
-    <div className="zg-anima fixed inset-0 z-[80] overflow-hidden pointer-events-none">
+    <div className="zg-anima fixed inset-0 z-[50] overflow-hidden pointer-events-none">
       <style>{ESTILO}</style>
       {Array.from({ length: 30 }, (_, i) => (
         <span key={i} aria-hidden className="absolute top-0 w-2 h-3.5 rounded-[1px]"

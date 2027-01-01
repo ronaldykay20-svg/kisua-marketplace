@@ -42,7 +42,7 @@ const CategoryIconBar = () => {
   const categories = dbCategories && dbCategories.length > 0
     ? dbCategories.map((c: any) => ({
         name: c.name,
-        image: c.display_image_url || staticImages[c.name] || FALLBACK_IMG,
+        image: c.display_image_url || c.image_url || staticImages[c.name] || FALLBACK_IMG,
       }))
     : staticCategories.map((name) => ({ name, image: staticImages[name] }));
 
