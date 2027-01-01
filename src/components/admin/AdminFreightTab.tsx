@@ -380,7 +380,7 @@ export default function AdminFreightTab() {
           : null,
       dest_municipality_ids:
         form.dest_municipality_mode === "multiple"
-          ? form.dest_municipality_ids.map(Number)
+          ? form.dest_municipality_ids.map(idGeo)
           : [],
       price_kwz: form.pricing_model === "fixed" ? Number(form.price_kwz) : 0,
       has_express: form.has_express,

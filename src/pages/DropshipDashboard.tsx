@@ -100,7 +100,7 @@ export default function DropshipDashboard() {
 
       const { data: items, error } = await (supabase as any)
         .from("order_items")
-        .select("*, orders!inner(id, created_at, status, payment_verified, total_amount)")
+        .select("*, orders!inner(*)")
         .in("product_id", productIds)
         .order("created_at", { ascending: false })
         .limit(100);
@@ -121,7 +121,7 @@ export default function DropshipDashboard() {
             created_at: o.created_at,
             status: o.status,
             payment_verified: o.payment_verified,
-            total_amount: o.total_amount,
+            total_amount: o.total ?? o.total_amount,
             supplier_order_items: [],
           });
         }

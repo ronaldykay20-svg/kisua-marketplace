@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { idGeo } from "@/hooks/useFreight";
 import { useFreight } from "@/hooks/useFreight";
 import { Search, Truck, Loader2, Check } from "lucide-react";
 import { toast } from "sonner";
@@ -188,7 +189,7 @@ const AdminFreeShippingTab = () => {
               <select
                 value={provinceId ?? ""}
                 onChange={(e) => {
-                  setProvinceId(e.target.value ? Number(e.target.value) : null);
+                  setProvinceId(e.target.value ? idGeo(e.target.value) : null);
                   setMunicipalityIds([]);
                 }}
                 disabled={loadingGeo}

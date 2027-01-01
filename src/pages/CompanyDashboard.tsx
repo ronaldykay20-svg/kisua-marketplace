@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { triggerImageEmbeddings } from "@/lib/imageEmbedding";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { idGeo } from "@/hooks/useFreight";
 
 const CompanyDashboard = () => {
   const { user } = useAuth();
@@ -377,8 +378,8 @@ const CompanyDashboard = () => {
         email: profileForm.email,
         website: profileForm.website,
         address: profileForm.address,
-        province_id: profileForm.province_id ? Number(profileForm.province_id) : null,
-        municipality_id: profileForm.municipality_id ? Number(profileForm.municipality_id) : null,
+        province_id: profileForm.province_id ? idGeo(profileForm.province_id) : null,
+        municipality_id: profileForm.municipality_id ? idGeo(profileForm.municipality_id) : null,
         municipality_code: profileForm.municipality_code || null,
       }).eq("id", company.id);
       if (error) throw error;
