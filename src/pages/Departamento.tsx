@@ -45,7 +45,7 @@ const Departamento = () => {
   );
 
   return (
-    <div className="pdp-body mx-auto max-w-[1600px] px-3 md:px-6 pt-2 pb-8">
+    <div className="pdp-body mx-auto max-w-[2400px] px-3 md:px-6 pt-2 pb-8">
       <nav aria-label="Departamentos" className="flex gap-5 overflow-x-auto scrollbar-hide text-[14px] md:text-[15px] font-bold whitespace-nowrap -mx-3 px-3 md:mx-0 md:px-0 mb-2 text-[#3D1C08]">
         {DEPARTAMENTOS.map((d) => (
           <button key={d.slug} onClick={() => navigate(`/departamento/${d.slug}`, { replace: true })} aria-current={d.slug === dep.slug ? "page" : undefined}

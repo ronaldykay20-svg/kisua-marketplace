@@ -400,7 +400,7 @@ const Listagem = ({ products, lojas = [], grupos = [], rotuloGrupo = "Tipo" }: {
             {visiveis.map((p) => <CartaoLista key={p.id} p={p} loja={nomeLoja(p)} />)}
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-x-2.5 gap-y-5 md:gap-x-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 min-[1800px]:grid-cols-6 min-[2200px]:grid-cols-7 gap-x-2.5 gap-y-5 md:gap-x-4">
             {visiveis.map((p) => <CartaoGrade key={p.id} p={p} />)}
           </div>
         )}

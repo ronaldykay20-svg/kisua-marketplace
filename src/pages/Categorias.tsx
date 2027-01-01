@@ -74,7 +74,7 @@ const Categorias = () => {
   };
 
   return (
-    <div className="pdp-body mx-auto max-w-[1600px] px-3 md:px-6 pt-2 pb-10">
+    <div className="pdp-body mx-auto max-w-[2400px] px-3 md:px-6 pt-2 pb-10">
       <h1 className="text-[25px] md:text-[34px] font-extrabold leading-tight text-[#2B1A10]" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>Categorias</h1>
 
       <form onSubmit={procurar} role="search" className="md:hidden mt-2 flex items-center gap-2 h-11 px-3.5 rounded-full bg-[#F6F2EC]">
@@ -137,7 +137,7 @@ const Categorias = () => {
         </div>
       )}
 
-      <div className="hidden md:grid mt-4 grid-cols-2 xl:grid-cols-3 gap-4 items-start">
+      <div className="hidden md:grid mt-4 grid-cols-2 xl:grid-cols-3 gap-4">
         {maes.map((x) => (
           <section key={x.m.id} aria-label={x.m.name} className="rounded-[16px] border border-[#EDE3D6] bg-white overflow-hidden">
             <Link to={x.para} className="relative block h-[116px] overflow-hidden text-white p-4" style={{ background: x.dep?.fundo || FUNDO }}>
@@ -148,7 +148,7 @@ const Categorias = () => {
               </span>
             </Link>
             {x.filhas.length > 0 && (
-              <div className="grid grid-cols-4 gap-x-2.5 gap-y-3 p-3">
+              <div className="grid grid-cols-4 min-[1700px]:grid-cols-5 gap-x-2.5 gap-y-3 p-3">
                 {x.filhas.map((f) => <Azulejo key={f.c.id} c={f.c} img={f.img} />)}
               </div>
             )}

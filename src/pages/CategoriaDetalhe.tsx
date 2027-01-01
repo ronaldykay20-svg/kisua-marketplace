@@ -54,12 +54,12 @@ const CategoriaDetalhe = () => {
   const itens: ItemSub[] = filhas.length
     ? filhas.filter(temProdutos).map(item)
     : mae
-      ? [{ id: "tudo", nome: `Tudo em ${mae.name}`, img: mae.image_url, para: paginaDe(mae) },
+      ? [{ id: "tudo", nome: `Tudo em ${mae.name}`, img: null, para: paginaDe(mae) },
          ...cats.filter((c) => c.parent_id === mae.id && (c.id === cat.id || temProdutos(c))).map(item)]
       : [];
 
   return (
-    <div className="pdp-body mx-auto max-w-[1600px] px-3 md:px-6 pt-2 pb-10">
+    <div className="pdp-body mx-auto max-w-[2400px] px-3 md:px-6 pt-2 pb-10">
       <nav aria-label="Caminho" className="flex items-center gap-1 text-[12.5px] text-gray-500 overflow-x-auto scrollbar-hide whitespace-nowrap">
         <Link to="/">Início</Link><ChevronRight className="w-3.5 h-3.5 flex-shrink-0" />
         <Link to="/categorias">Categorias</Link>
