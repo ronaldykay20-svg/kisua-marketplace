@@ -80,13 +80,13 @@ const Decidir = ({ itens }: { itens: P[] }) => {
   ].filter(Boolean) as { t: string; cor: string; p: P }[];
   if (picks.length < 2) return null;
   return (
-    <section aria-label="Para decidir depressa" className="mb-4">
+    <section aria-label="Para decidir depressa" className="mb-4 min-w-0">
       <h2 className="text-[16px] font-extrabold text-[#14100c] mb-2" style={display}>Para decidir depressa</h2>
-      <div className="grid grid-cols-3 gap-2 md:max-w-[560px]">
+      <div className="grid grid-cols-3 gap-2 md:max-w-[560px] xl:max-w-none">
         {picks.map(({ t, cor, p }) => (
           <button key={t} onClick={() => navigate(`/produto/${p.id}`)} className="min-w-0 flex flex-col justify-start rounded-md border bg-white overflow-hidden text-left active:scale-[0.97] transition-transform" style={{ borderColor: cor }}>
             <span className="block w-full py-1 text-center text-[11.5px] font-extrabold text-white" style={{ background: cor }}>{t}</span>
-            <img src={p.image_url || "/placeholder.svg"} alt={p.title} className="w-full aspect-square object-contain p-1.5" />
+            <img src={p.image_url || "/placeholder.svg"} alt={p.title} className="w-full aspect-square xl:aspect-auto xl:h-[124px] object-contain p-1.5" />
             <span className="block w-full px-2 pb-2">
               <span className="block text-[14px] font-extrabold leading-tight whitespace-nowrap">{kz(p.price)}</span>
               <span className="block text-[11.5px] text-gray-500 truncate">{p.title}</span>
@@ -303,7 +303,7 @@ const SearchResults = () => {
         {/* ── Antes de pesquisar ── */}
         {inicio && (
           <>
-            <BotaoFoto className="w-full md:max-w-[560px] flex items-center gap-3 p-4 rounded-lg text-left text-white" style={{ background: "linear-gradient(115deg,#2B1A10,#7a3b12 60%,#E8531F)" }}>
+            <BotaoFoto className="w-full md:max-w-[560px] xl:max-w-none flex items-center gap-3 p-4 rounded-lg text-left text-white" style={{ background: "linear-gradient(115deg,#2B1A10,#7a3b12 60%,#E8531F)" }}>
               <span className="w-12 h-12 rounded-full bg-white/15 flex items-center justify-center flex-shrink-0"><Camera className="w-6 h-6" /></span>
               <span>
                 <span className="block text-[18px] font-extrabold leading-tight" style={display}>Viste e gostaste? Tira uma foto</span>
@@ -434,8 +434,9 @@ const SearchResults = () => {
                   </div>
                 )}
 
+                <div className="xl:flex xl:items-stretch xl:gap-4 xl:[&>*]:flex-1">
                 {barras.length > 2 && semPreco.length >= 8 && (
-                  <section aria-label="Preços" className="mb-3 p-3 rounded-lg md:max-w-[560px]" style={{ background: "#FBF5EC" }}>
+                  <section aria-label="Preços" className="mb-3 xl:mb-4 p-3 rounded-lg md:max-w-[560px] xl:max-w-none xl:flex xl:flex-col xl:justify-between xl:[--alt:112px] min-w-0" style={{ background: "#FBF5EC" }}>
                     <p className="flex justify-between gap-2 text-[12.5px]">
                       <span className="font-extrabold text-[#14100c]">Preços · toca numa barra</span>
                       <span className="text-gray-600 whitespace-nowrap">{kz(Math.min(...precos))} a {kz(Math.max(...precos))}</span>
@@ -446,7 +447,7 @@ const SearchResults = () => {
                         return (
                           <button key={b.i} aria-pressed={on} aria-label={`Até ${b.t}: ${b.n} produtos`} onClick={() => { setFaixas(on ? faixas.filter((x) => x !== b.i) : [...faixas, b.i]); setVisiveis(12); }} className="flex-1 min-w-0 flex flex-col items-center justify-end gap-1">
                             <span className="text-[10.5px] font-bold text-gray-500">{b.n}</span>
-                            <span className="block w-full rounded-sm" style={{ height: 8 + (b.n / maiorBarra) * 34, background: on ? "#E8531F" : faixas.length ? "#E7D8C4" : "#C99B6C" }} />
+                            <span className="block w-full rounded-sm" style={{ height: `calc(8px + ${b.n / maiorBarra} * var(--alt, 34px))`, background: on ? "#E8531F" : faixas.length ? "#E7D8C4" : "#C99B6C" }} />
                             <span className="text-[10.5px] whitespace-nowrap" style={{ color: on ? "#E8531F" : "#6b5d51", fontWeight: on ? 800 : 500 }}>{b.t}</span>
                           </button>
                         );
@@ -456,6 +457,7 @@ const SearchResults = () => {
                 )}
 
                 {!modoImagem && !lista && ordem === "rel" && !filtrosLigados && filtrados.length >= 6 && <Decidir itens={filtrados.slice(0, 40)} />}
+                </div>
 
                 {filtrados.length === 0 ? (
                   <div className="py-8 text-center">
