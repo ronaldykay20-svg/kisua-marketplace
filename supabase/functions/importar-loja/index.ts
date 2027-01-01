@@ -27,9 +27,9 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return responder({ erro: "Pedido não aceite." }, 405);
   if (!(await eAdmin(req))) return responder({ erro: "Só o administrador pode importar lojas." }, 403);
   try {
-    const { links } = await req.json();
+    const { links, plataforma, pagina } = await req.json();
     const lista = String(links ?? "").split(/[\s,]+/).filter(Boolean);
-    return responder({ loja: await lerLoja(lista) });
+    return responder({ lote: await lerLoja(lista, { plataforma, pagina }) });
   } catch (e) {
     if (e instanceof Aviso) return responder({ erro: e.message }, 422);
     console.error(e);

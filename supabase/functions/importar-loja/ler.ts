@@ -1,7 +1,7 @@
 // Lê o catálogo público de outra loja: WooCommerce, Shopify, VTEX ou páginas de produto
 // com dados estruturados (schema.org / Open Graph). Só lê; quem grava é o painel do administrador.
 
-const MAX_PRODUTOS = 300;
+// Lê aos bocados: cada pedido trata uma página e diz qual é a seguinte.
 const MAX_BYTES = 6_000_000;
 const AGENTE = "ZanguImportador/1.0 (+https://zangushopping.com)";
 
@@ -14,17 +14,38 @@ export interface Produto {
   miniatura: string | null;
   link: string | null;
   disponivel: boolean;
+  /** Categoria ou tipo tal como a loja o chama. */
+  categoria: string;
 }
 
-export interface Loja {
-  plataforma: "woocommerce" | "shopify" | "vtex" | "paginas";
+export type Plataforma = "woocommerce" | "shopify" | "vtex" | "paginas";
+
+/** Dados da loja tirados da página inicial. */
+export interface Dados {
   nome: string;
+  descricao: string;
+  telefone: string;
+  email: string;
+  morada: string;
+  logos: string[];
+  capas: string[];
+}
+
+export interface Lote {
+  plataforma: Plataforma;
   dominio: string;
   site_url: string;
-  moeda: string;
-  logo_url: string | null;
+  /** Só vem na primeira página. */
+  dados?: Dados;
+  moeda?: string;
   produtos: Produto[];
   ignorados: number;
+  /** Número da página seguinte, ou nulo quando acabou. */
+  proximo: number | null;
+  /** Falso quando o site não deixa ir até ao fim do catálogo. */
+  completo: boolean;
+  /** Links de produtos que já não existem (só na leitura por links). */
+  removidos: string[];
 }
 
 export class Aviso extends Error {}
@@ -46,7 +67,7 @@ export const urlSegura = (texto: string): URL => {
   return u;
 };
 
-const ler = async (inicio: URL, aceita: string): Promise<{ texto: string; url: URL } | null> => {
+const ler = async (inicio: URL, aceita: string, estado?: { http: number }): Promise<{ texto: string; url: URL } | null> => {
   let url = inicio;
   for (let salto = 0; salto < 5; salto++) {
     let r: Response;
@@ -60,6 +81,7 @@ const ler = async (inicio: URL, aceita: string): Promise<{ texto: string; url: U
       url = urlSegura(new URL(r.headers.get("location")!, url).href);
       continue;
     }
+    if (estado) estado.http = r.status;
     if (!r.ok || !r.body) {
       await r.body?.cancel();
       return null;
@@ -155,106 +177,195 @@ export const numero = (v: unknown): number => {
   return Number(s) || 0;
 };
 
-const cabecalhoDaLoja = async (origem: URL) => {
-  const r = await ler(new URL("/", origem), "text/html");
-  const html = r?.texto ?? "";
-  const meta = html.match(/<meta[^>]+property=["']og:site_name["'][^>]+content=["']([^"']+)["']/i)
-    ?? html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:site_name["']/i);
+const atributo = (etiqueta: string, nome: string) =>
+  descodificar(etiqueta.match(new RegExp(`\\s${nome}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, "i"))?.slice(1).find((v) => v !== undefined) ?? "");
+
+/** Objectos schema.org que descrevem a própria loja. */
+const acharLojas = (no: any, achados: any[] = [], fundo = 0): any[] => {
+  if (!no || typeof no !== "object" || fundo > 6) return achados;
+  if (Array.isArray(no)) {
+    for (const x of no) acharLojas(x, achados, fundo + 1);
+    return achados;
+  }
+  const tipos = ([] as string[]).concat(no["@type"] ?? []).join(" ");
+  if (/Organization|Store|LocalBusiness|Corporation|Shop/i.test(tipos)) achados.push(no);
+  for (const chave of ["@graph", "publisher", "mainEntity"]) acharLojas(no[chave], achados, fundo + 1);
+  return achados;
+};
+
+/** A maior imagem de um <img>: srcset, carregamento adiado ou src. */
+const fonteDaImagem = (etiqueta: string) => {
+  const conjunto = atributo(etiqueta, "data-srcset") || atributo(etiqueta, "srcset");
+  let melhor = "", largura = 0;
+  for (const parte of conjunto.split(/,\s+/)) {
+    const [u, w] = parte.trim().split(/\s+/);
+    if (u && (parseFloat(w) || 1) >= largura) {
+      melhor = u;
+      largura = parseFloat(w) || 1;
+    }
+  }
+  const s = melhor || atributo(etiqueta, "data-src") || atributo(etiqueta, "src");
+  return s.startsWith("data:") ? "" : s.replace(/\{width\}/g, "1600");
+};
+
+export const dadosDaPagina = (html: string, base: URL): Dados => {
+  const meta: Record<string, string> = {};
+  for (const m of html.matchAll(/<meta\s[^>]*>/gi)) {
+    const chave = (atributo(m[0], "property") || atributo(m[0], "name")).toLowerCase();
+    const valor = atributo(m[0], "content");
+    if (chave && valor && !(chave in meta)) meta[chave] = valor;
+  }
+  const lojas: any[] = [];
+  for (const bloco of html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+    try {
+      acharLojas(JSON.parse(bloco[1].trim()), lojas);
+    } catch { /* bloco mal escrito */ }
+  }
+  const campo = (nome: string): any => lojas.map((l) => l?.[nome]).find(Boolean);
+
+  const logos: string[] = [], capas: string[] = [];
+  const juntar = (lista: string[], v: unknown) => {
+    const u = v ? imagem(v, base) : null;
+    if (u && u.length < 600 && !lista.includes(u)) lista.push(u);
+  };
+
+  juntar(logos, ([] as any[]).concat(campo("logo") ?? [])[0]);
+  juntar(capas, meta["og:image"]);
+  juntar(capas, meta["twitter:image"]);
+  juntar(capas, ([] as any[]).concat(campo("image") ?? [])[0]);
+
+  for (const m of html.matchAll(/<img\s[^>]*>/gi)) {
+    const marcas = `${atributo(m[0], "class")} ${atributo(m[0], "id")} ${atributo(m[0], "alt")} ${atributo(m[0], "src")} ${atributo(m[0], "data-src")}`;
+    const fonte = fonteDaImagem(m[0]);
+    if (!fonte || /payment|visa|mastercard|multicaixa|flag|sprite|placeholder|loading|\.gif/i.test(marcas)) continue;
+    if (/logo/i.test(marcas)) {
+      if (logos.length < 5) juntar(logos, fonte);
+    } else if (/banner|hero|slide|slider|carousel|capa|cover|destaque/i.test(marcas) && capas.length < 8) {
+      juntar(capas, fonte);
+    }
+  }
+  // Banners postos como fundo.
+  for (const m of html.matchAll(/background(?:-image)?\s*:\s*url\(\s*(?:&quot;|["'])?([^"')]+?\.(?:jpe?g|png|webp))/gi)) {
+    if (capas.length < 8 && !/logo|icon|sprite/i.test(m[1])) juntar(capas, m[1]);
+  }
+  for (const m of html.matchAll(/<link\s[^>]*>/gi)) {
+    const rel = atributo(m[0], "rel").toLowerCase();
+    if (rel.includes("apple-touch-icon") || (rel.includes("icon") && parseInt(atributo(m[0], "sizes"), 10) >= 96)) juntar(logos, atributo(m[0], "href"));
+  }
+
+  const ligacao = (re: RegExp) => {
+    const v = html.match(re)?.[1] ?? "";
+    try {
+      return decodeURIComponent(v);
+    } catch {
+      return v;
+    }
+  };
+  const morada = campo("address");
+  const a = ([] as any[]).concat(morada ?? [])[0];
   const titulo = html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]?.split(/\s[-–|]\s/)[0];
-  const icone = html.match(/<link[^>]+rel=["']apple-touch-icon[^"']*["'][^>]+href=["']([^"']+)["']/i)?.[1];
+
   return {
-    nome: textoSimples(meta?.[1] ?? titulo ?? "", 80),
-    logo: icone ? imagem(descodificar(icone), r!.url) : null,
+    nome: textoSimples(meta["og:site_name"] ?? campo("name") ?? titulo ?? "", 80),
+    descricao: textoSimples(meta["description"] ?? meta["og:description"] ?? campo("description") ?? "", 400),
+    telefone: textoSimples(campo("telephone") ?? (ligacao(/href=["']tel:([^"'?]+)/i)
+      || ligacao(/(?:wa\.me\/|api\.whatsapp\.com\/send\/?\?phone=)\+?(\d{9,15})/i)), 40),
+    email: textoSimples(campo("email") ?? ligacao(/href=["']mailto:([^"'?]+@[^"'?]+)/i), 120).replace(/^mailto:/i, ""),
+    morada: textoSimples(typeof a === "string" ? a
+      : [a?.streetAddress, a?.addressLocality, a?.addressRegion].filter((x) => typeof x === "string" && x).join(", "), 200),
+    logos: logos.slice(0, 6),
+    capas: capas.filter((c) => !logos.includes(c)).slice(0, 8),
   };
 };
 
-const deWooCommerce = async (origem: URL) => {
+const paginaInicial = async (origem: URL): Promise<Dados> => {
+  const r = await ler(new URL("/", origem), "text/html");
+  return dadosDaPagina(r?.texto ?? "", r?.url ?? origem);
+};
+
+interface Pagina {
+  produtos: Produto[];
+  ignorados: number;
+  moeda: string;
+  proximo: number | null;
+  completo: boolean;
+}
+
+const deWooCommerce = async (origem: URL, pagina: number): Promise<Pagina | null> => {
+  const lista = await lerJson(new URL(`/wp-json/wc/store/v1/products?per_page=100&page=${pagina}`, origem));
+  if (!Array.isArray(lista)) return null;
   const produtos: Produto[] = [];
   let ignorados = 0, moeda = "AOA";
-  for (let pagina = 1; produtos.length < MAX_PRODUTOS && pagina <= 6; pagina++) {
-    const lista = await lerJson(new URL(`/wp-json/wc/store/v1/products?per_page=100&page=${pagina}`, origem));
-    if (!Array.isArray(lista)) {
-      if (pagina === 1) return null;
-      break;
+  for (const p of lista) {
+    const casas = Number(p?.prices?.currency_minor_unit ?? 2);
+    const preco = Number(p?.prices?.price ?? 0) / 10 ** casas;
+    const imagens = (p?.images ?? []).map((i: any) => imagem(i?.src, origem)).filter(Boolean).slice(0, 8) as string[];
+    if (!(preco > 0) || !imagens.length || !p?.name) {
+      ignorados++;
+      continue;
     }
-    for (const p of lista) {
-      const casas = Number(p?.prices?.currency_minor_unit ?? 2);
-      const preco = Number(p?.prices?.price ?? 0) / 10 ** casas;
-      const imagens = (p?.images ?? []).map((i: any) => imagem(i?.src, origem)).filter(Boolean).slice(0, 8) as string[];
-      if (!(preco > 0) || !imagens.length || !p?.name) {
-        ignorados++;
-        continue;
-      }
-      moeda = moedaCerta(p.prices.currency_code);
-      produtos.push({
-        ref: String(p.id),
-        titulo: textoSimples(p.name, 200),
-        descricao: textoSimples(p.description || p.short_description),
-        preco,
-        imagens,
-        miniatura: imagem(p.images?.[0]?.thumbnail, origem),
-        link: p.permalink ?? null,
-        disponivel: p.is_in_stock !== false,
-      });
-    }
-    if (lista.length < 100) break;
+    moeda = moedaCerta(p.prices.currency_code);
+    produtos.push({
+      ref: String(p.id),
+      titulo: textoSimples(p.name, 200),
+      descricao: textoSimples(p.description || p.short_description),
+      preco,
+      imagens,
+      miniatura: imagem(p.images?.[0]?.thumbnail, origem),
+      link: p.permalink ?? null,
+      disponivel: p.is_in_stock !== false,
+      categoria: textoSimples((p.categories ?? []).map((c: any) => c?.name).join(" / "), 200),
+    });
   }
-  return { produtos: produtos.slice(0, MAX_PRODUTOS), ignorados, moeda };
+  return { produtos, ignorados, moeda, proximo: lista.length === 100 ? pagina + 1 : null, completo: true };
 };
 
-const deShopify = async (origem: URL) => {
+const deShopify = async (origem: URL, pagina: number): Promise<Pagina | null> => {
+  const r = await lerJson(new URL(`/products.json?limit=250&page=${pagina}`, origem));
+  if (!Array.isArray(r?.products)) return null;
   const produtos: Produto[] = [];
   let ignorados = 0;
-  for (let pagina = 1; produtos.length < MAX_PRODUTOS && pagina <= 3; pagina++) {
-    const r = await lerJson(new URL(`/products.json?limit=250&page=${pagina}`, origem));
-    if (!Array.isArray(r?.products)) {
-      if (pagina === 1) return null;
-      break;
+  for (const p of r.products) {
+    const variantes = p.variants ?? [];
+    const disponiveis = variantes.filter((v: any) => v.available !== false);
+    const precos = (disponiveis.length ? disponiveis : variantes).map((v: any) => numero(v.price)).filter((n: number) => n > 0);
+    const imagens = (p.images ?? []).map((i: any) => imagem(i?.src, origem)).filter(Boolean).slice(0, 8) as string[];
+    if (!precos.length || !imagens.length || !p.title) {
+      ignorados++;
+      continue;
     }
-    for (const p of r.products) {
-      const variantes = p.variants ?? [];
-      const disponiveis = variantes.filter((v: any) => v.available !== false);
-      const precos = (disponiveis.length ? disponiveis : variantes).map((v: any) => numero(v.price)).filter((n: number) => n > 0);
-      const imagens = (p.images ?? []).map((i: any) => imagem(i?.src, origem)).filter(Boolean).slice(0, 8) as string[];
-      if (!precos.length || !imagens.length || !p.title) {
-        ignorados++;
-        continue;
-      }
-      const miniatura = new URL(imagens[0]);
-      miniatura.searchParams.set("width", "480");
-      produtos.push({
-        ref: String(p.id),
-        titulo: textoSimples(p.title, 200),
-        descricao: textoSimples(p.body_html),
-        preco: Math.min(...precos),
-        imagens,
-        miniatura: miniatura.href,
-        link: new URL(`/products/${p.handle}`, origem).href,
-        disponivel: disponiveis.length > 0,
-      });
-    }
-    if (r.products.length < 250) break;
+    const miniatura = new URL(imagens[0]);
+    miniatura.searchParams.set("width", "480");
+    produtos.push({
+      ref: String(p.id),
+      titulo: textoSimples(p.title, 200),
+      descricao: textoSimples(p.body_html),
+      preco: Math.min(...precos),
+      imagens,
+      miniatura: miniatura.href,
+      link: new URL(`/products/${p.handle}`, origem).href,
+      disponivel: disponiveis.length > 0,
+      categoria: textoSimples([p.product_type, ...([] as string[]).concat(p.tags ?? []).slice(0, 6)].filter(Boolean).join(" / "), 200),
+    });
   }
-  if (!produtos.length && !ignorados) return null;
-  const meta = await lerJson(new URL("/meta.json", origem));
-  const carrinho = meta?.currency ? null : await lerJson(new URL("/cart.js", origem));
-  return {
-    produtos: produtos.slice(0, MAX_PRODUTOS),
-    ignorados,
-    moeda: moedaCerta(meta?.currency ?? carrinho?.currency),
-    nome: textoSimples(meta?.name ?? "", 80),
-  };
+  // A moeda só é precisa uma vez.
+  let moeda = "AOA";
+  if (pagina === 1 && (produtos.length || ignorados)) {
+    const meta = await lerJson(new URL("/meta.json", origem));
+    const carrinho = meta?.currency ? null : await lerJson(new URL("/cart.js", origem));
+    moeda = moedaCerta(meta?.currency ?? carrinho?.currency);
+  }
+  return { produtos, ignorados, moeda, proximo: r.products.length === 250 ? pagina + 1 : null, completo: true };
 };
 
-const deVtex = async (origem: URL) => {
+// A VTEX dá 50 de cada vez e não passa dos 2500.
+const deVtex = async (origem: URL, pagina: number): Promise<Pagina | null> => {
   const produtos: Produto[] = [];
-  let ignorados = 0;
-  for (let de = 0; de < MAX_PRODUTOS; de += 50) {
+  let ignorados = 0, fim = false;
+  const inicio = (pagina - 1) * 200;
+  for (let de = inicio; de < inicio + 200 && de < 2500 && !fim; de += 50) {
     const lista = await lerJson(new URL(`/api/catalog_system/pub/products/search?_from=${de}&_to=${de + 49}`, origem));
-    if (!Array.isArray(lista)) {
-      if (de === 0) return null;
-      break;
-    }
+    if (!Array.isArray(lista)) return null;
     for (const p of lista) {
       const itens = p?.items ?? [];
       const ofertas = itens.flatMap((i: any) => (i.sellers ?? []).map((s: any) => s.commertialOffer)).filter(Boolean);
@@ -274,11 +385,13 @@ const deVtex = async (origem: URL) => {
         miniatura: imagens[0].replace(/\/ids\/(\d+)(-\d+-\d+)?\//, "/ids/$1-480-480/"),
         link: p.link ?? new URL(`/${p.linkText}/p`, origem).href,
         disponivel: comStock.length > 0,
+        categoria: textoSimples(([] as string[]).concat(p.categories ?? [])[0] ?? "", 200),
       });
     }
-    if (lista.length < 50) break;
+    fim = lista.length < 50;
   }
-  return produtos.length ? { produtos, ignorados, moeda: "AOA" } : null;
+  const limite = !fim && inicio + 200 >= 2500;
+  return { produtos, ignorados, moeda: "AOA", proximo: fim || limite ? null : pagina + 1, completo: !limite };
 };
 
 const acharProduto = (no: any): any => {
@@ -295,9 +408,10 @@ const acharProduto = (no: any): any => {
   return acharProduto(no["@graph"] ?? no.mainEntity);
 };
 
-const dePagina = async (url: URL): Promise<{ produto: Produto; moeda: string } | null> => {
-  const r = await ler(url, "text/html");
-  if (!r) return null;
+const dePagina = async (url: URL): Promise<{ produto: Produto; moeda: string } | "removido" | null> => {
+  const estado = { http: 0 };
+  const r = await ler(url, "text/html", estado);
+  if (!r) return estado.http === 404 || estado.http === 410 ? "removido" : null;
   for (const bloco of r.texto.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
     let dados: unknown;
     try {
@@ -323,6 +437,7 @@ const dePagina = async (url: URL): Promise<{ produto: Produto; moeda: string } |
         miniatura: null,
         link: r.url.href,
         disponivel: !/OutOfStock|SoldOut/i.test(String(o.availability ?? "")),
+        categoria: textoSimples(([] as any[]).concat(p.category ?? []).map((c) => c?.name ?? c).join(" / "), 200),
       },
     };
   }
@@ -352,35 +467,36 @@ const deEtiquetas = (html: string, url: URL): { produto: Produto; moeda: string 
       miniatura: null,
       link: url.href,
       disponivel: !/out ?of ?stock|oos/i.test(etiquetas["product:availability"] ?? ""),
+      categoria: textoSimples(etiquetas["product:category"] ?? "", 200),
     },
   };
 };
 
-export const lerLoja = async (links: string[]): Promise<Loja> => {
+const LEITORES = { woocommerce: deWooCommerce, shopify: deShopify, vtex: deVtex };
+
+export const lerLoja = async (links: string[], pedida?: { plataforma?: string; pagina?: number }): Promise<Lote> => {
   if (!links.length) throw new Aviso("Cola o link da loja.");
   const urls = links.slice(0, 50).map(urlSegura);
   const origem = new URL(urls[0].origin);
-  if (urls.some((u) => u.hostname !== origem.hostname)) throw new Aviso("Os links têm de ser todos da mesma loja.");
+  const semWww = (h: string) => h.replace(/^www\./, "");
+  if (urls.some((u) => semWww(u.hostname) !== semWww(origem.hostname))) throw new Aviso("Os links têm de ser todos da mesma loja.");
 
-  const base = { dominio: origem.hostname.replace(/^www\./, ""), site_url: origem.origin };
+  const base = { dominio: semWww(origem.hostname), site_url: origem.origin, removidos: [] as string[] };
   const umProduto = urls.length === 1 && /\/(product|produto|products|produtos|p|item)\/[^/]+|\/[^/]+\/p\/?$/i.test(urls[0].pathname);
+  const plataforma = pedida?.plataforma;
 
-  if (urls.length === 1 && !umProduto) {
-    const woo = await deWooCommerce(origem);
-    const loja = woo ? null : await deShopify(origem);
-    const vtex = woo || loja ? null : await deVtex(origem);
-    const achado = woo ?? loja ?? vtex;
-    if (achado?.produtos.length) {
-      const cab = await cabecalhoDaLoja(origem);
-      return {
-        ...base,
-        plataforma: woo ? "woocommerce" : loja ? "shopify" : "vtex",
-        nome: loja?.nome || cab.nome || base.dominio,
-        logo_url: cab.logo,
-        moeda: achado.moeda,
-        produtos: achado.produtos,
-        ignorados: achado.ignorados,
-      };
+  // Páginas seguintes do catálogo, ou actualização de uma loja já conhecida.
+  if (plataforma === "woocommerce" || plataforma === "shopify" || plataforma === "vtex") {
+    const pagina = Math.max(1, Math.floor(Number(pedida?.pagina) || 1));
+    const r = await LEITORES[plataforma](origem, pagina);
+    if (!r) throw new Aviso("O site deixou de responder a meio da leitura. Tenta outra vez.");
+    return { ...base, plataforma, ...r, dados: pagina === 1 ? await paginaInicial(origem) : undefined };
+  }
+
+  if (!plataforma && urls.length === 1 && !umProduto) {
+    for (const nome of ["woocommerce", "shopify", "vtex"] as const) {
+      const r = await LEITORES[nome](origem, 1);
+      if (r?.produtos.length) return { ...base, plataforma: nome, ...r, dados: await paginaInicial(origem) };
     }
   }
 
@@ -388,6 +504,10 @@ export const lerLoja = async (links: string[]): Promise<Loja> => {
   let moeda = "AOA", ignorados = 0;
   for (const u of urls) {
     const r = await dePagina(u);
+    if (r === "removido") {
+      base.removidos.push(u.href);
+      continue;
+    }
     if (!r) {
       ignorados++;
       continue;
@@ -395,9 +515,8 @@ export const lerLoja = async (links: string[]): Promise<Loja> => {
     moeda = r.moeda;
     produtos.push(r.produto);
   }
-  if (!produtos.length) {
+  if (!produtos.length && !plataforma) {
     throw new Aviso("Não consegui ler este site sozinho. Experimenta colar os links de alguns produtos, um por linha, ou envia os produtos por ficheiro em «Importar produtos».");
   }
-  const cab = await cabecalhoDaLoja(origem);
-  return { ...base, plataforma: "paginas", nome: cab.nome || base.dominio, logo_url: cab.logo, moeda, produtos, ignorados };
+  return { ...base, plataforma: "paginas", moeda, produtos, ignorados, proximo: null, completo: true, dados: await paginaInicial(origem) };
 };
