@@ -4,6 +4,7 @@ import { Camera, ChevronLeft, ChevronRight, LayoutGrid, Percent, Store, Tag, Tru
 import Cartao from "@/components/home/Cartao";
 import Estendal, { nivelDePreco, tomDe, type Nivel } from "@/components/home/Estendal";
 import QuandoPerto from "@/components/home/QuandoPerto";
+import VideoVendedor from "@/components/home/VideoVendedor";
 import Montras from "@/components/home/Montras";
 import Blocos from "@/components/home/Blocos";
 import { Banner } from "@/components/home/Cenas";
@@ -429,6 +430,8 @@ const Vitrine = () => {
           <Estendal items={v.fio.slice(0, 14)} tom={(p) => tomDe(TOM_ROUPA[v.slugDe.get(p.category_id || "") || ""] || "moda")} lojaDe={v.lojaDe} nivel={v.nivel as (p: P) => Nivel | null} />
         </section>
       )}
+
+      <VideoVendedor className="mt-7 md:mt-10" cabecalho={<Titulo sub="Vê o produto na mão antes de comprar">Visto em vídeo</Titulo>} />
 
       {v.vistos.length > 1 && (
         <section className="mt-6 md:mt-10">
