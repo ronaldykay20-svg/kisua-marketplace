@@ -1,4 +1,5 @@
 import { pedirContacto } from "@/components/auth/CompraRapida";
+import { opcaoEmFalta } from "@/lib/opcoes";
 import Carro from "@/components/Carro";
 import { useParams, useNavigate } from "react-router-dom";
 import {
@@ -716,7 +717,6 @@ const ProductDetail = () => {
   const [selectedImage, setSelectedImage] = useState(0);
   const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>({});
   const [selectedSubVariants, setSelectedSubVariants] = useState<Record<string, string>>({});
-  const [activeVariantTab, setActiveVariantTab] = useState<string | null>(null);
   const [zoomOpen, setZoomOpen] = useState(false);
   const [descExpanded, setDescExpanded] = useState(false);
   const [openAcc, setOpenAcc] = useState<Record<string, boolean>>({ detalhes: true, specs: true, devolucao: true });
@@ -729,6 +729,9 @@ const ProductDetail = () => {
   const galleryTrackRef = useRef<HTMLDivElement>(null);
 
   const cartIconRef = useRef<HTMLButtonElement>(null);
+
+  // Ao passar para outro produto, as escolhas do anterior não ficam
+  useEffect(() => { setSelectedVariants({}); setSelectedSubVariants({}); setQty(1); }, [id]);
 
   // Cabeçalho transparente por cima da galeria; fica branco quando a pessoa desce,
   // e aparecem as abas (Produto · Detalhes · Avaliações · Recomendados) que
@@ -783,6 +786,19 @@ const ProductDetail = () => {
   // às mesmas fotos, um pedido inteiro à base de dados desperdiçado.
   const dbMedia = (dbProduct as any)?._media || [];
   const { data: dbVariants = [] } = useQuery({ queryKey: ["product_variants", id], queryFn: async () => { const { data } = await supabase.from("product_variants").select("*").eq("product_id", id!).eq("is_active", true).order("sort_order"); return data || []; }, enabled: !!isUuid });
+
+  // Quando só há uma cor (ou um tamanho), já vem escolhida
+  useEffect(() => {
+    const unicas = (lista: any[]) => {
+      const porTipo: Record<string, any[]> = {};
+      lista.forEach((v) => (porTipo[String(v.variant_type || "").trim().toLowerCase()] ??= []).push(v));
+      return Object.fromEntries(Object.entries(porTipo).filter(([, l]) => l.length === 1 && l[0].stock !== 0).map(([tipo, l]) => [tipo, l[0].id]));
+    };
+    const maes = unicas((dbVariants as any[]).filter((v) => !v.parent_id));
+    const filhas = unicas((dbVariants as any[]).filter((v) => v.parent_id && Object.values(maes).includes(v.parent_id)));
+    if (Object.keys(maes).length) setSelectedVariants((p) => ({ ...maes, ...p }));
+    if (Object.keys(filhas).length) setSelectedSubVariants((p) => ({ ...filhas, ...p }));
+  }, [dbVariants]);
 
   // ── Anúncio banner para o espaço lateral ──────────────────────────────────
   const { data: sideBannerAd } = useQuery({
@@ -1371,9 +1387,19 @@ const ProductDetail = () => {
     };
   };
 
+  // Com tamanhos ou cores, é preciso escolher antes de comprar
+  const faltaEscolher = () => {
+    const falta = opcaoEmFalta(dbVariants as any[], selectedVariants, selectedSubVariants);
+    if (!falta) return false;
+    toast.info(`Escolhe ${falta === "cor" || falta === "opção" ? "a" : "o"} ${falta} primeiro.`);
+    document.getElementById("opcoes")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    return true;
+  };
+
   // ── FIX 2: Carrinho — não bloqueia "Comprar agora" ───────────────────────
   const handleAddToCart = () => {
     if (!isUuid) { toast.info("Produto de demonstração"); return; }
+    if (faltaEscolher()) return;
     if (!user) { pedirContacto(navigate, juntarAoCarrinho); return; }
     juntarAoCarrinho();
   };
@@ -1393,6 +1419,7 @@ const ProductDetail = () => {
   // ── FIX 2: Comprar agora — estado próprio, ignora carrinho ───────────────
   const handleBuyNow = () => {
     if (!isUuid) { toast.info("Produto de demonstração"); return; }
+    if (faltaEscolher()) return;
     if (!user) { pedirContacto(navigate, irComprar); return; }
     irComprar();
   };
@@ -1481,12 +1508,13 @@ const ProductDetail = () => {
     }
   });
 
-  const allSelIds     = [...Object.values(selectedVariants), ...Object.values(selectedSubVariants)].filter(Boolean);
-  // FIX: antes só trocava a imagem se a variante tivesse price_override.
-  // Agora troca sempre que a variante selecionada tiver imagem própria.
-  const activeVariant = (dbVariants as any[]).find((v: any) => allSelIds.includes(v.id) && (v.image_url || v.price_override));
-  const activePrice   = activeVariant?.price_override ? fmt(activeVariant.price_override) : product.price;
-  const variantImage  = activeVariant?.image_url || null;
+  // A opção filha (ex.: tamanho) manda no preço, tal como no servidor; a fotografia pode vir da mãe (a cor)
+  const escolhida = (ids: Record<string, string>) => (dbVariants as any[]).find((v: any) => Object.values(ids).includes(v.id));
+  const filhaEscolhida = escolhida(selectedSubVariants);
+  const maeEscolhida = escolhida(selectedVariants);
+  const precoDaOpcao = Number((filhaEscolhida ?? maeEscolhida)?.price_override || 0);
+  const activePrice   = precoDaOpcao ? fmt(precoDaOpcao) : product.price;
+  const variantImage  = filhaEscolhida?.image_url || maeEscolhida?.image_url || null;
   const images        = dbMedia.length > 0 ? dbMedia.map((m: any) => ({ url: m.url, type: m.type || "image" })) : [{ url: product.image, type: "image" }];
   const displayImages = variantImage ? [{ url: variantImage, type: "image" }, ...images.filter(i => i.url !== variantImage)] : images;
   const currentImageUrl = displayImages[selectedImage]?.url || product.image;
@@ -1507,7 +1535,7 @@ const ProductDetail = () => {
   const videoIndex = displayImages.findIndex(img => img.type === "video");
 
   // ── Preço: números reais para a faixa de oferta e o "Poupa X Kz" ──
-  const activePriceNum = Number(activeVariant?.price_override || productBase.price || 0);
+  const activePriceNum = precoDaOpcao || Number(productBase.price || 0);
   const oldPriceNum = Number(productBase.old_price || 0);
   const savingKz = oldPriceNum > activePriceNum ? oldPriceNum - activePriceNum : 0;
   const hasDeal = !!product.discount || savingKz > 0;
@@ -1648,37 +1676,29 @@ const ProductDetail = () => {
   };
   const popularityBadge = product.reviews && product.reviews > 200 ? `Em ${Math.floor(product.reviews / 5)}+ carrinhos` : null;
 
-  const VariantPill = ({ v, selected, onSelect, type }: { v: any; selected: boolean; onSelect: () => void; type: string }) => {
-    if (type === "color" && v.value?.startsWith("#")) {
+  const VariantPill = ({ v, selected, onSelect, esgotada }: { v: any; selected: boolean; onSelect: () => void; esgotada: boolean }) => {
+    const contorno = { border: selected ? "2px solid #111827" : "1px solid #D1D5DB" };
+    if (v.image_url) {
       return (
-        <button onClick={onSelect} className="relative rounded-lg overflow-hidden transition-all" style={{ border: selected ? `3px solid ${N.brown}` : "2px solid #ddd", width: 52, height: 52 }} title={v.name}>
-          {v.image_url ? <img src={v.image_url} alt={v.name} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center"><div className="w-8 h-8 rounded-full" style={{ background: v.value }} /></div>}
-          {selected && <div className="absolute inset-0 flex items-center justify-center bg-black/20"><Check className="w-4 h-4 text-white" /></div>}
-          {v.price_override && <span className="absolute bottom-0 inset-x-0 text-center bg-black/60 text-[10px] font-bold py-0.5 text-white">{fmt(v.price_override)}</span>}
+        <button onClick={onSelect} disabled={esgotada} aria-pressed={selected} aria-label={v.name} title={v.name}
+          className="relative w-14 h-14 rounded-[4px] overflow-hidden bg-white disabled:opacity-40" style={contorno}>
+          <img src={v.image_url} alt="" loading="lazy" className="w-full h-full object-cover" />
+          {selected && <span className="absolute right-0 top-0 bg-[#111827] text-white"><Check className="w-3 h-3" strokeWidth={3} /></span>}
         </button>
       );
     }
-    // Cartão seleccionável (como "Novo / Recondicionado" da Walmart): círculo, nome e preço
     return (
-      <button onClick={onSelect} disabled={v.stock === 0}
-        className="w-full flex items-center gap-3 px-3 py-3 rounded-xl text-left transition-all disabled:opacity-50"
-        style={{ border: selected ? "2px solid #111827" : "1px solid #D1D5DB", background: "#fff" }}>
-        <span className="w-5 h-5 rounded-full flex-shrink-0 flex items-center justify-center" style={{ border: selected ? "6px solid #111827" : "2px solid #9CA3AF" }} />
-        <span className="flex-1 min-w-0">
-          <span className="block text-[14px] font-semibold text-gray-900">{v.name}</span>
-          {v.stock != null && v.stock <= 3 && v.stock > 0 && <span className="block text-[11px] font-semibold text-amber-600">Restam {v.stock}</span>}
-          {v.stock === 0 && <span className="block text-[11px] font-semibold text-red-500">Esgotado</span>}
-        </span>
-        <span className="text-[14px] font-bold text-gray-900">{fmt(v.price_override || productBase.price)}</span>
+      <button onClick={onSelect} disabled={esgotada} aria-pressed={selected}
+        className={`min-w-[46px] h-10 px-3 rounded-[4px] flex items-center justify-center gap-1.5 text-[13.5px] bg-white text-gray-900 disabled:text-gray-400 disabled:line-through disabled:bg-gray-50 ${selected ? "font-bold" : "font-medium"}`} style={contorno}>
+        {v.value?.startsWith("#") && <span className="w-4 h-4 rounded-full border border-gray-300" style={{ background: v.value }} />}
+        {v.name}
       </button>
     );
   };
 
   const totalVariantGroupCount = Object.keys(variantGroups).length + Object.keys(childGroups).length;
 
-  // ── FIX: em vez de empilhar cada grupo (Cor, Modelo, Estilo, Material...)
-  // um por baixo do outro, unimos tudo numa lista e mostramos como abas.
-  // Só as opções do grupo activo aparecem, num carrossel horizontal.
+  // Todos os grupos à vista (cor e, por baixo, tamanho): escolhe-se com dois toques
   const allVariantGroupEntries = [
     ...Object.entries(variantGroups).map(([type, variants]) => ({
       key: `parent:${type}`, type, variants, isChild: false,
@@ -1689,21 +1709,23 @@ const ProductDetail = () => {
       label: typeLabels[type] || childGroupLabels[type] || type,
     })),
   ];
-  const currentTabKey = activeVariantTab && allVariantGroupEntries.some(g => g.key === activeVariantTab)
-    ? activeVariantTab
-    : allVariantGroupEntries[0]?.key || null;
-  const activeGroupEntry = allVariantGroupEntries.find(g => g.key === currentTabKey) || null;
 
   const handleVariantSelect = (entry: { type: string; isChild: boolean }, v: any) => {
     if (v.image_url) requestAnimationFrame(() => scrollGalleryTo(0, false));
     if (entry.isChild) {
-      setSelectedSubVariants(p => ({ ...p, [entry.type]: selectedSubVariants[entry.type] === v.id ? "" : v.id }));
+      setSelectedSubVariants(p => ({ ...p, [entry.type]: p[entry.type] === v.id ? "" : v.id }));
       trackEvent(id!, "variant_select", { variant_id: v.id, variant_type: entry.type, is_sub: true });
-    } else {
-      setSelectedVariants(p => ({ ...p, [entry.type]: selectedVariants[entry.type] === v.id ? "" : v.id }));
-      if (selectedVariants[entry.type] === v.id) setSelectedSubVariants({});
-      trackEvent(id!, "variant_select", { variant_id: v.id, variant_type: entry.type });
+      return;
     }
+    const maes = { ...selectedVariants, [entry.type]: selectedVariants[entry.type] === v.id ? "" : v.id };
+    setSelectedVariants(maes);
+    // Mantém o mesmo tamanho na nova cor, se houver; senão pede para escolher outra vez
+    setSelectedSubVariants(filhas => Object.fromEntries(Object.entries(filhas).map(([tipo, idAnterior]) => {
+      const nome = childVariants.find((c: any) => c.id === idAnterior)?.name;
+      const nova = childVariants.find((c: any) => Object.values(maes).includes(c.parent_id) && c.name === nome && c.stock !== 0);
+      return [tipo, nova?.id ?? ""];
+    })));
+    trackEvent(id!, "variant_select", { variant_id: v.id, variant_type: entry.type });
   };
 
   return (
@@ -1918,39 +1940,26 @@ const ProductDetail = () => {
                 <ChevronRight className="w-4 h-4 text-gray-400" />
               </button>
 
-              {/* OPÇÕES — cartões seleccionáveis com preço (como Novo / Recondicionado na Walmart) */}
+              {/* OPÇÕES — cor e tamanho, em botões compactos */}
               {totalVariantGroupCount > 0 && (
-                <div className="mt-4">
-                  {allVariantGroupEntries.length > 1 && (
-                    <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-2">
-                      {allVariantGroupEntries.map(entry => {
-                        const selId = entry.isChild ? selectedSubVariants[entry.type] : selectedVariants[entry.type];
-                        const selName = entry.variants.find((v: any) => v.id === selId)?.name;
-                        const isActiveTab = currentTabKey === entry.key;
-                        return (
-                          <button key={entry.key} onClick={() => setActiveVariantTab(entry.key)}
-                            className="flex-shrink-0 px-3 py-1.5 rounded-[4px] text-xs font-bold border transition-all"
-                            style={{ background: isActiveTab ? N.ink : "#fff", color: isActiveTab ? "#fff" : "#374151", borderColor: isActiveTab ? N.ink : "#D1D5DB" }}>
-                            {entry.label}{selName && <span className="font-normal opacity-80">: {selName}</span>}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                  {activeGroupEntry && (
-                    <>
-                      <p className="text-[13px] text-gray-700 mb-2">
-                        <b>{activeGroupEntry.label}:</b>{" "}
-                        {activeGroupEntry.variants.find((v: any) => v.id === (activeGroupEntry.isChild ? selectedSubVariants[activeGroupEntry.type] : selectedVariants[activeGroupEntry.type]))?.name || "escolha uma opção"}
-                      </p>
-                      <div className={activeGroupEntry.type === "color" ? "flex gap-2 flex-wrap" : "grid grid-cols-1 gap-2"}>
-                        {activeGroupEntry.variants.map((v: any) => (
-                          <VariantPill key={v.id} v={v} type={activeGroupEntry.type}
-                            selected={(activeGroupEntry.isChild ? selectedSubVariants[activeGroupEntry.type] : selectedVariants[activeGroupEntry.type]) === v.id}
-                            onSelect={() => handleVariantSelect(activeGroupEntry, v)} />
-                        ))}
+                <div id="opcoes" className="mt-4 space-y-3">
+                  {allVariantGroupEntries.map(entry => {
+                    const escolha = entry.isChild ? selectedSubVariants[entry.type] : selectedVariants[entry.type];
+                    const nome = entry.variants.find((v: any) => v.id === escolha)?.name;
+                    return (
+                      <div key={entry.key}>
+                        <p className="text-[13px] text-gray-700 mb-2"><b>{entry.label}:</b> {nome || "escolha uma opção"}</p>
+                        <div className="flex gap-2 flex-wrap">
+                          {entry.variants.map((v: any) => (
+                            <VariantPill key={v.id} v={v} selected={escolha === v.id} onSelect={() => handleVariantSelect(entry, v)}
+                              esgotada={v.stock === 0 && (!entry.isChild || !!maeEscolhida)} />
+                          ))}
+                        </div>
                       </div>
-                    </>
+                    );
+                  })}
+                  {(filhaEscolhida ?? maeEscolhida)?.stock > 0 && (filhaEscolhida ?? maeEscolhida).stock <= 3 && (
+                    <p className="text-[12px] font-semibold text-amber-600">Restam {(filhaEscolhida ?? maeEscolhida).stock}</p>
                   )}
                 </div>
               )}

@@ -1,6 +1,6 @@
 // Só no projecto de teste. Devolve os produtos de outra loja a um administrador.
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { Aviso, lerLoja } from "./ler.ts";
+import { Aviso, lerLinhas, lerLoja } from "./ler.ts";
 
 const ORIGEM = "https://teste.zangushopping.com";
 const cors = {
@@ -27,9 +27,10 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return responder({ erro: "Pedido não aceite." }, 405);
   if (!(await eAdmin(req))) return responder({ erro: "Só o administrador pode importar lojas." }, 403);
   try {
-    const { links, plataforma, pagina } = await req.json();
+    const { links, plataforma, pagina, linha, linhas } = await req.json();
     const lista = String(links ?? "").split(/[\s,]+/).filter(Boolean);
-    return responder({ lote: await lerLoja(lista, { plataforma, pagina }) });
+    if (linhas) return responder({ loja: await lerLinhas(lista[0] ?? "") });
+    return responder({ lote: await lerLoja(lista, { plataforma, pagina, linha }) });
   } catch (e) {
     if (e instanceof Aviso) return responder({ erro: e.message }, 422);
     console.error(e);

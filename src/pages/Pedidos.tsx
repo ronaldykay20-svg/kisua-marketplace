@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { linhaDoCarrinho } from "@/lib/opcoes";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, Loader2, Package, RotateCw, Search } from "lucide-react";
@@ -25,8 +26,7 @@ export const useRepetir = () => {
       let postos = 0;
       for (const i of itens) {
         if (!i.product_id) continue;
-        const { data: existe } = await supabase.from("cart_items").select("id,quantity")
-          .eq("user_id", user!.id).eq("product_id", i.product_id).maybeSingle();
+        const existe = await linhaDoCarrinho(user!.id, i.product_id, i.variant_id);
         const { error } = existe
           ? await supabase.from("cart_items").update({ quantity: existe.quantity + Number(i.quantity) }).eq("id", existe.id)
           : await (supabase as any).from("cart_items").insert({ user_id: user!.id, product_id: i.product_id, quantity: Number(i.quantity), ...(i.variant_id ? { variant_id: i.variant_id } : {}) });

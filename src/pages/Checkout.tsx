@@ -4,6 +4,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { ArrowLeft, MapPin, CreditCard, Truck, CheckCircle, Loader2, ShieldCheck, ImageOff, Upload, FileCheck, X, Building2, Smartphone, Tag, Lock, PackageCheck, Copy, Clock, Banknote } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useCart } from "@/hooks/useSupabaseData";
+import { textoDaOpcao } from "@/lib/opcoes";
 import { useClearCart, useRemoveCartItem } from "@/hooks/useCartActions";
 import { useAuth } from "@/contexts/AuthContext";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -93,13 +94,15 @@ const Checkout = () => {
       if (error || !product) throw new Error("Produto não encontrado");
 
       let unitPrice = product.price;
+      let opcao = "";
       if (soloProduct!.variantId) {
-        const { data: variant } = await supabase
-          .from("product_variants")
-          .select("id, price_override")
-          .eq("id", soloProduct!.variantId)
-          .maybeSingle();
+        const colunas = "id, parent_id, variant_type, name, value, price_override";
+        const { data: variant } = await supabase.from("product_variants").select(colunas).eq("id", soloProduct!.variantId).maybeSingle();
         if (variant?.price_override) unitPrice = variant.price_override;
+        const { data: mae } = variant?.parent_id
+          ? await supabase.from("product_variants").select(colunas).eq("id", variant.parent_id).maybeSingle()
+          : { data: null };
+        if (variant) opcao = textoDaOpcao(mae, variant);
       }
 
       const { data: cover } = await supabase
@@ -109,7 +112,7 @@ const Checkout = () => {
         .eq("is_cover", true)
         .maybeSingle();
 
-      return { ...product, price: unitPrice, image_url: cover?.url || product.image_url };
+      return { ...product, price: unitPrice, image_url: cover?.url || product.image_url, opcao };
     },
     enabled: isSoloCheckout,
     retry: false,
@@ -125,12 +128,14 @@ const Checkout = () => {
             product_id: soloProduct!.productId,
             variant_id: soloProduct!.variantId,
             quantity: soloProduct!.quantity,
+            opcao: (soloProductData as any).opcao,
             products: soloProductData,
           }]
         : [])
     : isSelectionCheckout
       ? selectedCartItems!
-      : realCartItems;
+      // Artigos em que falta escolher tamanho ou cor ficam no carrinho
+      : (realCartItems as any[]).filter((i) => !i.faltaOpcao);
 
   const cartLoading = isSoloCheckout ? soloLoading : (isSelectionCheckout ? false : realCartLoading);
 
@@ -376,7 +381,7 @@ const Checkout = () => {
         id: item.id,
         name: prod.title,
         quantity: item.quantity,
-        price: prod.price,
+        price: item.products?.price ?? prod.price,
         imageUrl: coverMediaMap[prod.id] || prod.image_url,
         freeShipping: {
           free_shipping_scope: prod.free_shipping_scope,
@@ -384,7 +389,7 @@ const Checkout = () => {
           free_shipping_municipality_ids: prod.free_shipping_municipality_ids,
         },
       });
-      group.subtotal += prod.price * item.quantity;
+      group.subtotal += (item.products?.price ?? prod.price) * item.quantity;
       // Peso usado no tarifário das empresas transportadoras (frete interprovincial)
       group.totalWeightKg += (prod.weight_kg ?? 0) * item.quantity;
     }
@@ -1468,7 +1473,7 @@ const Checkout = () => {
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-xs font-semibold text-foreground line-clamp-1">{item.products?.title}</p>
-                        <p className="text-xs text-muted-foreground">Qtd: {item.quantity}</p>
+                        <p className="text-xs text-muted-foreground">{item.opcao ? `${item.opcao} · ` : ""}Qtd: {item.quantity}</p>
                       </div>
                       <p className="text-sm font-bold text-foreground">
                         {formatPrice((item.products?.price || 0) * item.quantity)}

@@ -29,7 +29,13 @@ export interface LojaImportada {
   morada: string | null;
   municipality_id: string | null;
   lida_em: string | null;
+  /** Linhas escolhidas; vazio quer dizer a loja toda. */
+  linhas: Linha[] | null;
+  /** Só produtos com estas palavras (separadas por vírgulas). */
+  filtro: string | null;
 }
+
+export interface Linha { id: string; nome: string; total?: number | null }
 
 export interface ProdutoImportado {
   id: string;
@@ -48,7 +54,20 @@ export interface ProdutoImportado {
   titulo_meu: string | null;
   descricao_minha: string | null;
   preco_meu: number | null;
+  variantes: { t1: string; v1: string; t2?: string; v2?: string; disp: boolean }[] | null;
 }
+
+/** «7 tamanhos · 2 cores» */
+export const resumoOpcoes = (variantes: ProdutoImportado["variantes"]) => {
+  const porTipo = new Map<string, Set<string>>();
+  for (const v of variantes ?? []) {
+    for (const [tipo, valor] of [[v.t1, v.v1], [v.t2, v.v2]]) {
+      if (tipo && valor) porTipo.set(tipo, (porTipo.get(tipo) ?? new Set()).add(valor));
+    }
+  }
+  const nomes: Record<string, [string, string]> = { color: ["cor", "cores"], size: ["tamanho", "tamanhos"] };
+  return [...porTipo].map(([tipo, valores]) => `${valores.size} ${(nomes[tipo] ?? ["opção", "opções"])[valores.size === 1 ? 0 : 1]}`).join(" · ");
+};
 
 export interface Categoria { id: string; slug: string; nome: string }
 

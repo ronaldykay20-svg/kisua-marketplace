@@ -1,19 +1,37 @@
 import { supabase } from "@/integrations/supabase/client";
 import { adivinharCategoria } from "@/lib/adivinharCategoria";
-import { bd, type Categoria, type LojaImportada, type Municipio } from "./comum";
+import { bd, type Categoria, type Linha, type LojaImportada, type Municipio } from "./comum";
 
 // Lê a loja no servidor, página a página, e guarda o que vier.
 
 export const MAXIMO = 5000;
 const POR_PAGINA = 1000;
 
-const pedir = async (corpo: { links: string; plataforma?: string; pagina?: number }) => {
+const pedir = async (corpo: { links: string; plataforma?: string; pagina?: number; linha?: string }) => {
   const { data, error } = await supabase.functions.invoke("importar-loja", { body: corpo });
   if (error) {
     const resposta = await (error as any).context?.json?.().catch(() => null);
     throw new Error(resposta?.erro || "Não foi possível ler a loja.");
   }
   return data.lote;
+};
+
+/** As linhas (colecções ou categorias) da loja, para escolher quais trazer. */
+export const verLinhas = async (link: string): Promise<{ plataforma: string; dominio: string; linhas: Linha[] }> => {
+  const { data, error } = await supabase.functions.invoke("importar-loja", { body: { links: link, linhas: true } });
+  if (error) {
+    const resposta = await (error as any).context?.json?.().catch(() => null);
+    throw new Error(resposta?.erro || "Não foi possível ver as linhas da loja.");
+  }
+  return data.loja;
+};
+
+const semAcentos = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+/** «sandálias, chinelos» → só o que tiver uma das palavras no nome ou no tipo. */
+const filtrar = (filtro: string | null | undefined) => {
+  const palavras = semAcentos(filtro ?? "").split(",").map((p) => p.trim().replace(/s$/, "")).filter(Boolean);
+  return (p: { titulo: string; categoria?: string }) => !palavras.length || palavras.some((w) => semAcentos(`${p.titulo} ${p.categoria ?? ""}`).includes(w));
 };
 
 const limpar = (s: string) => ` ${s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ")} `;
@@ -56,9 +74,16 @@ interface Opcoes {
   margem?: number;
   /** ... ou loja já importada, para actualizar. */
   loja?: LojaImportada;
+  /** Só estas linhas. Sem isto, fica o que a loja já tinha escolhido. */
+  linhas?: Linha[];
+  plataforma?: string;
+  filtro?: string | null;
 }
 
-export const lerEGuardar = async ({ links, margem = 20, loja, categorias, municipios, progresso }: Opcoes): Promise<Resultado> => {
+export const lerEGuardar = async ({ links, margem = 20, loja, linhas, plataforma, filtro, categorias, municipios, progresso }: Opcoes): Promise<Resultado> => {
+  const escolhidas = linhas ?? loja?.linhas ?? [];
+  const palavras = filtro !== undefined ? filtro : loja?.filtro;
+  const interessa = filtrar(palavras);
   const inicio = new Date().toISOString();
   const idDe = new Map(categorias.map((c) => [c.slug, c.id]));
   progresso("A ler a loja…");
@@ -69,13 +94,18 @@ export const lerEGuardar = async ({ links, margem = 20, loja, categorias, munici
   const meusLinks = porLinks ? antesDaLoja.map((p) => p.link_origem).filter(Boolean) as string[] : [];
   if (porLinks && !meusLinks.length) throw new Error("Esta loja não tem links para voltar a ler.");
 
+  const endereco = loja?.site_url ?? links!;
+  const porLinha = !porLinks && escolhidas.length > 0;
   const primeiro = porLinks
     ? await pedir({ links: meusLinks.slice(0, 10).join("\n"), plataforma: "paginas" })
-    : await pedir(loja ? { links: loja.site_url, plataforma: loja.plataforma, pagina: 1 } : { links: links! });
+    : porLinha
+      ? await pedir({ links: endereco, plataforma: plataforma ?? loja!.plataforma, pagina: 1, linha: escolhidas[0].id })
+      : await pedir(loja ? { links: endereco, plataforma: loja.plataforma, pagina: 1 } : { links: endereco });
 
   const dados = primeiro.dados;
   let { data: antiga, error: e1 } = await bd.from("lojas_importadas").select("*").eq("dominio", loja?.dominio ?? primeiro.dominio).maybeSingle();
   if (e1) throw e1;
+  const escolha = { linhas: escolhidas.map(({ id, nome }) => ({ id, nome })), filtro: palavras?.trim() || null };
   const doSite = dados ? {
     fotos_site: { logos: dados.logos, capas: dados.capas },
     telefone: dados.telefone || antiga?.telefone || null,
@@ -94,13 +124,13 @@ export const lerEGuardar = async ({ links, margem = 20, loja, categorias, munici
   const antes = jaExistia ? (loja ? antesDaLoja : await guardados(antiga.id)) : [];
   const moeda = primeiro.moeda ?? antiga?.moeda ?? "AOA";
   if (jaExistia) {
-    const plataforma = antiga.plataforma !== "paginas" && primeiro.plataforma === "paginas" ? antiga.plataforma : primeiro.plataforma;
+    const so_links = primeiro.plataforma === "paginas" && antiga.plataforma !== "paginas";
     const { error } = await bd.from("lojas_importadas")
-      .update({ ...doSite, ...emFalta, plataforma, ...(primeiro.produtos.length ? { moeda } : {}) }).eq("id", antiga.id);
+      .update({ ...doSite, ...emFalta, ...(so_links ? {} : { plataforma: primeiro.plataforma, ...escolha }), ...(primeiro.produtos.length ? { moeda } : {}) }).eq("id", antiga.id);
     if (error) throw error;
   } else {
     const { data, error } = await bd.from("lojas_importadas")
-      .insert({ ...doSite, ...emFalta, dominio: primeiro.dominio, site_url: primeiro.site_url, plataforma: primeiro.plataforma, moeda, nome: dados?.nome || primeiro.dominio, margem })
+      .insert({ ...doSite, ...emFalta, ...escolha, dominio: primeiro.dominio, site_url: primeiro.site_url, plataforma: primeiro.plataforma, moeda, nome: dados?.nome || primeiro.dominio, margem })
       .select("*").single();
     if (error) throw error;
     antiga = data;
@@ -116,7 +146,7 @@ export const lerEGuardar = async ({ links, margem = 20, loja, categorias, munici
     ignorados += lote.ignorados;
     removidos.push(...lote.removidos);
     const linhas = new Map<string, any>();
-    for (const p of lote.produtos) {
+    for (const p of lote.produtos.filter(interessa)) {
       if (!vistos.has(p.ref)) {
         const velho = precoAntes.get(p.ref);
         if (velho === undefined) novos++;
@@ -137,6 +167,7 @@ export const lerEGuardar = async ({ links, margem = 20, loja, categorias, munici
         disponivel: p.disponivel,
         categoria_origem: p.categoria || null,
         categoria_auto: (slug && idDe.get(slug)) || null,
+        variantes: p.variantes ?? [],
         removido: false,
         visto_em: inicio,
       });
@@ -163,12 +194,17 @@ export const lerEGuardar = async ({ links, margem = 20, loja, categorias, munici
       }
     }
   } else {
-    let lote = primeiro;
-    while (lote.proximo && vistos.size < MAXIMO) {
-      lote = await pedir({ links: antiga.site_url, plataforma: lote.plataforma, pagina: lote.proximo });
-      await guardar(lote);
+    // Sem linhas escolhidas há um só «caminho»: a loja toda.
+    const caminhos = porLinha ? escolhidas.map((l) => l.id) : [undefined];
+    for (const [i, linha] of caminhos.entries()) {
+      let lote = i === 0 ? primeiro : await pedir({ links: antiga.site_url, plataforma: primeiro.plataforma, pagina: 1, linha });
+      if (i > 0) await guardar(lote);
+      while (lote.proximo && vistos.size < MAXIMO) {
+        lote = await pedir({ links: antiga.site_url, plataforma: lote.plataforma, pagina: lote.proximo, linha });
+        await guardar(lote);
+      }
+      if (lote.proximo || !lote.completo) completo = false;
     }
-    completo = !lote.proximo && lote.completo;
   }
 
   // Só se dá um produto como desaparecido quando o catálogo foi lido até ao fim.
@@ -176,7 +212,7 @@ export const lerEGuardar = async ({ links, margem = 20, loja, categorias, munici
   if (completo && primeiro.plataforma !== "paginas") {
     const emFaltaNoSite = antes.filter((p) => !p.removido && !vistos.has(p.ref_origem)).length;
     const muitos = emFaltaNoSite > 10 && emFaltaNoSite > antes.length / 2;
-    if (!muitos || window.confirm(`O site só mostrou ${vistos.size} produtos e antes havia ${antes.length}. Esconder os ${emFaltaNoSite} que faltam?`)) {
+    if (!muitos || window.confirm(`Agora vieram ${vistos.size} produtos e a loja tinha ${antes.length}. Esconder os ${emFaltaNoSite} que ficaram de fora?`)) {
       const { error } = await bd.from("produtos_importados").update({ removido: true, disponivel: false })
         .eq("loja_id", id).or(`visto_em.is.null,visto_em.lt.${inicio}`);
       if (error) throw error;
@@ -198,9 +234,9 @@ export const publicar = async (lojaId: string, progresso: (texto: string) => voi
   do {
     progresso(feitos ? `A publicar… ${feitos}` : "A publicar…");
     const { data, error }: { data: string | null; error: any } =
-      await bd.rpc("publicar_loja_importada_lote", { p_loja: lojaId, p_depois: depois, p_limite: 100 });
+      await bd.rpc("publicar_loja_importada_lote", { p_loja: lojaId, p_depois: depois, p_limite: 50 });
     if (error) throw error;
     depois = data;
-    feitos += 100;
+    feitos += 50;
   } while (depois);
 };

@@ -50,7 +50,7 @@ const Carrinho = () => {
 
   const chave = ["cart", user?.id];
   const linhas = (itens as any[]).filter((i) => i.products);
-  const disponivel = (i: any) => i.products.is_active !== false && i.products.stock !== 0;
+  const disponivel = (i: any) => !i.faltaOpcao && i.products.is_active !== false && i.products.stock !== 0;
   const marcado = (i: any) => !fora.includes(i.id) && (editar || disponivel(i));
   const escolhidos = linhas.filter(marcado);
   const marcaveis = linhas.filter((i) => editar || disponivel(i));
@@ -205,11 +205,13 @@ const Carrinho = () => {
                               </Link>
                               <div className="flex-1 min-w-0">
                                 <Link to={`/produto/${p.id}`} className="block text-[13.5px] font-semibold leading-snug text-[#1f1a16] line-clamp-2">{semExemplo(p.title)}</Link>
+                                {i.opcao && <p className="text-[12px] text-[#6b5a49]">{i.opcao}</p>}
                                 <p className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5">
                                   <span className="text-[17px] font-extrabold text-[#14100c]">{kz(p.price)}</span>
                                   {desconto > 0 && <span className="text-[12px] text-gray-400 line-through">{kz(p.old_price)}</span>}
                                 </p>
-                                {!ok ? <p className="text-[12px] font-extrabold text-[#C62828]">{p.is_active === false ? "Já não está à venda" : "Esgotado"}</p>
+                                {i.faltaOpcao ? <Link to={`/produto/${p.id}`} className="block text-[12px] font-extrabold text-[#C62828] underline">Falta escolher o tamanho ou a cor</Link>
+                                  : !ok ? <p className="text-[12px] font-extrabold text-[#C62828]">{p.is_active === false ? "Já não está à venda" : "Esgotado"}</p>
                                   : p.stock > 0 && p.stock <= 5 ? <p className="text-[12px] font-bold text-[#C2410C]">{p.stock === 1 ? "Só resta 1" : `Só restam ${p.stock}`}</p>
                                   : desconto > 0 ? <p className="text-[12px] font-bold text-[#158A4A]">Poupas {kz(desconto)}</p> : null}
                               </div>

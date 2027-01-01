@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { textoDaOpcao } from "@/lib/opcoes";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import type { Product } from "@/components/ProductCard";
@@ -325,12 +326,32 @@ export const useCart = () => {
         });
       }
 
-      return cartItems.map((item: any) => ({
-        ...item,
-        products: item.products
-          ? { ...item.products, cover_url: coverMap[item.products.id] || null }
-          : item.products,
-      }));
+      // Tamanhos e cores: o preço, o stock e a fotografia são os da opção escolhida
+      const { data: opcoes } = await supabase.from("product_variants")
+        .select("id, product_id, parent_id, variant_type, name, value, image_url, price_override, stock, is_active")
+        .in("product_id", productIds).limit(3000);
+      const porId = new Map((opcoes || []).map((o: any) => [o.id, o]));
+      const comOpcoes = new Set((opcoes || []).filter((o: any) => o.is_active).map((o: any) => o.product_id));
+
+      return cartItems.map((item: any) => {
+        if (!item.products) return item;
+        const produto = { ...item.products, cover_url: coverMap[item.products.id] || null };
+        const opcao: any = item.variant_id ? porId.get(item.variant_id) : null;
+        if (!opcao) return { ...item, products: produto, faltaOpcao: comOpcoes.has(produto.id) };
+        const mae: any = opcao.parent_id ? porId.get(opcao.parent_id) : null;
+        const preco = Number(opcao.price_override) > 0 ? opcao.price_override : produto.price;
+        return {
+          ...item,
+          opcao: textoDaOpcao(mae, opcao),
+          products: {
+            ...produto,
+            price: preco,
+            stock: opcao.stock ?? produto.stock,
+            is_active: produto.is_active !== false && opcao.is_active !== false,
+            cover_url: opcao.image_url || mae?.image_url || produto.cover_url,
+          },
+        };
+      });
     },
     enabled: !!user,
   });

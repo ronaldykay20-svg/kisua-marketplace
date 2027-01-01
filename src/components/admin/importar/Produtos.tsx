@@ -2,7 +2,7 @@ import { useState } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Search } from "lucide-react";
 import { toast } from "sonner";
-import { bd, botao, caixa, kz, precoZangu, rotulo, type Categoria, type LojaImportada, type ProdutoImportado } from "./comum";
+import { bd, botao, caixa, kz, precoZangu, resumoOpcoes, rotulo, type Categoria, type LojaImportada, type ProdutoImportado } from "./comum";
 
 const POR_VEZ = 20;
 const FILTROS = [
@@ -135,6 +135,7 @@ const Produtos = ({ loja, categorias }: { loja: LojaImportada; categorias: Categ
                     deles {precisaCambio ? `${p.preco_origem} ${loja.moeda}` : kz(p.preco_origem)} → <b className="text-[#2B1A10]">{precisaCambio && loja.cambio === 1 && !p.preco_meu ? "falta o câmbio" : kz(final)}</b>
                   </p>
                   <p className="truncate text-[11px] text-[#7A6A5B]">
+                    {resumoOpcoes(p.variantes) && <b className="font-bold">{resumoOpcoes(p.variantes)} · </b>}
                     {categoria ?? "Sem categoria"}
                     {p.removido ? <span className="text-[#C62828]"> · já não existe na loja</span> : !p.disponivel && <span className="text-[#C62828]"> · esgotado</span>}
                   </p>

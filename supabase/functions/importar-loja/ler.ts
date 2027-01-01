@@ -16,6 +16,26 @@ export interface Produto {
   disponivel: boolean;
   /** Categoria ou tipo tal como a loja o chama. */
   categoria: string;
+  /** Tamanhos e cores. Vazio quando o produto não tem escolha. */
+  variantes: Variante[];
+}
+
+/** Uma combinação que se pode comprar: até dois níveis (ex.: cor e, dentro dela, tamanho). */
+export interface Variante {
+  t1: string;
+  v1: string;
+  t2?: string;
+  v2?: string;
+  preco: number;
+  disp: boolean;
+  img: string | null;
+}
+
+/** Uma linha da loja (colecção ou categoria). */
+export interface Linha {
+  id: string;
+  nome: string;
+  total: number | null;
 }
 
 export type Plataforma = "woocommerce" | "shopify" | "vtex" | "paginas";
@@ -293,9 +313,61 @@ interface Pagina {
   completo: boolean;
 }
 
-const deWooCommerce = async (origem: URL, pagina: number): Promise<Pagina | null> => {
-  const lista = await lerJson(new URL(`/wp-json/wc/store/v1/products?per_page=100&page=${pagina}`, origem));
+interface Opcao {
+  opcoes: [string, string][];
+  preco: number;
+  disp: boolean;
+  img: string | null;
+}
+
+const tipoDeOpcao = (nome: string) => {
+  const n = nome.trim();
+  if (/^(cor|cores|color|colour|colou?rs)$/i.test(n)) return "color";
+  if (/tamanho|size|n[uú]mero|talla|calçado/i.test(n)) return "size";
+  return n || "Opção";
+};
+
+/** Junta o que vier das lojas em dois níveis: a cor por fora, o resto (tamanho…) por dentro. */
+export const arrumarVariantes = (brutas: Opcao[]): Variante[] => {
+  const validas = brutas.slice(0, 120).map((b) => ({
+    ...b,
+    opcoes: b.opcoes
+      .map(([n, v]) => [tipoDeOpcao(textoSimples(n, 40)), textoSimples(v, 60)] as [string, string])
+      .filter(([, v]) => v && !/^default( title)?$/i.test(v)),
+  })).filter((b) => b.opcoes.length && b.preco > 0);
+  const vistas = new Set<string>();
+  const saida: Variante[] = [];
+  for (const b of validas) {
+    const cor = b.opcoes.findIndex(([t]) => t === "color");
+    const ordem = cor > 0 ? [b.opcoes[cor], ...b.opcoes.filter((_, i) => i !== cor)] : b.opcoes;
+    const [[t1, v1], ...resto] = ordem;
+    const t2 = resto.length ? (resto.find(([t]) => t === "size")?.[0] ?? resto[0][0]) : undefined;
+    const v2 = resto.length ? resto.map(([, v]) => v).join(" / ") : undefined;
+    const chave = `${v1}|${v2 ?? ""}`.toLowerCase();
+    if (vistas.has(chave)) continue;
+    vistas.add(chave);
+    saida.push({ t1, v1, ...(v2 ? { t2, v2 } : {}), preco: b.preco, disp: b.disp, img: b.img });
+  }
+  return saida;
+};
+
+/** No WooCommerce o preço e o stock de cada combinação vêm à parte, cem de cada vez. */
+const variacoesWoo = async (origem: URL, ids: number[]) => {
+  const porId = new Map<number, any>();
+  for (let i = 0; i < ids.length && i < 2000; i += 100) {
+    const lista = await lerJson(new URL(`/wp-json/wc/store/v1/products?type=variation&per_page=100&include=${ids.slice(i, i + 100).join(",")}`, origem));
+    if (!Array.isArray(lista)) break;
+    for (const v of lista) porId.set(v.id, v);
+  }
+  return porId;
+};
+
+const deWooCommerce = async (origem: URL, pagina: number, linha?: string): Promise<Pagina | null> => {
+  const filtro = linha ? `&category=${encodeURIComponent(linha)}` : "";
+  const lista = await lerJson(new URL(`/wp-json/wc/store/v1/products?per_page=100&page=${pagina}${filtro}`, origem));
   if (!Array.isArray(lista)) return null;
+  const idsVariacoes = lista.flatMap((p: any) => (p?.variations ?? []).map((v: any) => v?.id)).filter(Boolean);
+  const porId = idsVariacoes.length ? await variacoesWoo(origem, idsVariacoes) : new Map<number, any>();
   const produtos: Produto[] = [];
   let ignorados = 0, moeda = "AOA";
   for (const p of lista) {
@@ -317,13 +389,29 @@ const deWooCommerce = async (origem: URL, pagina: number): Promise<Pagina | null
       link: p.permalink ?? null,
       disponivel: p.is_in_stock !== false,
       categoria: textoSimples((p.categories ?? []).map((c: any) => c?.name).join(" / "), 200),
+      variantes: arrumarVariantes((p.variations ?? []).map((v: any) => {
+        const dela = porId.get(v.id);
+        const casasDela = Number(dela?.prices?.currency_minor_unit ?? casas);
+        return {
+          // O valor vem como abreviatura ("azul-escuro"): troca-se pelo nome que a loja mostra.
+          opcoes: (v.attributes ?? []).map((a: any) => {
+            const atributo = (p.attributes ?? []).find((x: any) => x?.name === a?.name);
+            const termo = (atributo?.terms ?? []).find((t: any) => t?.slug === a?.value);
+            return [String(a?.name ?? ""), String(termo?.name ?? a?.value ?? "")] as [string, string];
+          }),
+          preco: dela ? Number(dela.prices?.price ?? 0) / 10 ** casasDela || preco : preco,
+          disp: dela ? dela.is_in_stock !== false : p.is_in_stock !== false,
+          img: imagem(dela?.images?.[0]?.src, origem),
+        };
+      })),
     });
   }
   return { produtos, ignorados, moeda, proximo: lista.length === 100 ? pagina + 1 : null, completo: true };
 };
 
-const deShopify = async (origem: URL, pagina: number): Promise<Pagina | null> => {
-  const r = await lerJson(new URL(`/products.json?limit=250&page=${pagina}`, origem));
+const deShopify = async (origem: URL, pagina: number, linha?: string): Promise<Pagina | null> => {
+  const base = linha ? `/collections/${encodeURIComponent(linha)}` : "";
+  const r = await lerJson(new URL(`${base}/products.json?limit=250&page=${pagina}`, origem));
   if (!Array.isArray(r?.products)) return null;
   const produtos: Produto[] = [];
   let ignorados = 0;
@@ -348,6 +436,12 @@ const deShopify = async (origem: URL, pagina: number): Promise<Pagina | null> =>
       link: new URL(`/products/${p.handle}`, origem).href,
       disponivel: disponiveis.length > 0,
       categoria: textoSimples([p.product_type, ...([] as string[]).concat(p.tags ?? []).slice(0, 6)].filter(Boolean).join(" / "), 200),
+      variantes: arrumarVariantes(variantes.map((v: any) => ({
+        opcoes: (p.options ?? []).map((o: any, i: number) => [String(o?.name ?? ""), String(v[`option${i + 1}`] ?? "")] as [string, string]),
+        preco: numero(v.price),
+        disp: v.available !== false,
+        img: imagem(v.featured_image?.src, origem),
+      }))),
     });
   }
   // A moeda só é precisa uma vez.
@@ -361,12 +455,13 @@ const deShopify = async (origem: URL, pagina: number): Promise<Pagina | null> =>
 };
 
 // A VTEX dá 50 de cada vez e não passa dos 2500.
-const deVtex = async (origem: URL, pagina: number): Promise<Pagina | null> => {
+const deVtex = async (origem: URL, pagina: number, linha?: string): Promise<Pagina | null> => {
   const produtos: Produto[] = [];
   let ignorados = 0, fim = false;
   const inicio = (pagina - 1) * 200;
   for (let de = inicio; de < inicio + 200 && de < 2500 && !fim; de += 50) {
-    const lista = await lerJson(new URL(`/api/catalog_system/pub/products/search?_from=${de}&_to=${de + 49}`, origem));
+    const filtro = linha ? `&fq=C:/${linha}/` : "";
+    const lista = await lerJson(new URL(`/api/catalog_system/pub/products/search?_from=${de}&_to=${de + 49}${filtro}`, origem));
     if (!Array.isArray(lista)) return null;
     for (const p of lista) {
       const itens = p?.items ?? [];
@@ -388,6 +483,16 @@ const deVtex = async (origem: URL, pagina: number): Promise<Pagina | null> => {
         link: p.link ?? new URL(`/${p.linkText}/p`, origem).href,
         disponivel: comStock.length > 0,
         categoria: textoSimples(([] as string[]).concat(p.categories ?? [])[0] ?? "", 200),
+        // Em cada artigo da VTEX, os nomes das escolhas vêm em «variations».
+        variantes: arrumarVariantes(itens.map((i: any) => {
+          const oferta = (i.sellers ?? [])[0]?.commertialOffer;
+          return {
+            opcoes: ([] as string[]).concat(i.variations ?? []).slice(0, 3).map((n) => [n, String(([] as unknown[]).concat(i[n] ?? "")[0] ?? "")] as [string, string]),
+            preco: Number(oferta?.Price ?? 0) || Math.min(...precos),
+            disp: Number(oferta?.AvailableQuantity ?? 0) > 0,
+            img: imagem(i.images?.[0]?.imageUrl, origem),
+          };
+        })),
       });
     }
     fim = lista.length < 50;
@@ -440,6 +545,15 @@ const dePagina = async (url: URL): Promise<{ produto: Produto; moeda: string } |
         link: r.url.href,
         disponivel: !/OutOfStock|SoldOut/i.test(String(o.availability ?? "")),
         categoria: textoSimples(([] as any[]).concat(p.category ?? []).map((c) => c?.name ?? c).join(" / "), 200),
+        variantes: arrumarVariantes(([] as any[]).concat(p.hasVariant ?? []).map((v) => {
+          const of = ([] as any[]).concat(v?.offers ?? [])[0] ?? {};
+          return {
+            opcoes: ([["color", v?.color], ["size", v?.size]] as [string, unknown][]).filter(([, x]) => typeof x === "string" && x) as [string, string][],
+            preco: numero(of.price) || preco,
+            disp: !/OutOfStock|SoldOut/i.test(String(of.availability ?? "")),
+            img: imagem(([] as unknown[]).concat(v?.image ?? [])[0], r.url),
+          };
+        })),
       },
     };
   }
@@ -470,13 +584,57 @@ const deEtiquetas = (html: string, url: URL): { produto: Produto; moeda: string 
       link: url.href,
       disponivel: !/out ?of ?stock|oos/i.test(etiquetas["product:availability"] ?? ""),
       categoria: textoSimples(etiquetas["product:category"] ?? "", 200),
+      variantes: [],
     },
   };
 };
 
 const LEITORES = { woocommerce: deWooCommerce, shopify: deShopify, vtex: deVtex };
 
-export const lerLoja = async (links: string[], pedida?: { plataforma?: string; pagina?: number }): Promise<Lote> => {
+const LINHA_VALIDA = { woocommerce: /^\d{1,10}$/, shopify: /^[\p{L}\p{N}_-]{1,200}$/u, vtex: /^\d{1,8}(\/\d{1,8}){0,3}$/ };
+
+/** As linhas (colecções ou categorias) em que a loja arruma os produtos. */
+export const lerLinhas = async (link: string): Promise<{ plataforma: Plataforma; dominio: string; linhas: Linha[] }> => {
+  const origem = new URL(urlSegura(link).origin);
+  const dominio = origem.hostname.replace(/^www\./, "");
+
+  const woo: Linha[] = [];
+  for (let pagina = 1; pagina <= 5; pagina++) {
+    const lista = await lerJson(new URL(`/wp-json/wc/store/v1/products/categories?per_page=100&page=${pagina}`, origem));
+    if (!Array.isArray(lista)) break;
+    for (const c of lista) if (c?.id && c.name && c.count !== 0) woo.push({ id: String(c.id), nome: textoSimples(c.name, 100), total: c.count ?? null });
+    if (lista.length < 100) break;
+  }
+  // O WordPress devolve o mesmo quando ignora a página: tiram-se os repetidos.
+  if (woo.length) return { plataforma: "woocommerce", dominio, linhas: [...new Map(woo.map((l) => [l.id, l])).values()] };
+
+  const shopify: Linha[] = [];
+  for (let pagina = 1; pagina <= 4; pagina++) {
+    const r = await lerJson(new URL(`/collections.json?limit=250&page=${pagina}`, origem));
+    if (!Array.isArray(r?.collections)) break;
+    for (const c of r.collections) if (c?.handle && c.products_count !== 0) shopify.push({ id: String(c.handle), nome: textoSimples(c.title, 100), total: c.products_count ?? null });
+    if (r.collections.length < 250) break;
+  }
+  if (shopify.length) return { plataforma: "shopify", dominio, linhas: shopify };
+
+  const arvore = await lerJson(new URL("/api/catalog_system/pub/category/tree/3", origem));
+  if (Array.isArray(arvore)) {
+    const vtex: Linha[] = [];
+    const descer = (lista: any[], caminho: string, nome: string) => {
+      for (const c of lista) {
+        const id = caminho ? `${caminho}/${c.id}` : String(c.id);
+        const n = nome ? `${nome} › ${c.name}` : String(c.name);
+        vtex.push({ id, nome: textoSimples(n, 120), total: null });
+        descer(c.children ?? [], id, n);
+      }
+    };
+    descer(arvore, "", "");
+    if (vtex.length) return { plataforma: "vtex", dominio, linhas: vtex.slice(0, 1000) };
+  }
+  throw new Aviso("Este site não mostra as linhas dele. Usa «Só nomes com» para escolher, ou cola os links dos produtos.");
+};
+
+export const lerLoja = async (links: string[], pedida?: { plataforma?: string; pagina?: number; linha?: string }): Promise<Lote> => {
   if (!links.length) throw new Aviso("Cola o link da loja.");
   const urls = links.slice(0, 50).map(urlSegura);
   const origem = new URL(urls[0].origin);
@@ -490,7 +648,9 @@ export const lerLoja = async (links: string[], pedida?: { plataforma?: string; p
   // Páginas seguintes do catálogo, ou actualização de uma loja já conhecida.
   if (plataforma === "woocommerce" || plataforma === "shopify" || plataforma === "vtex") {
     const pagina = Math.max(1, Math.floor(Number(pedida?.pagina) || 1));
-    const r = await LEITORES[plataforma](origem, pagina);
+    const linha = pedida?.linha ? String(pedida.linha) : undefined;
+    if (linha && !LINHA_VALIDA[plataforma].test(linha)) throw new Aviso("Essa linha da loja não é aceite.");
+    const r = await LEITORES[plataforma](origem, pagina, linha);
     if (!r) throw new Aviso("O site deixou de responder a meio da leitura. Tenta outra vez.");
     return { ...base, plataforma, ...r, dados: pagina === 1 ? await paginaInicial(origem) : undefined };
   }

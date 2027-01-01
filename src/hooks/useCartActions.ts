@@ -1,5 +1,7 @@
 import { createElement } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
+import { linhaDoCarrinho, temOpcoes } from "@/lib/opcoes";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
@@ -8,6 +10,7 @@ import { trackEvent } from "@/lib/analytics";
 export const useAddToCart = () => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
 
   return useMutation({
     mutationFn: async ({ productId, quantity, variantId }: { productId: string; quantity: number; variantId?: string }) => {
@@ -15,12 +18,12 @@ export const useAddToCart = () => {
       const uid = user?.id ?? (await supabase.auth.getSession()).data.session?.user.id;
       if (!uid) throw new Error("Login necessário");
 
-      const { data: existing } = await supabase
-        .from("cart_items")
-        .select("id, quantity")
-        .eq("user_id", uid)
-        .eq("product_id", productId)
-        .maybeSingle();
+      // Com tamanhos ou cores, o botão rápido leva à página do produto para escolher
+      if (!variantId && await temOpcoes(productId)) {
+        throw Object.assign(new Error("Escolhe o tamanho ou a cor."), { escolher: productId });
+      }
+
+      const existing = await linhaDoCarrinho(uid, productId, variantId);
 
       if (existing) {
         const { error } = await supabase
@@ -49,6 +52,11 @@ export const useAddToCart = () => {
       trackEvent("add_to_cart", { productId: variables.productId, metadata: { quantity: variables.quantity } });
     },
     onError: (err: any) => {
+      if (err.escolher) {
+        toast.info(err.message);
+        navigate(`/produto/${err.escolher}`);
+        return;
+      }
       toast.error(err.message || "Erro ao adicionar ao carrinho");
     },
   });
