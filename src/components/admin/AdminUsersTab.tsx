@@ -1,3 +1,4 @@
+import { useAuth } from "@/contexts/AuthContext";
 import { useState } from "react";
 import { Users, Search, Store, Phone, Crown, Shield, Trash2, RotateCcw, Clock } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -18,6 +19,7 @@ const daysLeft = (scheduledAt: string | null) => {
 };
 
 const AdminUsersTab = () => {
+  const { user: eu } = useAuth();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
@@ -257,7 +259,10 @@ const AdminUsersTab = () => {
               </div>
 
               {/* Actions */}
-              {!isDeleted && (
+              {u.id === eu?.id && (
+                <p className="text-[11px] text-muted-foreground mt-2 pt-2 border-t border-border">És tu. A tua própria conta não se altera por aqui.</p>
+              )}
+              {!isDeleted && u.id !== eu?.id && (
                 <div className="flex flex-wrap gap-1.5 mt-2 pt-2 border-t border-border">
                   {/* Admin toggle */}
                   {isAdmin ? (

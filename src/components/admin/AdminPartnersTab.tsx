@@ -5,6 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Store, ShieldCheck, Star, CheckCircle, XCircle, Plus, Building2, UserCheck, Banknote } from "lucide-react";
 import { toast } from "sonner";
 import AdminCompanyCard from "./AdminCompanyCard";
+import Acao from "./Acao";
 import AdminCompanyMembersModal from "./AdminCompanyMembersModal";
 
 type SubTab = "vendedores" | "empresas" | "pedidos";
@@ -13,10 +14,12 @@ type SubTab = "vendedores" | "empresas" | "pedidos";
 // na aba "Parceiros" do /admin como no painel dedicado /equipa/parceiros.
 // Extraído em 2026-07-13 já com o destaque/eliminação de empresa que o
 // AdminCompanyCard exige (onFeature) — ver toggleFeatureCompany abaixo.
-const AdminPartnersTab = () => {
+// `parte` é usado pelo /admin, que já tem um menu próprio para cada uma das três.
+const AdminPartnersTab = ({ parte }: { parte?: SubTab } = {}) => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const [subTab, setSubTab] = useState<SubTab>("vendedores");
+  const [escolhida, setSubTab] = useState<SubTab>("vendedores");
+  const subTab = parte ?? escolhida;
   const [membersModal, setMembersModal] = useState<{ id: string; name: string } | null>(null);
   const [companyForm, setCompanyForm] = useState({ name: "", slug: "", description: "" });
   const [showCompanyForm, setShowCompanyForm] = useState(false);
@@ -164,19 +167,21 @@ const AdminPartnersTab = () => {
 
   return (
     <div>
-      <div className="flex gap-2 mb-4 overflow-x-auto pb-1">
-        {subTabs.map(t => (
-          <button
-            key={t.key}
-            onClick={() => setSubTab(t.key)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap ${
-              subTab === t.key ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
-            }`}
-          >
-            <t.icon className="w-3.5 h-3.5" /> {t.label}
-          </button>
-        ))}
-      </div>
+      {!parte && (
+        <div className="flex gap-2 mb-4 overflow-x-auto pb-1">
+          {subTabs.map(t => (
+            <button
+              key={t.key}
+              onClick={() => setSubTab(t.key)}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap ${
+                subTab === t.key ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
+              }`}
+            >
+              <t.icon className="w-3.5 h-3.5" /> {t.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {subTab === "vendedores" && (
         <div className="space-y-2">
@@ -196,20 +201,12 @@ const AdminPartnersTab = () => {
                     </p>
                   </div>
                 </div>
-                <div className="flex gap-1">
-                  <button onClick={() => toggleFeaturedSeller.mutate({ id: s.id, featured: !s.is_featured })} className={`p-2 rounded-lg text-xs ${s.is_featured ? "text-secondary bg-secondary/10" : "text-muted-foreground hover:bg-accent"}`}>
-                    <Star className={`w-4 h-4 ${s.is_featured ? "fill-secondary" : ""}`} />
-                  </button>
-                  <button onClick={() => toggleVerifySeller.mutate({ id: s.id, verified: !s.is_verified })} className={`p-2 rounded-lg text-xs ${s.is_verified ? "text-blue-500 hover:bg-blue-500/10" : "text-muted-foreground hover:bg-accent"}`}>
-                    <ShieldCheck className="w-4 h-4" />
-                  </button>
-                  <button onClick={() => toggleCodSeller.mutate({ id: s.id, codEnabled: !s.cod_enabled })} title={s.cod_enabled ? "Desativar pagamento na entrega" : "Ativar pagamento na entrega"} className={`p-2 rounded-lg text-xs ${s.cod_enabled ? "text-emerald-500 hover:bg-emerald-500/10" : "text-muted-foreground hover:bg-accent"}`}>
-                    <Banknote className="w-4 h-4" />
-                  </button>
-                  <button onClick={() => toggleActiveSeller.mutate({ id: s.id, active: !s.is_active })} className={`p-2 rounded-lg text-xs ${s.is_active ? "text-green-500 hover:bg-green-500/10" : "text-muted-foreground hover:bg-accent"}`}>
-                    {s.is_active ? <CheckCircle className="w-4 h-4" /> : <XCircle className="w-4 h-4" />}
-                  </button>
-                </div>
+              </div>
+              <div className="flex flex-wrap gap-1.5 mt-2.5 pt-2.5 border-t border-border">
+                <Acao icon={s.is_active ? CheckCircle : XCircle} texto={s.is_active ? "Activa" : "Desactivada"} ligado={!!s.is_active} onClick={() => toggleActiveSeller.mutate({ id: s.id, active: !s.is_active })} />
+                <Acao icon={ShieldCheck} texto={s.is_verified ? "Verificada" : "Verificar"} ligado={!!s.is_verified} onClick={() => toggleVerifySeller.mutate({ id: s.id, verified: !s.is_verified })} />
+                <Acao icon={Star} texto={s.is_featured ? "Em destaque" : "Destacar"} ligado={!!s.is_featured} onClick={() => toggleFeaturedSeller.mutate({ id: s.id, featured: !s.is_featured })} />
+                <Acao icon={Banknote} texto={s.cod_enabled ? "Paga na entrega" : "Sem pagar na entrega"} ligado={!!s.cod_enabled} onClick={() => toggleCodSeller.mutate({ id: s.id, codEnabled: !s.cod_enabled })} />
               </div>
             </div>
           ))}

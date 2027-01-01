@@ -184,3 +184,22 @@ html.tema-zangu .bg-primary.rounded-2xl, html.tema-zangu .bg-primary.rounded-car
   .zg-faixa { overflow-x: auto; }
   .zg-correr > [aria-hidden] { display: none; }
 }
+
+/* ── Painel de administração ─────────────────────────────────────────────
+   Um só sítio para o aspecto dos separadores, sem mexer um a um. */
+.zg-admin .zg-admin-corpo h2,
+.zg-admin .zg-admin-corpo h3 { font-family: 'Space Grotesk', sans-serif; color: #2B1A10; }
+.zg-admin .zg-admin-corpo .bg-card { background: #fff; }
+
+@media (max-width: 767px) {
+  .zg-admin .zg-admin-corpo table th,
+  .zg-admin .zg-admin-corpo table td { padding: 8px 6px !important; font-size: 12px !important; }
+}
+
+/* No computador as letras miúdas dos separadores liam-se mal. */
+@media (min-width: 1024px) {
+  .zg-admin .zg-admin-corpo .text-xs { font-size: 13px; line-height: 1.45; }
+  .zg-admin .zg-admin-corpo .text-\[11px\] { font-size: 12px; }
+  .zg-admin .zg-admin-corpo .text-\[10px\] { font-size: 11.5px; }
+  .zg-admin .zg-admin-corpo .text-\[9px\] { font-size: 10.5px; }
+}

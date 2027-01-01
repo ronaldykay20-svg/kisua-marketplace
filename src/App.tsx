@@ -159,7 +159,8 @@ const Layout = () => {
     <div className={`min-h-screen bg-background ${hideBottomNav ? "" : "pb-14 md:pb-0"}`}>
       {!hideHeader && (
         <>
-          <div className="md:hidden"><NewNavbar /></div>
+          {/* O painel tem cabeçalho próprio no telemóvel */}
+          {location.pathname !== "/admin" && <div className="md:hidden"><NewNavbar /></div>}
           <DesktopNavbar />
         </>
       )}

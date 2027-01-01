@@ -3,6 +3,7 @@ import { Building2, ShieldCheck, UsersRound, Camera, ImageIcon, Trash2, Star, Ba
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import AdminConfirmDialog from "./AdminConfirmDialog";
+import Acao from "./Acao";
 
 interface Props {
   company: any;
@@ -72,32 +73,17 @@ const AdminCompanyCard = ({ company: c, onMembers, onVerify, onFeature, onToggle
             <div>
               <p className="text-sm font-bold text-foreground flex items-center gap-1">
                 {c.name} {c.is_verified && <ShieldCheck className="w-3.5 h-3.5 text-blue-500" />}
-                {c.is_featured && (
-                  <span className="flex items-center gap-0.5 text-[9px] font-bold text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded-[3px] border border-amber-200">
-                    <Star className="w-2.5 h-2.5 fill-amber-500 text-amber-500" /> Destaque
-                  </span>
-                )}
               </p>
               <p className="text-[10px] text-muted-foreground">/{c.slug}</p>
             </div>
           </div>
-          <div className="flex items-center gap-1">
-            <button onClick={onMembers} className="p-2 rounded-lg text-muted-foreground hover:bg-accent" title="Gerir membros">
-              <UsersRound className="w-4 h-4" />
-            </button>
-            <button onClick={onFeature} className={`p-2 rounded-lg ${c.is_featured ? "text-amber-500 hover:bg-amber-500/10" : "text-muted-foreground hover:bg-accent"}`} title={c.is_featured ? "Remover do destaque" : "Destacar na home"}>
-              <Star className={`w-4 h-4 ${c.is_featured ? "fill-amber-500" : ""}`} />
-            </button>
-            <button onClick={onVerify} className={`p-2 rounded-lg ${c.is_verified ? "text-blue-500 hover:bg-blue-500/10" : "text-muted-foreground hover:bg-accent"}`} title={c.is_verified ? "Remover verificação" : "Verificar empresa"}>
-              <ShieldCheck className="w-4 h-4" />
-            </button>
-            <button onClick={onToggleCod} className={`p-2 rounded-lg ${c.cod_enabled ? "text-emerald-500 hover:bg-emerald-500/10" : "text-muted-foreground hover:bg-accent"}`} title={c.cod_enabled ? "Desativar pagamento na entrega" : "Ativar pagamento na entrega"}>
-              <Banknote className="w-4 h-4" />
-            </button>
-            <button onClick={() => setShowDelete(true)} className="p-2 rounded-lg text-red-500 hover:bg-red-500/10" title="Eliminar empresa">
-              <Trash2 className="w-4 h-4" />
-            </button>
-          </div>
+        </div>
+        <div className="flex flex-wrap gap-1.5 mt-2.5 pt-2.5 border-t border-border">
+          <Acao icon={UsersRound} texto="Membros" onClick={onMembers} />
+          <Acao icon={ShieldCheck} texto={c.is_verified ? "Verificada" : "Verificar"} ligado={!!c.is_verified} onClick={onVerify} />
+          <Acao icon={Star} texto={c.is_featured ? "Em destaque" : "Destacar"} ligado={!!c.is_featured} onClick={onFeature} />
+          <Acao icon={Banknote} texto={c.cod_enabled ? "Paga na entrega" : "Sem pagar na entrega"} ligado={!!c.cod_enabled} onClick={onToggleCod} />
+          <Acao icon={Trash2} texto="Eliminar" perigo onClick={() => setShowDelete(true)} />
         </div>
       </div>
 
