@@ -157,7 +157,7 @@ const Auth = () => {
           <button onClick={() => navigate(-1)} className="text-white/90 hover:text-white transition">
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <span className="zango-display text-white font-bold text-xl tracking-tight">Zango Shopping</span>
+          <span className="zango-display text-white font-bold text-xl tracking-tight">Zangu Shopping</span>
         </div>
         <svg viewBox="0 0 200 10" preserveAspectRatio="none" className="w-full h-2.5 block">
           <path
@@ -190,7 +190,7 @@ const Auth = () => {
                   {view === "login" ? (isReturning ? "Bem-vindo de volta!" : "Bem-vindo!") : "Criar conta"}
                 </h1>
                 <p className="zango-body text-sm mt-2" style={{ color: `${PALETTE.carvao}99` }}>
-                  Zango Shopping — o maior marketplace de Angola.
+                  Zangu Shopping — o maior marketplace de Angola.
                 </p>
               </div>
 
@@ -471,7 +471,7 @@ const Auth = () => {
         <p className="zango-body text-[11px] text-center mt-6 max-w-xl" style={{ color: `${PALETTE.carvao}80` }}>
           Ao continuar, aceitas os{" "}
           <span className="font-semibold" style={{ color: PALETTE.terracota }}>Termos de Serviço</span> e a{" "}
-          <span className="font-semibold" style={{ color: PALETTE.terracota }}>Política de Privacidade</span> da Zango Shopping.
+          <span className="font-semibold" style={{ color: PALETTE.terracota }}>Política de Privacidade</span> da Zangu Shopping.
         </p>
       </div>
     </div>
