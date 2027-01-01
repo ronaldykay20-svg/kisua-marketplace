@@ -645,54 +645,11 @@ const Checkout = () => {
       }));
 
       const { error: itemsError } = await supabase.from("order_items").insert(items);
-      if (itemsError) throw itemsError;
-
-      // ── Cobrança AppyPay (Multicaixa Express automático ou Referência) ──
-      // O pedido já existe nesta altura (é exigido pela Edge Function). Uma
-      // falha aqui não invalida o pedido já criado — fica registada para
-      // mostrarmos na tela de sucesso, em vez de rebentar todo o checkout.
-      let appypayChargeResult: { referenceNumber: string | null; entityNumber: string | null } | null = null;
-      let appypayChargeError: string | null = null;
-
-      if (isAppyPay) {
-        try {
-          const { data: chargeData, error: chargeError } = await supabase.functions.invoke(
-            "appypay-create-charge",
-            {
-              body: {
-                order_id: order.id,
-                method: isAppypayGpo ? "gpo" : "ref",
-                phone_number: isAppypayGpo ? appypayPhone.replace(/\D/g, "") : undefined,
-              },
-            }
-          );
-          if (chargeError) throw chargeError;
-          if (chargeData?.error) throw new Error(chargeData.error);
-
-          appypayChargeResult = {
-            referenceNumber: chargeData?.reference_number ?? null,
-            entityNumber: chargeData?.entity_number ?? null,
-          };
-        } catch (chargeCatchErr: any) {
-          console.error("Falha ao criar cobrança AppyPay:", chargeCatchErr);
-          appypayChargeError =
-            chargeCatchErr?.message ||
-            "Não foi possível iniciar o pagamento automático. Tente novamente ou escolha outro método.";
-        }
+      if (itemsError) {
+        // Sem artigos o pedido não serve: fica cancelado em vez de perdido
+        await supabase.rpc("cancel_order", { p_order_id: order.id });
+        throw itemsError;
       }
-
-      // Regista o evento de compra no analytics. Feito como "fire and forget"
-      // (mesma convenção do useCartActions): se falhar, não deve travar o
-      // pedido, que já está criado nas duas linhas acima.
-      trackEvent("purchase", {
-        metadata: {
-          order_id: order.id,
-          total: order.total,
-          items_count: items.length,
-          payment_method: paymentMethod,
-          discount_amount: order.discount_amount,
-        },
-      });
 
       if (freightSelections.length > 0) {
         const freightRows = freightSelections.map((s: any) => {
@@ -740,6 +697,61 @@ const Checkout = () => {
           console.error("Falha ao registar resgate do cupom:", couponErr);
         }
       }
+
+      // Os totais (com entrega e desconto) são os que o servidor calculou
+      const { data: totais } = await supabase
+        .from("orders")
+        .select("total, subtotal, discount_amount, freight_amount, payment_verified")
+        .eq("id", order.id)
+        .single();
+      if (totais) Object.assign(order, totais);
+
+      // ── Cobrança AppyPay (Multicaixa Express automático ou Referência) ──
+      // O pedido já existe nesta altura (é exigido pela Edge Function). Uma
+      // falha aqui não invalida o pedido já criado — fica registada para
+      // mostrarmos na tela de sucesso, em vez de rebentar todo o checkout.
+      let appypayChargeResult: { referenceNumber: string | null; entityNumber: string | null } | null = null;
+      let appypayChargeError: string | null = null;
+
+      if (isAppyPay) {
+        try {
+          const { data: chargeData, error: chargeError } = await supabase.functions.invoke(
+            "appypay-create-charge",
+            {
+              body: {
+                order_id: order.id,
+                method: isAppypayGpo ? "gpo" : "ref",
+                phone_number: isAppypayGpo ? appypayPhone.replace(/\D/g, "") : undefined,
+              },
+            }
+          );
+          if (chargeError) throw chargeError;
+          if (chargeData?.error) throw new Error(chargeData.error);
+
+          appypayChargeResult = {
+            referenceNumber: chargeData?.reference_number ?? null,
+            entityNumber: chargeData?.entity_number ?? null,
+          };
+        } catch (chargeCatchErr: any) {
+          console.error("Falha ao criar cobrança AppyPay:", chargeCatchErr);
+          appypayChargeError =
+            chargeCatchErr?.message ||
+            "Não foi possível iniciar o pagamento automático. Tente novamente ou escolha outro método.";
+        }
+      }
+
+      // Regista o evento de compra no analytics. Feito como "fire and forget"
+      // (mesma convenção do useCartActions): se falhar, não deve travar o
+      // pedido, que já está criado nas duas linhas acima.
+      trackEvent("purchase", {
+        metadata: {
+          order_id: order.id,
+          total: order.total,
+          items_count: items.length,
+          payment_method: paymentMethod,
+          discount_amount: order.discount_amount,
+        },
+      });
 
       const payLabel =
         paymentMethod === "cash_on_delivery" ? "Pagamento na entrega" :
