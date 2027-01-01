@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Eye, EyeOff, Mail, Lock, User, Phone, ArrowLeft, ShoppingBasket } from "lucide-react";
 import { toast } from "sonner";
+import BotaoGoogle, { GOOGLE_CLIENT_ID } from "@/components/auth/BotaoGoogle";
 
 type View = "login" | "register" | "forgot";
 
@@ -131,6 +132,20 @@ const Auth = () => {
     if (error) toast.error(error.message);
   };
 
+  const botaoGoogleClassico = (
+    <button
+      onClick={handleGoogleAuth}
+      disabled={loading}
+      className="zango-body w-full py-3.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-3 transition-all duration-200 disabled:opacity-60 mb-3"
+      style={{ backgroundColor: PALETTE.cacau, color: "#FFFFFF", boxShadow: `0 8px 20px -6px ${PALETTE.cacau}80` }}
+    >
+      <span className="bg-white rounded-full p-1 flex items-center justify-center">
+        <GoogleIcon className="w-4 h-4" />
+      </span>
+      {loading ? "A processar..." : "Continuar com Google"}
+    </button>
+  );
+
   return (
     <div
       className="min-h-screen flex flex-col"
@@ -221,17 +236,11 @@ const Auth = () => {
               </div>
 
               {/* Google */}
-              <button
-                onClick={handleGoogleAuth}
-                disabled={loading}
-                className="zango-body w-full py-3.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-3 transition-all duration-200 disabled:opacity-60 mb-3"
-                style={{ backgroundColor: PALETTE.cacau, color: "#FFFFFF", boxShadow: `0 8px 20px -6px ${PALETTE.cacau}80` }}
-              >
-                <span className="bg-white rounded-full p-1 flex items-center justify-center">
-                  <GoogleIcon className="w-4 h-4" />
-                </span>
-                {loading ? "A processar..." : "Continuar com Google"}
-              </button>
+              {GOOGLE_CLIENT_ID ? (
+                <BotaoGoogle clientId={GOOGLE_CLIENT_ID} reserva={botaoGoogleClassico} />
+              ) : (
+                botaoGoogleClassico
+              )}
 
               <div className="flex items-center gap-3 my-6">
                 <div className="flex-1 h-px" style={{ backgroundColor: `${PALETTE.carvao}1a` }} />
