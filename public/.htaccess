@@ -7,5 +7,7 @@ RewriteCond %{REQUEST_FILENAME} -d
 RewriteRule ^ - [L]
 
 RewriteRule ^assets/ - [R=404,L]
+# Um ficheiro que falta dá 404, em vez de devolver a página no lugar da imagem.
+RewriteRule \.(webp|png|jpe?g|gif|svg|ico|js|css|woff2?|mp4|webm)$ - [R=404,L]
 
 RewriteRule ^ index.html [L]

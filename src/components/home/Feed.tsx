@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Cartao from "@/components/home/Cartao";
+import { useFotosExtra } from "@/components/home/fotos";
 import { getViewedCategories } from "@/lib/recentBrowsing";
 import type { P } from "@/components/home/dados";
 
@@ -64,8 +65,10 @@ const Feed = ({ products, titulo = "Mais para descobrir" }: { products: P[]; tit
     return () => window.removeEventListener("zangu:filtro", ouvir);
   }, [escolher]);
 
-  if (!products.length) return null;
   const visiveis = lista.slice(0, n);
+  const extras = useFotosExtra(visiveis.map((p) => p.id));
+
+  if (!products.length) return null;
 
   return (
     <section ref={topo} aria-label={titulo} className="scroll-mt-28">
@@ -84,7 +87,7 @@ const Feed = ({ products, titulo = "Mais para descobrir" }: { products: P[]; tit
       </div>
       {!lista.length && <p className="py-8 text-center text-[14px] text-gray-500">Não há produtos neste filtro.</p>}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 2xl:grid-cols-6 gap-x-2 gap-y-4 md:gap-x-3">
-        {visiveis.map((p) => <Cartao key={p.id} p={p} grelha branco />)}
+        {visiveis.map((p) => <Cartao key={p.id} p={p} grelha branco extras={extras[p.id]} />)}
       </div>
       {n < lista.length
         ? <div ref={setFim} className="py-6 text-center text-[13px] text-gray-400">A carregar mais…</div>

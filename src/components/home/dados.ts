@@ -11,6 +11,7 @@ export interface P {
   zonaGratis?: string | null; // onde a entrega é grátis, ex.: "Em Luanda"
   stock?: number | null; sales_count?: number | null;
   condition?: string | null;
+  store_section?: string | null; // separador da loja de origem, ex.: "Mulher / Sapatos"
 }
 export interface Cat { id: string; name: string; slug: string; image_url: string | null; color: string | null; parent_id: string | null }
 export interface Loja {
@@ -38,9 +39,11 @@ function lerGuardada(): { t: number; d: any } | null {
 const COLUNAS = "id,title,price,old_price,discount_percent,image_url,category_id,seller_id,company_id,rating,total_reviews,free_shipping,free_shipping_scope,free_shipping_province_id,stock,sales_count,condition";
 const LIMITE = 600;
 
-// Miniaturas de 480px das fotos de capa (se falhar, usa-se a grande)
+// Miniaturas de 480px das fotos de capa (se falhar, usa-se a grande).
+// Só as das fotos guardadas no nosso lado: os produtos importados já trazem a
+// pequena no próprio produto, e pedi-las aqui gastava dados para nada.
 const pedirMiniaturas = () =>
-  (supabase as any).from("product_media").select("url,thumb_url").eq("is_cover", true).not("thumb_url", "is", null).limit(1000);
+  (supabase as any).from("product_media").select("url,thumb_url").eq("is_cover", true).not("thumb_url", "is", null).like("url", "%.supabase.co/%").limit(1000);
 
 function preparar(linhas: any[], provinciasDados: any[], media: any[]): P[] {
   const miniaturas = new Map(media.map((x) => [x.url as string, x.thumb_url as string]));
@@ -101,14 +104,27 @@ export const useProdutosDaLoja = (coluna: "seller_id" | "company_id", id: string
     enabled: !!id,
     staleTime: 1000 * 60 * 2,
     queryFn: async () => {
+      // Aos bocados de mil, para uma loja grande aparecer inteira.
+      const todos = async () => {
+        const linhas: any[] = [];
+        let colunas = `${COLUNAS},store_section`;
+        for (let de = 0; de < 6000; de += 1000) {
+          let r: any = await (supabase as any).from("products").select(colunas).eq(coluna, id)
+            .eq("is_active", true).order("created_at", { ascending: false }).order("id").range(de, de + 999);
+          // Enquanto o site real não tiver os separadores, vive sem eles.
+          if (r.error?.code === "42703" && colunas !== COLUNAS) { colunas = COLUNAS; de -= 1000; continue; }
+          if (r.error) throw r.error;
+          linhas.push(...r.data);
+          if (r.data.length < 1000) break;
+        }
+        return linhas;
+      };
       const [p, pr, m] = await Promise.all([
-        supabase.from("products").select(COLUNAS).eq(coluna, id)
-          .eq("is_active", true).order("created_at", { ascending: false }).order("id").limit(1000),
+        todos(),
         (supabase as any).from("provinces").select("id,name"),
         pedirMiniaturas(),
       ]);
-      if (p.error) throw p.error;
-      return preparar((p.data || []) as any[], (pr.data || []) as any[], (m.data || []) as any[]);
+      return preparar(p, (pr.data || []) as any[], (m.data || []) as any[]);
     },
   });
 

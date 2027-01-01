@@ -634,6 +634,57 @@ export const lerLinhas = async (link: string): Promise<{ plataforma: Plataforma;
   throw new Aviso("Este site não mostra as linhas dele. Usa «Só nomes com» para escolher, ou cola os links dos produtos.");
 };
 
+const esperar = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
+
+// Uma loja trava quem lhe pede muito depressa: espera-se um pouco e insiste-se.
+// Devolve «falhou» quando o site não respondeu; uma página que não existe vem vazia.
+const lerPaginaDeColeccao = async (url: URL): Promise<any[] | "falhou"> => {
+  for (let tentativa = 0; tentativa < 4; tentativa++) {
+    const estado = { http: 0 };
+    const r = await ler(url, "application/json", estado);
+    if (r) {
+      try {
+        const lista = JSON.parse(r.texto)?.products;
+        return Array.isArray(lista) ? lista : [];
+      } catch {
+        return [];
+      }
+    }
+    if (estado.http >= 400 && estado.http < 500 && estado.http !== 429 && estado.http !== 430) return [];
+    await esperar(1200 * 2 ** tentativa);
+  }
+  return "falhou";
+};
+
+/** Os produtos que estão em cada colecção de uma loja Shopify, para fazer os separadores. */
+export const lerMembros = async (link: string, linhas: string[]): Promise<{ membros: Record<string, string[]>; falhadas: string[] }> => {
+  const origem = new URL(urlSegura(link).origin);
+  const pedidas = linhas.filter((l) => LINHA_VALIDA.shopify.test(l)).slice(0, 12);
+  const membros: Record<string, string[]> = {};
+  const falhadas: string[] = [];
+  const limite = Date.now() + 90000;
+  let i = 0;
+  const um = async () => {
+    while (i < pedidas.length) {
+      const linha = pedidas[i++];
+      const ids: string[] = [];
+      let bem = true;
+      for (let pagina = 1; pagina <= 8; pagina++) {
+        if (Date.now() > limite) { bem = false; break; }
+        const lista = await lerPaginaDeColeccao(new URL(`/collections/${encodeURIComponent(linha)}/products.json?limit=250&page=${pagina}`, origem));
+        if (lista === "falhou") { bem = false; break; }
+        for (const p of lista) ids.push(String(p.id));
+        await esperar(150);
+        if (lista.length < 250) break;
+      }
+      if (bem) membros[linha] = ids;
+      else falhadas.push(linha);
+    }
+  };
+  await Promise.all([um(), um()]);
+  return { membros, falhadas };
+};
+
 export const lerLoja = async (links: string[], pedida?: { plataforma?: string; pagina?: number; linha?: string }): Promise<Lote> => {
   if (!links.length) throw new Aviso("Cola o link da loja.");
   const urls = links.slice(0, 50).map(urlSegura);

@@ -23,7 +23,7 @@ export const TEAM_ROLES: AppRole[] = ["operacoes", "financeiro", "logistica", "p
 // abas dos dois — já suportado, porque user_roles é uma tabela com uma
 // linha por cargo, não um campo único.
 export const ADMIN_TAB_PERMISSIONS: Record<string, string[]> = {
-  operacoes:  ["encomendas"],
+  operacoes:  ["encomendas", "compras"],
   financeiro: ["pagamentos"],
   logistica:  ["frete", "frete_gratis", "frete_empresas"],
   parceiros:  ["categorias", "vendedores", "empresas", "fornecedores", "importar_produtos", "pedidos"],

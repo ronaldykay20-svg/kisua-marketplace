@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import Cartao from "@/components/home/Cartao";
+import Separadores, { naSeccao } from "@/components/lojas/Separadores";
 import { semExemplo, useProdutosDaLoja, type P } from "@/components/home/dados";
 import { Logo } from "@/components/lojas/Diretorio";
 
@@ -103,12 +104,13 @@ const PerfilLoja = ({ tipo }: { tipo: Tipo }) => {
   const [aba, setAba] = useState<Aba>("Produtos");
   const [ordem, setOrdem] = useState<Ordem>("novos");
   const [procura, setProcura] = useState("");
+  const [seccao, setSeccao] = useState("");
   const [quantos, setQuantos] = useState(24);
   const [estrelas, setEstrelas] = useState(0);
   const [aEscrever, setAEscrever] = useState(false);
 
   useEffect(() => {
-    setAba("Produtos"); setProcura(""); setEstrelas(0); setAEscrever(false); setQuantos(24);
+    setAba("Produtos"); setProcura(""); setSeccao(""); setEstrelas(0); setAEscrever(false); setQuantos(24);
     if (id.length > 10) (supabase as any).rpc(d.visita, { [d.param]: id }).then(() => {});
   }, [id, tipo]);
 
@@ -123,12 +125,12 @@ const PerfilLoja = ({ tipo }: { tipo: Tipo }) => {
 
   const lista = useMemo(() => {
     const q = procura.trim().toLowerCase();
-    const filtrados: P[] = produtos.filter((p) => (!q || p.title.toLowerCase().includes(q)) && (ordem !== "desconto" || !!p.discount_percent));
+    const filtrados: P[] = produtos.filter((p) => naSeccao(p, seccao) && (!q || p.title.toLowerCase().includes(q)) && (ordem !== "desconto" || !!p.discount_percent));
     if (ordem === "vendidos") return [...filtrados].sort((a, b) => (b.sales_count || 0) - (a.sales_count || 0));
     if (ordem === "barato") return [...filtrados].sort((a, b) => a.price - b.price);
     if (ordem === "desconto") return [...filtrados].sort((a, b) => (b.discount_percent || 0) - (a.discount_percent || 0));
     return filtrados;
-  }, [produtos, procura, ordem]);
+  }, [produtos, procura, ordem, seccao]);
 
   if (isLoading) {
     return (
@@ -248,6 +250,7 @@ const PerfilLoja = ({ tipo }: { tipo: Tipo }) => {
             <input value={procura} onChange={(e) => { setProcura(e.target.value); setQuantos(24); }} placeholder="Procurar nesta loja" aria-label="Procurar nesta loja" className="flex-1 min-w-0 bg-transparent text-[16px] md:text-[14px] focus:outline-none" />
             {procura && <button onClick={() => setProcura("")} aria-label="Limpar"><X className="w-4 h-4" /></button>}
           </label>
+          <Separadores produtos={produtos} escolhida={seccao} escolher={(s) => { setSeccao(s); setQuantos(24); }} />
           <div className="flex gap-1.5 overflow-x-auto scrollbar-hide -mx-3 px-3 md:mx-0 md:px-0 py-2">
             {ORDENS.map((o) => (
               <button key={o.id} aria-pressed={ordem === o.id} onClick={() => { setOrdem(o.id); setQuantos(24); }}

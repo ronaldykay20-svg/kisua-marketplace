@@ -5,6 +5,7 @@ import { linhaDoCarrinho, temOpcoes } from "@/lib/opcoes";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import { ICONES } from "@/components/Carro";
 import { trackEvent } from "@/lib/analytics";
 
 export const useAddToCart = () => {
@@ -46,7 +47,7 @@ export const useAddToCart = () => {
       queryClient.invalidateQueries({ queryKey: ["cart"] });
       queryClient.invalidateQueries({ queryKey: ["cart_count"] });
       toast.success("Adicionado ao carrinho!", {
-        icon: createElement("img", { src: "/icones-carrinho/junto.webp", alt: "", className: "h-6 w-auto max-w-none" }),
+        icon: createElement("img", { src: ICONES.junto, alt: "", className: "h-6 w-auto max-w-none" }),
         classNames: { icon: "!w-7 !h-6 !mr-1" },
       });
       trackEvent("add_to_cart", { productId: variables.productId, metadata: { quantity: variables.quantity } });

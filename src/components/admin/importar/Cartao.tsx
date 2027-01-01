@@ -83,6 +83,7 @@ const Cartao = ({ loja, categorias }: { loja: LojaImportada; categorias: Categor
       if (loja.publicada) await publicar(loja.id, setOcupado);
       const partes = [`${r.lidos} produtos lidos`, `${r.novos} novos`, `${r.precos} com outro preço`, `${r.desaparecidos} já não existem`];
       if (!r.completo) partes.push("não cheguei ao fim do catálogo");
+      if (r.semSeparadores) partes.push("não consegui ler os separadores");
       return `${partes.join(", ")}${loja.publicada ? ". O site já está actualizado." : "."}`;
     });
   };

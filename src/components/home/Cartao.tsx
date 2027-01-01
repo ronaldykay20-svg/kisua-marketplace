@@ -6,6 +6,7 @@ import { useAddToCart } from "@/hooks/useCartActions";
 import { voarParaCarrinho } from "@/lib/movimento";
 import { useAuth } from "@/contexts/AuthContext";
 import Coracao from "@/components/home/Coracao";
+import { FotoViva } from "@/components/home/fotos";
 import { kz, type P } from "@/components/home/dados";
 
 const LINK = "#0053E2";
@@ -19,7 +20,8 @@ export const useComprar = (id: string) => {
   const comprar = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (!user) { pedirContacto(navigate, () => add.mutate({ productId: id, quantity: 1 })); return; }
-    voarParaCarrinho(e.currentTarget.closest<HTMLElement>("[data-produto]")?.querySelector("img"));
+    const cartao = e.currentTarget.closest<HTMLElement>("[data-produto]");
+    voarParaCarrinho(cartao?.querySelector<HTMLImageElement>("img[data-activa]") || cartao?.querySelector("img"));
     add.mutate({ productId: id, quantity: 1 });
   };
   return { comprar, ocupado: add.isPending, feito: add.isSuccess };
@@ -29,7 +31,7 @@ const abrirComTecla = (abrir: () => void) => (e: React.KeyboardEvent) => {
   if (e.key === "Enter" && e.target === e.currentTarget) abrir();
 };
 
-interface PropsCartao { p: P; branco?: boolean }
+interface PropsCartao { p: P; branco?: boolean; extras?: string[] }
 
 const Estrelas = ({ p }: { p: P }) =>
   p.total_reviews && p.rating ? (
@@ -82,7 +84,7 @@ const selo = (p: P) => {
   return { tipo: "novo", fundo: "#F1E9FB", preco: "#2E1150", ponta: "#5B2A91", risco: "#C7A3F2", texto: "Novo", Icone: Sparkles, voz: "Novo" };
 };
 
-const CartaoGrelha = ({ p, branco }: PropsCartao) => {
+const CartaoGrelha = ({ p, branco, extras }: PropsCartao) => {
   const navigate = useNavigate();
   const { comprar, ocupado, feito } = useComprar(p.id);
   const abrir = () => navigate(`/produto/${p.id}`);
@@ -92,7 +94,7 @@ const CartaoGrelha = ({ p, branco }: PropsCartao) => {
   return (
     <div data-produto role="link" tabIndex={0} onClick={abrir} onKeyDown={abrirComTecla(abrir)} className="w-full min-w-0 cursor-pointer group flex flex-col">
       <div className={`relative aspect-square rounded-[4px] overflow-hidden ${branco ? "bg-white" : "bg-[#F5F5F5]"}`}>
-        <img src={p.image_url || "/placeholder.svg"} alt={p.title} loading="lazy" decoding="async" className="w-full h-full object-contain mix-blend-multiply transition-transform duration-300 md:group-hover:scale-105" />
+        <FotoViva src={p.image_url || "/placeholder.svg"} extras={extras} alt={p.title} className="w-full h-full object-contain mix-blend-multiply transition-[opacity,transform] duration-700 md:group-hover:scale-105" />
         <Coracao id={p.id} titulo={p.title} className="top-1.5 right-1.5" />
         <button aria-label={`Pôr ${p.title} no carrinho`} onClick={comprar} disabled={ocupado}
           className="absolute bottom-1.5 right-1.5 w-9 h-9 rounded-full bg-white shadow-[0_3px_10px_rgba(60,30,5,0.22)] flex items-center justify-center active:scale-90 transition-transform">

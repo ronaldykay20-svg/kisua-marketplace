@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { adivinharCategoria } from "@/lib/adivinharCategoria";
 import { bd, type Categoria, type Linha, type LojaImportada, type Municipio } from "./comum";
+import { coleccoesUteis, escolherSeccoes, seccaoDaCategoria } from "./seccoes";
 
 // Lê a loja no servidor, página a página, e guarda o que vier.
 
@@ -24,6 +25,32 @@ export const verLinhas = async (link: string): Promise<{ plataforma: string; dom
     throw new Error(resposta?.erro || "Não foi possível ver as linhas da loja.");
   }
   return data.loja;
+};
+
+/** Os separadores do site Shopify, produto a produto. */
+const separadoresShopify = async (lojaId: string, link: string, progresso: (texto: string) => void) => {
+  const { linhas, dominio } = await verLinhas(link);
+  const uteis = coleccoesUteis(linhas);
+  const membros: Record<string, string[]> = {};
+  let falta = uteis.map((l) => l.id);
+  // O que o site não der à primeira pede-se outra vez, depois de uma pausa.
+  for (let volta = 0; volta < 3 && falta.length; volta++) {
+    if (volta) await new Promise((ok) => setTimeout(ok, 8000));
+    const falhadas: string[] = [];
+    for (let i = 0; i < falta.length; i += 12) {
+      progresso(`A arrumar em separadores… ${Object.keys(membros).length} de ${uteis.length}`);
+      const { data, error } = await supabase.functions.invoke("importar-loja", { body: { links: link, membros: falta.slice(i, i + 12) } });
+      if (error) falhadas.push(...falta.slice(i, i + 12));
+      else { Object.assign(membros, data.membros); falhadas.push(...data.falhadas); }
+    }
+    falta = falhadas;
+  }
+  // Com muito em falta, os separadores antigos são melhores do que uns a meio.
+  if (falta.length > 2) throw new Error("O site não deixou ler os separadores todos.");
+  const mapa = escolherSeccoes(uteis, membros, dominio);
+  if (!mapa.size) return;
+  const { error } = await bd.rpc("zg_guardar_seccoes", { p_loja: lojaId, p_mapa: Object.fromEntries(mapa) });
+  if (error) throw error;
 };
 
 const semAcentos = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -63,6 +90,8 @@ export interface Resultado {
   ignorados: number;
   /** Falso quando não se chegou ao fim do catálogo. */
   completo: boolean;
+  /** O site não deixou ler os separadores. */
+  semSeparadores?: boolean;
 }
 
 interface Opcoes {
@@ -167,6 +196,8 @@ export const lerEGuardar = async ({ links, margem = 20, loja, linhas, plataforma
         disponivel: p.disponivel,
         categoria_origem: p.categoria || null,
         categoria_auto: (slug && idDe.get(slug)) || null,
+        // No Shopify os separadores vêm das colecções, lidas no fim.
+        ...(lote.plataforma === "shopify" ? {} : { seccao: seccaoDaCategoria(p.categoria || "", primeiro.dominio) || null }),
         variantes: p.variantes ?? [],
         removido: false,
         visto_em: inicio,
@@ -224,7 +255,13 @@ export const lerEGuardar = async ({ links, margem = 20, loja, linhas, plataforma
   const { error } = await bd.from("lojas_importadas").update({ lida_em: new Date().toISOString() }).eq("id", id);
   if (error) throw error;
 
-  return { id, lidos: vistos.size, novos: jaExistia ? novos : vistos.size, precos, desaparecidos, ignorados, completo };
+  // Sem separadores a loja funciona na mesma: uma falha aqui não estraga a leitura.
+  let semSeparadores = false;
+  if (primeiro.plataforma === "shopify") {
+    try { await separadoresShopify(id, antiga.site_url, progresso); } catch (e) { console.error(e); semSeparadores = true; }
+  }
+
+  return { id, lidos: vistos.size, novos: jaExistia ? novos : vistos.size, precos, desaparecidos, ignorados, completo, semSeparadores };
 };
 
 /** Passa a loja toda para o site, cem produtos de cada vez. */
