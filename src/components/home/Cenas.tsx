@@ -14,7 +14,7 @@ export const Banner = ({ c }: { c: Cena }) => {
   const navigate = useNavigate();
   const cor = c.claro ? "#14285c" : "#ffffff";
   return (
-    <button onClick={() => navigate(c.para)} className="relative block w-full h-[280px] md:h-[340px] rounded-lg overflow-hidden text-left" style={{ background: c.parede }}>
+    <button onClick={() => navigate(c.para)} className="relative flex flex-col justify-start items-start w-full h-[300px] md:h-[340px] rounded-lg overflow-hidden text-left" style={{ background: c.parede }}>
       {c.azulejo && <span aria-hidden className="absolute inset-0 opacity-25" style={{ backgroundImage: "linear-gradient(#fff 1.5px, transparent 1.5px), linear-gradient(90deg,#fff 1.5px, transparent 1.5px)", backgroundSize: "46px 46px" }} />}
       <span aria-hidden className="absolute inset-x-0 bottom-0 h-[31%]" style={{ background: `${VEIOS}, ${c.mesa}`, boxShadow: "0 -1px 0 rgba(255,255,255,0.35), inset 0 10px 14px -8px rgba(0,0,0,0.35)" }} />
       <span className="relative z-10 block p-4 md:p-8" style={{ color: cor }}>
@@ -42,14 +42,14 @@ export const Banner = ({ c }: { c: Cena }) => {
 export interface Peca { titulo: string; link: string; img: string; fundo: string; claro?: boolean; abrir: () => void }
 
 const Quadro = ({ p, alto }: { p: Peca; alto?: boolean }) => (
-  <button onClick={p.abrir} className={`relative block w-full rounded-lg overflow-hidden text-left ${alto ? "row-span-2 h-full" : "h-[165px] md:h-[200px]"}`} style={{ background: p.fundo }}>
+  <button onClick={p.abrir} className={`relative flex flex-col justify-start items-start w-full rounded-lg overflow-hidden text-left ${alto ? "row-span-2 h-full" : "h-[165px] md:h-[200px]"}`} style={{ background: p.fundo }}>
     {alto && <span aria-hidden className="absolute -left-[25%] -right-[25%] -bottom-[22%] h-[60%] rounded-[50%] bg-[#FFB01F]" />}
     <span className="relative z-10 block p-3 md:p-4" style={{ color: p.claro ? "#14100c" : "#fff" }}>
       <span className="block text-[17px] md:text-[23px] font-extrabold leading-tight">{p.titulo}</span>
       <span className="inline-block mt-2 text-[13px] font-semibold underline underline-offset-4">{p.link}</span>
     </span>
     <img src={recorte(p.img)} alt="" loading="lazy" draggable={false}
-      className={`absolute object-contain object-right-bottom drop-shadow-[0_8px_8px_rgba(0,0,0,0.3)] ${alto ? "inset-x-3 bottom-3 w-[calc(100%-24px)] h-[52%] object-bottom" : "right-1 bottom-1 w-[58%] h-[58%]"}`} />
+      className={`absolute object-contain object-right-bottom drop-shadow-[0_8px_8px_rgba(0,0,0,0.3)] ${alto ? "inset-x-3 bottom-3 w-[calc(100%-24px)] h-[46%] object-bottom" : "right-1 bottom-1 w-[58%] h-[58%]"}`} />
   </button>
 );
 
