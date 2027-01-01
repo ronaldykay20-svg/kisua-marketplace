@@ -19,13 +19,17 @@ const tela = (w: number, h: number) => {
   return [c, g] as const;
 };
 
+// [x, y, largura, altura] em pixéis da foto original
+export type Caixa = [number, number, number, number];
+
 // Desenha a foto sobre branco. Se o desenho sair vazio (acontece no iPhone),
 // espera um pouco e tenta outra vez; nunca se analisa uma folha em branco.
-export async function desenhar(img: HTMLImageElement, w: number, h: number, x: number, y: number, dw: number, dh: number) {
+export async function desenhar(img: HTMLImageElement, w: number, h: number, x: number, y: number, dw: number, dh: number, recorte?: Caixa) {
   const [c, g] = tela(w, h);
   for (let vez = 0; vez < 5; vez++) {
     g.clearRect(0, 0, w, h);
-    g.drawImage(img, x, y, dw, dh);
+    if (recorte) g.drawImage(img, recorte[0], recorte[1], recorte[2], recorte[3], x, y, dw, dh);
+    else g.drawImage(img, x, y, dw, dh);
     const px = g.getImageData(0, 0, w, h).data;
     let pintado = false;
     for (let i = 3; i < px.length && !pintado; i += 4) pintado = px[i] > 0;

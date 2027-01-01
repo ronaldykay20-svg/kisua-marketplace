@@ -29,7 +29,7 @@ const classeDeCor = (r: number, g: number, b: number) => {
 const mediana = (v: number[]) => v.sort((a, b) => a - b)[v.length >> 1];
 
 // Separa o objecto do fundo. Devolve 1 nos pixéis que são objecto.
-const mascara = (px: Uint8ClampedArray, w: number, h: number) => {
+export const mascara = (px: Uint8ClampedArray, w: number, h: number) => {
   const borda: number[] = [];
   for (let x = 0; x < w; x++) borda.push(x, (h - 1) * w + x);
   for (let y = 1; y < h - 1; y++) borda.push(y * w, y * w + w - 1);
@@ -64,6 +64,15 @@ const mascara = (px: Uint8ClampedArray, w: number, h: number) => {
   for (let i = 0; i < m.length; i++) n += m[i];
   if (n < m.length * 0.02) m.fill(1);
   return m;
+};
+
+// O fundo é liso (estúdio, parede, mesa de uma só cor)?
+export const fundoLiso = (px: Uint8ClampedArray, w: number, h: number) => {
+  const borda: number[] = [];
+  for (let x = 0; x < w; x++) borda.push(x, (h - 1) * w + x);
+  for (let y = 1; y < h - 1; y++) borda.push(y * w, y * w + w - 1);
+  const fundo = [0, 1, 2].map((c) => mediana(borda.map((i) => px[i * 4 + c])));
+  return borda.filter((i) => Math.hypot(px[i * 4] - fundo[0], px[i * 4 + 1] - fundo[1], px[i * 4 + 2] - fundo[2]) < 32).length / borda.length > 0.62;
 };
 
 export function descrever(px: Uint8ClampedArray, w: number, h: number): Uint8Array {
