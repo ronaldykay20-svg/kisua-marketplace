@@ -8,7 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useDeviceLayout } from "@/hooks/useDeviceLayout";
 import megafoneImg from "@/assets/product-page/megafone.webp";
 import entregaMotaImg from "@/assets/product-page/entrega-mota.webp";
-import payEntregaImg from "@/assets/payment-methods/entrega_pgto.webp";
+import payEntregaImg from "@/assets/product-page/entrega-dinheiro.webp";
 import garantiaImg from "@/assets/product-badges/garantia.webp";
 import suporteImg from "@/assets/product-badges/suporte.webp";
 
@@ -198,7 +198,7 @@ const HeroMovel = ({ lojas, products }: { lojas: Loja[]; products: P[] }) => {
 // A cor de fundo de cada cartão é a do fundo da imagem, para não se ver a moldura.
 const VANTAGENS = [
   { img: entregaMotaImg, fundo: "#FFF6E9", t: "Entrega em todo o país", s: "Frete calculado no pedido", para: "/entrega-frete" },
-  { img: payEntregaImg, fundo: "#FFF6E9", t: "Pague na entrega", s: "Ou por telemóvel", para: "/formas-pagamento", recortar: true },
+  { img: payEntregaImg, fundo: "#FFF6E9", t: "Pague na entrega", s: "Ou por telemóvel", para: "/formas-pagamento", encostar: true },
   { img: garantiaImg, fundo: "#FDF6ED", t: "Compra segura", s: "Sabe como comprar", para: "/como-comprar", soPc: true },
   { img: suporteImg, fundo: "#FEF8F1", t: "Central de ajuda", s: "Tira as tuas dúvidas", para: "/ajuda", soPc: true },
 ];
@@ -211,7 +211,7 @@ const Vantagens = ({ className = "" }: { className?: string }) => {
         <button key={v.t} onClick={() => navigate(v.para)} style={{ background: v.fundo }}
           className={`${v.soPc ? "hidden md:flex" : "flex"} flex-col text-left rounded-lg overflow-hidden border-b-[3px] border-[#F97316] active:scale-[0.98] transition-transform`}>
           <span className="block w-full h-[82px] md:h-[112px] overflow-hidden">
-            <img src={v.img} alt="" draggable={false} className={`w-full h-full object-contain ${v.recortar ? "mix-blend-multiply scale-[1.14]" : ""}`} />
+            <img src={v.img} alt="" draggable={false} className={`w-full h-full object-contain ${v.encostar ? "object-right" : ""}`} />
           </span>
           <span className="block px-2.5 pt-1 text-[13px] md:text-[15px] font-extrabold leading-tight" style={{ color: BROWN }}>{v.t}</span>
           <span className="block px-2.5 pt-0.5 pb-2 text-[11.5px] md:text-[13px] leading-tight text-[#75665a]">{v.s}</span>
