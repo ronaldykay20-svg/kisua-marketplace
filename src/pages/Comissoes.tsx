@@ -1,123 +1,68 @@
-import { Link } from "react-router-dom";
-import { Percent, ChevronRight, CheckCircle, Store, Package, ShieldCheck, CalendarClock } from "lucide-react";
+import { useState } from "react";
+import { CalendarClock, Check, Percent, ShieldCheck } from "lucide-react";
+import { Botao, Caixa, Pagina, Perguntas, Titulo } from "@/components/info/Kit";
+import { kz } from "@/components/home/dados";
 
-const incluido = [
-  "Acesso à plataforma ZANGU",
-  "Página de loja personalizada",
-  "Painel de gestão de vendas",
-  "Processamento de pagamentos",
-  "Suporte ao vendedor",
-  "Visibilidade em pesquisas e categorias",
-];
+const INCLUIDO = ["Acesso à plataforma Zangu", "Página de loja personalizada", "Painel de gestão de vendas", "Processamento de pagamentos", "Apoio ao vendedor", "Visibilidade em pesquisas e categorias"];
+const MIN = 5, MAX = 15;
 
 const Comissoes = () => {
+  const [texto, setTexto] = useState("25000");
+  const [taxa, setTaxa] = useState(10);
+  const preco = Number(texto.replace(/\D/g, "")) || 0;
+  const comissao = Math.round((preco * taxa) / 100);
+
   return (
-    <div className="min-h-screen bg-background pb-14 md:pb-0">
-      <div className="container mx-auto px-3 py-4 max-w-2xl">
+    <Pagina titulo="Comissões" resumo="Publicar é grátis. Só pagas quando vendes." Icone={Percent}
+      extra={<p className="inline-flex items-baseline gap-2 rounded-[12px] bg-white px-4 py-2 text-[#2B1A10]"><span className="text-[28px] font-extrabold text-[#E8531F]">{MIN}% a {MAX}%</span><span className="text-[12.5px] font-bold">por venda, sem mensalidade</span></p>}>
 
-        {/* Cabeçalho */}
-        <div className="flex items-center gap-2 mb-1">
-          <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
-            <Percent className="w-4 h-4 text-primary" />
-          </div>
-          <h1 className="text-lg font-bold text-foreground">Comissões</h1>
+      <Titulo>Quanto vou receber?</Titulo>
+      <Caixa>
+        <label className="block">
+          <span className="text-[12.5px] font-bold text-[#5b5047]">Preço de venda (Kz)</span>
+          <input value={texto} onChange={(e) => setTexto(e.target.value.replace(/\D/g, "").slice(0, 9))} inputMode="numeric"
+            className="w-full h-12 px-3 rounded-[12px] border border-[#E5DACB] bg-white text-[20px] font-extrabold text-[#2B1A10] focus:outline-none focus:border-[#F97316]" />
+        </label>
+        <label className="mt-3 block">
+          <span className="flex justify-between text-[12.5px] font-bold text-[#5b5047]"><span>Comissão</span><span className="text-[#E8531F]">{taxa}%</span></span>
+          <input type="range" min={MIN} max={MAX} value={taxa} onChange={(e) => setTaxa(Number(e.target.value))} className="w-full h-10 accent-[#F97316]" />
+        </label>
+        <div className="grid grid-cols-2 gap-2">
+          <div className="rounded-[12px] bg-[#F6F2EC] p-3"><p className="text-[12px] font-bold text-gray-500">Comissão</p><p className="text-[19px] font-extrabold text-[#2B1A10]">{kz(comissao)}</p></div>
+          <div className="rounded-[12px] bg-[#E2F4E9] p-3"><p className="text-[12px] font-bold text-[#0F5C34]">Recebes</p><p className="text-[19px] font-extrabold text-[#0F5C34]">{kz(preco - comissao)}</p></div>
         </div>
-        <p className="text-xs text-muted-foreground mb-5">
-          Vender no ZANGU é gratuito. Só cobramos uma comissão quando a venda se concretiza — para vendedores, empresas e dropshippers.
-        </p>
+        <p className="mt-2 text-[12px] text-gray-500">Simulação. A percentagem da tua loja está no painel do vendedor.</p>
+      </Caixa>
 
-        {/* Destaque */}
-        <div className="bg-gradient-to-br from-[#5C3A1E] to-[#3a2412] rounded-xl p-5 mb-5 text-center text-white">
-          <p className="text-[11px] text-[#d9bfa5] mb-1">Comissão da plataforma</p>
-          <p className="text-4xl font-extrabold text-secondary">5% – 15%</p>
-          <p className="text-[11px] text-[#d9bfa5] mt-1">por venda concluída · varia conforme o tipo de produto · sem mensalidade</p>
-        </div>
+      <Titulo>O que está incluído</Titulo>
+      <Caixa>
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {INCLUIDO.map((i) => <li key={i} className="flex gap-2 text-[13.5px] text-[#2B1A10]"><Check className="w-4 h-4 mt-0.5 flex-shrink-0 text-[#158A4A]" />{i}</li>)}
+        </ul>
+      </Caixa>
 
-        {/* O que está incluído */}
-        <h2 className="text-sm font-bold text-foreground mb-2">O que está incluído</h2>
-        <div className="bg-card rounded-lg border border-border p-4 mb-5">
-          <ul className="space-y-2">
-            {incluido.map((item) => (
-              <li key={item} className="flex gap-2">
-                <CheckCircle className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-                <span className="text-[11px] text-muted-foreground">{item}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        {/* Como funciona */}
-        <h2 className="text-sm font-bold text-foreground mb-2">Como funciona</h2>
-        <div className="bg-card rounded-lg border border-border p-4 mb-5 space-y-3">
-          <div className="bg-muted/40 rounded-lg p-3">
-            <p className="text-[11px] text-muted-foreground">
-              A comissão é calculada sobre o valor da venda e <strong className="text-foreground">deduzida automaticamente</strong> no momento do pagamento.
-              A percentagem exacta aplicada à sua loja é mostrada no painel do vendedor.
-            </p>
-          </div>
-          <p className="text-[10px] text-muted-foreground">
-            Aplica-se tanto a vendedores e empresas com loja própria, como a dropshippers que revendem produtos de outros vendedores na plataforma.
-          </p>
-        </div>
-
-        {/* Prazo de pagamento */}
-        <div className="bg-card rounded-lg border border-border p-4 mb-5 flex gap-3">
-          <CalendarClock className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-          <div>
-            <p className="text-xs font-bold text-foreground mb-0.5">Quando recebo o pagamento?</p>
-            <p className="text-[11px] text-muted-foreground">
-              O valor das suas vendas (já com a comissão deduzida) é transferido para a sua conta em <strong className="text-foreground">no máximo uma semana</strong>.
-              Os fechos de pagamento são feitos normalmente ao sábado, podendo haver casos pontuais processados mais rapidamente.
-            </p>
-          </div>
-        </div>
-
-        {/* Plano verificado */}
-        <div className="bg-primary/10 border border-primary/20 rounded-xl p-4 mb-5 flex gap-3">
-          <ShieldCheck className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-          <div>
-            <p className="text-xs font-bold text-foreground mb-0.5">Loja Verificada — vantagens</p>
-            <p className="text-[11px] text-muted-foreground">
-              Vendedores e empresas com o selo de verificação têm custos reduzidos com a plataforma e algumas facilidades adicionais.
-              Solicite a verificação no painel do vendedor.
-            </p>
-          </div>
-        </div>
-
-        {/* Links */}
-        <div className="bg-card rounded-lg border border-border divide-y divide-border mb-5">
-          <Link to="/seja-fornecedor" className="flex items-center justify-between px-4 py-3 hover:bg-muted transition">
-            <div className="flex items-center gap-2">
-              <Store className="w-4 h-4 text-primary" />
-              <span className="text-xs text-foreground">Criar a minha loja</span>
-            </div>
-            <ChevronRight className="w-4 h-4 text-muted-foreground" />
-          </Link>
-          <Link to="/painel-vendedor" className="flex items-center justify-between px-4 py-3 hover:bg-muted transition">
-            <div className="flex items-center gap-2">
-              <Package className="w-4 h-4 text-primary" />
-              <span className="text-xs text-foreground">Painel do vendedor</span>
-            </div>
-            <ChevronRight className="w-4 h-4 text-muted-foreground" />
-          </Link>
-          <Link to="/reportar-problema" className="flex items-center justify-between px-4 py-3 hover:bg-muted transition">
-            <div className="flex items-center gap-2">
-              <Percent className="w-4 h-4 text-primary" />
-              <span className="text-xs text-foreground">Dúvidas sobre comissões</span>
-            </div>
-            <ChevronRight className="w-4 h-4 text-muted-foreground" />
-          </Link>
-        </div>
-
-        <Link
-          to="/seja-fornecedor"
-          className="block w-full text-center bg-primary text-primary-foreground font-bold text-sm rounded-lg py-3 hover:opacity-90 transition"
-        >
-          Começar a vender
-        </Link>
-
+      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        <Caixa className="flex gap-3">
+          <CalendarClock className="w-6 h-6 flex-shrink-0 text-[#E8531F]" />
+          <p className="text-[13.5px] leading-snug text-[#3f362e]"><b className="block text-[#2B1A10]">Quando recebo?</b>No máximo uma semana. Os fechos são normalmente ao sábado.</p>
+        </Caixa>
+        <Caixa className="flex gap-3">
+          <ShieldCheck className="w-6 h-6 flex-shrink-0 text-[#158A4A]" />
+          <p className="text-[13.5px] leading-snug text-[#3f362e]"><b className="block text-[#2B1A10]">Loja verificada</b>Tem custos reduzidos e algumas facilidades. Pede a verificação no painel.</p>
+        </Caixa>
       </div>
-    </div>
+
+      <Titulo>Dúvidas comuns</Titulo>
+      <Perguntas itens={[
+        { p: "Quando é cobrada a comissão?", r: "É descontada do valor da venda no momento do pagamento. Se não vendes, não pagas nada." },
+        { p: "Vale para dropshippers?", r: "Sim. Vendedores, empresas e dropshippers pagam comissão sobre as vendas concluídas." },
+        { p: "A percentagem pode mudar?", r: "Qualquer alteração é avisada com pelo menos 30 dias de antecedência." },
+      ]} />
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Botao para="/vender">Começar a vender</Botao>
+        <Botao para="/painel-vendedor" claro>Painel do vendedor</Botao>
+      </div>
+    </Pagina>
   );
 };
 

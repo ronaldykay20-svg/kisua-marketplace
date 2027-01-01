@@ -1,112 +1,60 @@
-import { Link } from "react-router-dom";
-import {
-  Smartphone,
-  Landmark,
-  Wallet,
-  ShieldCheck,
-  ChevronRight,
-  ChevronLeft,
-} from "lucide-react";
+import { Check, CreditCard, Landmark, ShieldCheck, Smartphone, Ticket, Wallet } from "lucide-react";
+import { Botao, Caixa, Pagina, Titulo } from "@/components/info/Kit";
 
-const methods = [
+const METODOS = [
   {
-    icon: Smartphone,
-    title: "Multicaixa Express",
-    desc: "Pagamento instantâneo pelo telemóvel.",
-    steps: [
-      'No checkout, escolhe "Multicaixa Express".',
-      "Introduz o número associado à tua conta Multicaixa Express.",
-      "Confirma o pagamento na app, com o teu PIN.",
-      'O pedido passa logo para "Em preparação".',
-    ],
+    Icone: Landmark, titulo: "Transferência bancária", texto: "Transferes e envias o comprovativo.", disponivel: true,
+    passos: ["Ao finalizar, escolhe «Transferência bancária».", "Transfere o total para a conta indicada nesse ecrã.", "Anexa o comprovativo (foto ou PDF) e confirma.", "O pedido avança quando o pagamento for confirmado."],
   },
   {
-    icon: Landmark,
-    title: "Transferência bancária",
-    desc: "Transferência para a conta da ZANGU.",
-    steps: [
-      'No checkout, escolhe "Transferência bancária".',
-      "Transfere o valor total para o IBAN indicado.",
-      'Envia o comprovativo em "Os meus pedidos".',
-      "Confirmamos o pagamento em até 24h (dias úteis).",
-    ],
+    Icone: Wallet, titulo: "Pagamento na entrega", texto: "Em dinheiro, ao receberes.", disponivel: true,
+    passos: ["Só aparece quando todos os vendedores do pedido o permitem.", "Paga em Kwanzas ao entregador.", "Leva o valor certo: nem sempre há troco."],
   },
   {
-    icon: Wallet,
-    title: "Pagamento na entrega",
-    desc: "Em dinheiro, ao receberes o produto.",
-    steps: [
-      "Disponível para Luanda e principais cidades.",
-      "Paga em Kwanzas ao entregador, na receção.",
-      "Leva o valor exato — nem todos os entregadores têm troco.",
-      "O pedido é confirmado após a entrega.",
-    ],
+    Icone: Smartphone, titulo: "Multicaixa Express", texto: "Ainda não está disponível no site.", disponivel: false,
+    passos: ["Por agora usa a transferência ou o pagamento na entrega."],
   },
 ];
 
 const FormasPagamento = () => {
   return (
-    <div className="min-h-screen bg-background pb-14 md:pb-0">
-      <div className="container mx-auto px-3 py-4 max-w-2xl">
-        <h1 className="text-lg font-bold text-foreground mb-1">Formas de Pagamento</h1>
-        <p className="text-xs text-muted-foreground mb-4">
-          Escolhe a forma de pagamento que preferires no momento do checkout.
-        </p>
-
-        {/* Métodos */}
-        <div className="space-y-3 mb-6">
-          {methods.map((m) => (
-            <div key={m.title} className="bg-card rounded-lg border border-border p-3">
-              <div className="flex items-center gap-3 mb-2">
-                <div className="shrink-0 w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center">
-                  <m.icon className="w-5 h-5 text-primary" />
-                </div>
-                <div>
-                  <h3 className="text-xs font-bold text-foreground">{m.title}</h3>
-                  <p className="text-[11px] text-muted-foreground">{m.desc}</p>
-                </div>
-              </div>
-              <ul className="space-y-1 pl-1">
-                {m.steps.map((s) => (
-                  <li key={s} className="text-[11px] text-muted-foreground flex gap-1.5">
-                    <span className="text-primary">•</span>
-                    <span>{s}</span>
-                  </li>
-                ))}
-              </ul>
+    <Pagina titulo="Formas de pagamento" resumo="Escolhes ao finalizar a compra, já com o total e o frete à vista." Icone={CreditCard}>
+      <Titulo>Como pagar</Titulo>
+      <div className="grid gap-2 md:grid-cols-3">
+        {METODOS.map(({ Icone, titulo, texto, disponivel, passos }) => (
+          <Caixa key={titulo} className={disponivel ? "" : "opacity-70"}>
+            <div className="flex items-center justify-between gap-2">
+              <span className="w-11 h-11 rounded-full bg-[#FFF1E6] flex items-center justify-center text-[#E8531F]"><Icone className="w-5 h-5" /></span>
+              <span className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold ${disponivel ? "bg-[#E2F4E9] text-[#0F5C34]" : "bg-[#F1EDE8] text-[#5b5047]"}`}>{disponivel ? "Disponível" : "Em falta"}</span>
             </div>
-          ))}
-        </div>
-
-        {/* Segurança */}
-        <div className="bg-card rounded-lg border border-border p-3 flex gap-3 mb-6">
-          <ShieldCheck className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-          <p className="text-[11px] text-muted-foreground">
-            Todos os pagamentos são processados de forma segura. O valor só é
-            libertado ao vendedor depois da confirmação de receção do
-            pedido, garantindo a tua proteção como comprador.
-          </p>
-        </div>
-
-        {/* Navegação */}
-        <div className="space-y-2">
-          <Link
-            to="/como-comprar"
-            className="flex items-center gap-2 px-4 py-3 bg-card rounded-lg border border-border hover:border-primary/30 transition"
-          >
-            <ChevronLeft className="w-4 h-4 text-muted-foreground" />
-            <span className="text-xs text-foreground">Como comprar</span>
-          </Link>
-          <Link
-            to="/entrega-frete"
-            className="flex items-center justify-between px-4 py-3 bg-card rounded-lg border border-border hover:border-primary/30 transition"
-          >
-            <span className="text-xs text-foreground">Entrega e frete</span>
-            <ChevronRight className="w-4 h-4 text-muted-foreground" />
-          </Link>
-        </div>
+            <p className="mt-2.5 text-[15px] font-extrabold text-[#2B1A10]">{titulo}</p>
+            <p className="text-[13px] text-gray-500">{texto}</p>
+            <ul className="mt-2.5 space-y-1.5">
+              {passos.map((p) => (
+                <li key={p} className="flex gap-2 text-[13px] leading-snug text-[#3f362e]"><Check className="w-4 h-4 flex-shrink-0 text-[#158A4A]" />{p}</li>
+              ))}
+            </ul>
+          </Caixa>
+        ))}
       </div>
-    </div>
+
+      <Titulo>Cupões</Titulo>
+      <Caixa className="flex flex-wrap items-center gap-3 !bg-[#FFF8F1] !border-[#F6D3B5]">
+        <Ticket className="w-8 h-8 text-[#E8531F]" />
+        <p className="flex-1 min-w-[200px] text-[13.5px] leading-snug text-[#3f362e]">Apanha um cupão e o desconto entra ao finalizar a compra.</p>
+        <Botao para="/cupoes">Ver cupões</Botao>
+      </Caixa>
+
+      <Titulo>Segurança</Titulo>
+      <Caixa className="flex gap-3">
+        <ShieldCheck className="w-6 h-6 flex-shrink-0 text-[#158A4A]" />
+        <p className="text-[13.5px] leading-relaxed text-[#3f362e]">O valor só é libertado ao vendedor depois de confirmada a receção do pedido. Nunca pagues a um vendedor por fora do Zangu.</p>
+      </Caixa>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Botao para="/carrinho">Ir para o carrinho</Botao>
+        <Botao para="/entrega-frete" claro>Ver o frete</Botao>
+      </div>
+    </Pagina>
   );
 };
 

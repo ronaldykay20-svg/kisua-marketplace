@@ -1,5 +1,5 @@
-import { Link } from "react-router-dom";
-import { FileText, ChevronRight, AlertTriangle } from "lucide-react";
+import { FileText } from "lucide-react";
+import Documento from "@/components/info/Documento";
 
 const secoes = [
   {
@@ -48,48 +48,9 @@ const secoes = [
   },
 ];
 
-const TermosUso = () => {
-  return (
-    <div className="min-h-screen bg-background pb-14 md:pb-0">
-      <div className="container mx-auto px-3 py-4 max-w-2xl">
-
-        <div className="flex items-center gap-2 mb-1">
-          <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
-            <FileText className="w-4 h-4 text-primary" />
-          </div>
-          <h1 className="text-lg font-bold text-foreground">Termos de Uso</h1>
-        </div>
-        <p className="text-[11px] text-muted-foreground mb-5">
-          Última actualização: Junho de 2026 · Leia atentamente antes de utilizar a plataforma.
-        </p>
-
-        <div className="space-y-3 mb-6">
-          {secoes.map((s) => (
-            <div key={s.titulo} className="bg-card rounded-lg border border-border p-4">
-              <h2 className="text-xs font-bold text-foreground mb-1.5">{s.titulo}</h2>
-              <p className="text-[11px] text-muted-foreground leading-relaxed">{s.texto}</p>
-            </div>
-          ))}
-        </div>
-
-        <div className="bg-card rounded-lg border border-border divide-y divide-border mb-5">
-          <Link to="/privacidade" className="flex items-center justify-between px-4 py-3 hover:bg-muted transition">
-            <span className="text-xs text-foreground">Política de Privacidade</span>
-            <ChevronRight className="w-4 h-4 text-muted-foreground" />
-          </Link>
-          <Link to="/sobre-nos" className="flex items-center justify-between px-4 py-3 hover:bg-muted transition">
-            <span className="text-xs text-foreground">Sobre o ZANGU</span>
-            <ChevronRight className="w-4 h-4 text-muted-foreground" />
-          </Link>
-          <Link to="/reportar-problema" className="flex items-center justify-between px-4 py-3 hover:bg-muted transition">
-            <span className="text-xs text-foreground">Contactar a equipa</span>
-            <ChevronRight className="w-4 h-4 text-muted-foreground" />
-          </Link>
-        </div>
-
-      </div>
-    </div>
-  );
-};
+const TermosUso = () => (
+  <Documento titulo="Termos de Uso" resumo="Última actualização: Junho de 2026. As regras de quem compra e de quem vende." Icone={FileText}
+    secoes={secoes} outro={{ para: "/privacidade", nome: "Privacidade" }} />
+);
 
 export default TermosUso;

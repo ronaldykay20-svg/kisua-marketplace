@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { ChevronRight, Search, Trophy } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -38,6 +38,7 @@ const Categorias = () => {
   const navigate = useNavigate();
   const [sp, setSp] = useSearchParams();
   const [procura, setProcura] = useState("");
+  const { hash } = useLocation();
   const { data, isLoading, isError, refetch } = useVitrine();
   const { data: idsPatrocinados } = usePatrocinados();
 
@@ -59,6 +60,13 @@ const Categorias = () => {
     () => maes.map((x) => ({ id: x.m.id, nome: x.m.name, tem: (p: P) => !!p.category_id && x.ids.has(p.category_id) })),
     [maes],
   );
+
+  // Quem chega por «…#todos» (entrega grátis, por exemplo) cai logo na lista
+  useEffect(() => {
+    if (hash !== "#todos" || !data) return;
+    const t = setTimeout(() => document.getElementById("todos")?.scrollIntoView({ block: "start" }), 250);
+    return () => clearTimeout(t);
+  }, [hash, !!data]);
 
   const escolhida = maes.find((x) => x.m.slug === sp.get("ver")) || maes[0];
   const escolher = (slug: string) => {
@@ -167,7 +175,7 @@ const Categorias = () => {
 
       {data && data.products.length > 0 && (
         <>
-          <div className="mt-6 mb-1 flex items-center justify-between gap-3">
+          <div id="todos" className="mt-6 mb-1 flex items-center justify-between gap-3 scroll-mt-28">
             <h2 className="text-[19px] md:text-[23px] font-extrabold text-[#2B1A10]">Todos os produtos</h2>
             <Link to="/ranking" className="flex items-center gap-1.5 h-9 px-3 rounded-full bg-[#FFF1E6] text-[#B4530A] text-[12.5px] font-extrabold whitespace-nowrap">
               <Trophy className="w-4 h-4" /> Campeões

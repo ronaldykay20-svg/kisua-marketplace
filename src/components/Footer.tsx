@@ -105,6 +105,7 @@ const Footer = () => {
         { label: "Formas de pagamento", href: "/formas-pagamento" },
         { label: "Entrega e frete", href: "/entrega-frete" },
         { label: "Devoluções", href: "/devolucoes" },
+        { label: "Cupões", href: "/cupoes" },
         ...(hasLeiloesAccess ? [{ label: "Leilão", href: "/leilao" }] : []),
       ],
     },
@@ -134,7 +135,7 @@ const Footer = () => {
         { label: "Sobre nós", href: "/sobre-nos" },
         { label: "Termos de uso", href: "/termos-uso" },
         { label: "Privacidade", href: "/privacidade" },
-        { label: "Blog", href: "#" },
+        { label: "Lojas e vendedores", href: "/vendedores" },
       ],
     },
   ];

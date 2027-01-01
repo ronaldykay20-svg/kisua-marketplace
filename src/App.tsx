@@ -55,6 +55,7 @@ const SobreNos = lazy(() => import("./pages/SobreNos.tsx"));
 const TermosUso = lazy(() => import("./pages/TermosUso.tsx"));
 const Privacidade = lazy(() => import("./pages/Privacidade.tsx"));
 const Comissoes = lazy(() => import("./pages/Comissoes.tsx"));
+const Cupoes = lazy(() => import("./pages/Cupoes.tsx"));
 const LojasVerificadas = lazy(() => import("./pages/LojasVerificadas.tsx"));
 const VenderKwanza = lazy(() => import("./pages/VenderKwanza.tsx"));
 const Auth = lazy(() => import("./pages/Auth.tsx"));
@@ -192,6 +193,7 @@ const App = () => (
               <Route path="/departamento/:slug" element={<Departamento />} />
               <Route path="/categoria/:nome" element={<CategoriaDetalhe />} />
               <Route path="/promocoes" element={<Promocoes />} />
+              <Route path="/cupoes" element={<Cupoes />} />
               <Route path="/campanha/:slug" element={<Campanha />} />
               <Route path="/conta" element={<ProtectedRoute><MinhaConta /></ProtectedRoute>} />
               <Route path="/pedidos" element={<ProtectedRoute><Pedidos /></ProtectedRoute>} />

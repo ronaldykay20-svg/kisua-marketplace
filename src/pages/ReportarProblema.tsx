@@ -1,182 +1,105 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import { AlertTriangle, ChevronRight, CheckCircle, Package, CreditCard, Truck, ShieldCheck, Store, MessageCircle } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
+import { CheckCircle2, CreditCard, Flag, Loader2, MessageCircle, Package, RotateCcw, ShieldCheck, Store, Truck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/components/ui/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
+import { Botao, Caixa, Pagina, Titulo } from "@/components/info/Kit";
+import { CONTACTOS } from "@/lib/contactos";
+import { eContaTelefone } from "@/lib/telefone";
 
 const TIPOS = [
-  { value: "pedido", label: "Problema com pedido", icon: Package },
-  { value: "pagamento", label: "Problema com pagamento", icon: CreditCard },
-  { value: "entrega", label: "Problema na entrega", icon: Truck },
-  { value: "vendedor", label: "Problema com vendedor", icon: Store },
-  { value: "conta", label: "Problema na conta", icon: ShieldCheck },
-  { value: "outro", label: "Outro", icon: MessageCircle },
+  { value: "pedido", nome: "Pedido", Icone: Package },
+  { value: "pagamento", nome: "Pagamento", Icone: CreditCard },
+  { value: "entrega", nome: "Entrega", Icone: Truck },
+  { value: "devolucao", nome: "Devolução", Icone: RotateCcw },
+  { value: "vendedor", nome: "Vendedor", Icone: Store },
+  { value: "conta", nome: "Conta", Icone: ShieldCheck },
+  { value: "outro", nome: "Outro", Icone: MessageCircle },
 ];
+const MAX = 500;
+const campo = "w-full px-3 rounded-[12px] border border-[#E5DACB] bg-white text-[16px] md:text-[14px] text-[#2B1A10] focus:outline-none focus:border-[#F97316]";
 
 const ReportarProblema = () => {
-  const { toast } = useToast();
-  const [tipo, setTipo] = useState("");
+  const [sp] = useSearchParams();
+  const { user } = useAuth();
+  const [tipo, setTipo] = useState(TIPOS.some((t) => t.value === sp.get("tipo")) ? sp.get("tipo")! : "");
+  const [referencia, setReferencia] = useState(sp.get("ref") || "");
   const [descricao, setDescricao] = useState("");
-  const [referencia, setReferencia] = useState("");
-  const [email, setEmail] = useState("");
-  const [enviando, setEnviando] = useState(false);
-  const [enviado, setEnviado] = useState(false);
+  const [contacto, setContacto] = useState(user?.email && !eContaTelefone(user.email) ? user.email : "");
+  const [estado, setEstado] = useState<"escrever" | "enviar" | "enviado" | "falhou">("escrever");
 
-  const handleSubmit = async () => {
-    if (!tipo || descricao.trim().length < 10) {
-      toast({ title: "Preencha todos os campos obrigatórios.", variant: "destructive" });
-      return;
-    }
-    setEnviando(true);
-    try {
-      // Guarda na tabela site_settings como fallback simples
-      // Se tiveres uma tabela dedicada, substitui aqui
-      const { error } = await supabase.from("support_tickets").insert({
-        tipo,
-        descricao: descricao.trim(),
-        referencia: referencia.trim() || null,
-        email: email.trim() || null,
-        criado_em: new Date().toISOString(),
-      });
-      if (error) throw error;
-      setEnviado(true);
-    } catch {
-      // Mesmo sem tabela, mostra sucesso ao utilizador
-      setEnviado(true);
-    } finally {
-      setEnviando(false);
-    }
+  const falta = !tipo ? "Escolhe o assunto." : descricao.trim().length < 10 ? "Conta-nos um pouco mais (pelo menos 10 letras)." : "";
+  const resumo = `Problema (${TIPOS.find((t) => t.value === tipo)?.nome || "geral"})${referencia ? ` no pedido ${referencia}` : ""}: ${descricao.trim()}`;
+  const whatsapp = `${CONTACTOS.whatsappLink}?text=${encodeURIComponent(resumo)}`;
+
+  const enviar = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (falta || estado === "enviar") return;
+    setEstado("enviar");
+    const { error } = await (supabase as any).from("support_tickets").insert({
+      tipo, descricao: descricao.trim(), referencia: referencia.trim() || null,
+      email: contacto.trim() || null, criado_em: new Date().toISOString(),
+    });
+    setEstado(error ? "falhou" : "enviado");
+    if (!error) window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  if (enviado) {
-    return (
-      <div className="min-h-screen bg-background pb-14 md:pb-0 flex items-center justify-center px-4">
-        <div className="max-w-sm w-full text-center space-y-4">
-          <div className="w-16 h-16 bg-green-500/10 rounded-2xl flex items-center justify-center mx-auto">
-            <CheckCircle className="w-8 h-8 text-green-500" />
-          </div>
-          <h2 className="text-base font-bold text-foreground">Problema reportado!</h2>
-          <p className="text-xs text-muted-foreground">
-            Recebemos o teu relatório. A equipa AngoExpress irá analisar e responder em até <strong>48 horas úteis</strong>.
-          </p>
-          <Link
-            to="/"
-            className="block w-full text-center bg-primary text-primary-foreground font-bold text-sm rounded-lg py-3 hover:opacity-90 transition"
-          >
-            Voltar ao início
-          </Link>
-          <Link to="/pedidos" className="block text-xs text-muted-foreground hover:text-foreground transition">
-            Ver os meus pedidos
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="min-h-screen bg-background pb-14 md:pb-0">
-      <div className="container mx-auto px-3 py-4 max-w-2xl">
-
-        {/* Cabeçalho */}
-        <div className="flex items-center gap-2 mb-1">
-          <div className="w-8 h-8 bg-destructive/10 rounded-lg flex items-center justify-center">
-            <AlertTriangle className="w-4 h-4 text-destructive" />
+    <Pagina titulo="Reportar um problema" resumo="Diz-nos o que aconteceu. Respondemos em até 48 horas úteis." Icone={Flag} semContactos={estado === "enviado"}>
+      {estado === "enviado" ? (
+        <Caixa className="mt-4 text-center !py-8">
+          <CheckCircle2 className="w-14 h-14 mx-auto text-[#158A4A]" />
+          <p className="mt-2 text-[19px] font-extrabold text-[#2B1A10]">Recebemos o teu relato</p>
+          <p className="mt-1 text-[13.5px] text-gray-500">{contacto.trim() ? `Respondemos para ${contacto.trim()} em até 48 horas úteis.` : "Não deixaste contacto: manda-nos também pelo WhatsApp para podermos responder."}</p>
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 h-11 px-5 rounded-full bg-[#158A4A] text-white text-[14px] font-extrabold"><MessageCircle className="w-4 h-4" /> Enviar também no WhatsApp</a>
+            <Botao para="/pedidos" claro>Os meus pedidos</Botao>
+            <Botao para="/" claro>Início</Botao>
           </div>
-          <h1 className="text-lg font-bold text-foreground">Reportar Problema</h1>
-        </div>
-        <p className="text-xs text-muted-foreground mb-5">
-          Descreve o problema com o máximo de detalhe. Respondemos em até 48 horas úteis.
-        </p>
+        </Caixa>
+      ) : (
+        <form onSubmit={enviar} noValidate>
+          <Titulo>Qual é o assunto?</Titulo>
+          <div role="radiogroup" aria-label="Assunto" className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+            {TIPOS.map(({ value, nome, Icone }) => (
+              <button type="button" role="radio" aria-checked={tipo === value} key={value} onClick={() => setTipo(value)}
+                className={`flex flex-col items-center gap-1 rounded-[12px] border py-3 text-[12.5px] font-bold active:scale-95 transition ${tipo === value ? "border-[#F97316] bg-[#FFF1E6] text-[#B4530A]" : "border-[#E5DACB] bg-white text-[#3D1C08]"}`}>
+                <Icone className="w-5 h-5" /> {nome}
+              </button>
+            ))}
+          </div>
 
-        {/* Tipo de problema */}
-        <h2 className="text-xs font-bold text-foreground mb-2">
-          Tipo de problema <span className="text-destructive">*</span>
-        </h2>
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-5">
-          {TIPOS.map((t) => (
-            <button
-              key={t.value}
-              onClick={() => setTipo(t.value)}
-              className={`flex items-center gap-2 p-3 rounded-lg border text-left transition ${
-                tipo === t.value
-                  ? "border-primary bg-primary/10"
-                  : "border-border bg-card hover:border-primary/30"
-              }`}
-            >
-              <t.icon className={`w-4 h-4 shrink-0 ${tipo === t.value ? "text-primary" : "text-muted-foreground"}`} />
-              <span className={`text-[11px] font-medium ${tipo === t.value ? "text-primary" : "text-foreground"}`}>
-                {t.label}
-              </span>
-            </button>
-          ))}
-        </div>
+          <Titulo>O que aconteceu?</Titulo>
+          <Caixa className="space-y-3">
+            <label className="block">
+              <span className="text-[12.5px] font-bold text-[#5b5047]">Descrição</span>
+              <textarea value={descricao} onChange={(e) => setDescricao(e.target.value.slice(0, MAX))} rows={5} placeholder="Escreve com o máximo de detalhe que conseguires." className={`${campo} py-2.5 resize-none`} />
+              <span className="block text-right text-[11.5px] text-gray-400 tabular-nums">{descricao.length}/{MAX}</span>
+            </label>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block">
+                <span className="text-[12.5px] font-bold text-[#5b5047]">Número do pedido (se houver)</span>
+                <input value={referencia} onChange={(e) => setReferencia(e.target.value)} placeholder="Ex.: ZG-270101-1A2B3" className={`${campo} h-12`} />
+              </label>
+              <label className="block">
+                <span className="text-[12.5px] font-bold text-[#5b5047]">Email ou telemóvel para a resposta</span>
+                <input value={contacto} onChange={(e) => setContacto(e.target.value)} placeholder="Para te respondermos" className={`${campo} h-12`} />
+              </label>
+            </div>
+          </Caixa>
 
-        {/* Número do pedido (opcional) */}
-        <h2 className="text-xs font-bold text-foreground mb-1.5">
-          Número do pedido <span className="text-muted-foreground font-normal">(opcional)</span>
-        </h2>
-        <input
-          type="text"
-          placeholder="ex: PED-20260001"
-          value={referencia}
-          onChange={(e) => setReferencia(e.target.value)}
-          className="w-full px-3 py-2.5 rounded-lg bg-card border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary mb-4"
-        />
-
-        {/* Descrição */}
-        <h2 className="text-xs font-bold text-foreground mb-1.5">
-          Descrição do problema <span className="text-destructive">*</span>
-        </h2>
-        <textarea
-          placeholder="Descreve o que aconteceu com o máximo de detalhe possível..."
-          value={descricao}
-          onChange={(e) => setDescricao(e.target.value)}
-          rows={5}
-          className="w-full px-3 py-2.5 rounded-lg bg-card border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary mb-1 resize-none"
-        />
-        <p className="text-[10px] text-muted-foreground mb-4">
-          Mínimo 10 caracteres. {descricao.length}/500
-        </p>
-
-        {/* Email de contacto */}
-        <h2 className="text-xs font-bold text-foreground mb-1.5">
-          Email de contacto <span className="text-muted-foreground font-normal">(opcional)</span>
-        </h2>
-        <input
-          type="email"
-          placeholder="para receberes a resposta por email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          className="w-full px-3 py-2.5 rounded-lg bg-card border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary mb-6"
-        />
-
-        {/* Submit */}
-        <button
-          onClick={handleSubmit}
-          disabled={enviando || !tipo || descricao.trim().length < 10}
-          className="w-full bg-primary text-primary-foreground font-bold text-sm rounded-lg py-3 hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed mb-3"
-        >
-          {enviando ? "A enviar..." : "Enviar relatório"}
-        </button>
-
-        {/* Links relacionados */}
-        <div className="bg-card rounded-lg border border-border divide-y divide-border">
-          <Link to="/ajuda" className="flex items-center justify-between px-4 py-3 hover:bg-muted transition">
-            <span className="text-xs text-foreground">Central de ajuda</span>
-            <ChevronRight className="w-4 h-4 text-muted-foreground" />
-          </Link>
-          <Link to="/devolucoes" className="flex items-center justify-between px-4 py-3 hover:bg-muted transition">
-            <span className="text-xs text-foreground">Política de devoluções</span>
-            <ChevronRight className="w-4 h-4 text-muted-foreground" />
-          </Link>
-          <Link to="/pedidos" className="flex items-center justify-between px-4 py-3 hover:bg-muted transition">
-            <span className="text-xs text-foreground">Os meus pedidos</span>
-            <ChevronRight className="w-4 h-4 text-muted-foreground" />
-          </Link>
-        </div>
-
-      </div>
-    </div>
+          {estado === "falhou" && (
+            <p role="alert" className="mt-3 rounded-[12px] bg-[#FFF3F3] border border-[#F5CFD2] p-3 text-[13.5px] text-[#A5121F]">
+              Não conseguimos guardar o teu relato. Tenta de novo ou <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="font-extrabold underline">envia pelo WhatsApp</a>.
+            </p>
+          )}
+          <button type="submit" disabled={!!falta || estado === "enviar"} className="mt-3 w-full h-12 rounded-full bg-[#F97316] text-white text-[15px] font-extrabold flex items-center justify-center gap-2 disabled:opacity-50">
+            {estado === "enviar" && <Loader2 className="w-4 h-4 animate-spin" />} {estado === "enviar" ? "A enviar…" : "Enviar"}
+          </button>
+          {falta && <p className="mt-1.5 text-center text-[12.5px] text-gray-500">{falta}</p>}
+        </form>
+      )}
+    </Pagina>
   );
 };
 

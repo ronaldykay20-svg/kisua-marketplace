@@ -1,120 +1,41 @@
-import { Link } from "react-router-dom";
-import {
-  RotateCcw,
-  Clock,
-  Camera,
-  ShieldCheck,
-  PackageX,
-  Truck,
-  ChevronRight,
-  ChevronLeft,
-} from "lucide-react";
+import { Camera, Check, Clock, PackageCheck, RotateCcw, Search, X } from "lucide-react";
+import { Botao, Caixa, Pagina, Passos, Titulo } from "@/components/info/Kit";
 
-const motivos = [
-  "O produto chegou com defeito de fabrico ou dano",
-  "O produto recebido é diferente do que foi encomendado",
-];
+const Devolucoes = () => (
+  <Pagina titulo="Devoluções" resumo="Se vier com defeito ou for diferente do que pediste, trocamos." Icone={RotateCcw}
+    extra={<p className="inline-flex items-baseline gap-2 rounded-[12px] bg-white px-4 py-2 text-[#2B1A10]"><span className="text-[30px] font-extrabold text-[#E8531F]">3 dias</span><span className="text-[12.5px] font-bold">depois de receberes</span></p>}>
 
-const steps = [
-  {
-    icon: Clock,
-    title: "1. Pede a devolução até 3 dias",
-    desc: "Tens até 3 dias após receberes o produto para abrir o pedido de devolução em \"Os meus pedidos\".",
-  },
-  {
-    icon: Camera,
-    title: "2. Envia fotos e vídeo do problema",
-    desc: "Mostra claramente o defeito ou a diferença entre o produto recebido e o que encomendaste.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "3. O pedido é analisado",
-    desc: "A nossa equipa modera as provas enviadas e confirma se o pedido cumpre as condições de devolução.",
-  },
-  {
-    icon: RotateCcw,
-    title: "4. Recebes a troca",
-    desc: "Depois de aprovado, o produto é trocado por outro igual. Não fazemos reembolso em dinheiro.",
-  },
-];
-
-const Devolucoes = () => {
-  return (
-    <div className="min-h-screen bg-background pb-14 md:pb-0">
-      <div className="container mx-auto px-3 py-4 max-w-2xl">
-        <h1 className="text-lg font-bold text-foreground mb-1">Devoluções</h1>
-        <p className="text-xs text-muted-foreground mb-4">
-          Queremos que fiques satisfeito com a tua compra. Conhece as condições de devolução no ZANGU.
-        </p>
-
-        {/* Destaque do prazo */}
-        <div className="bg-gradient-to-br from-[#5C3A1E] to-[#3a2412] rounded-xl p-5 mb-5 text-center text-white">
-          <Clock className="w-6 h-6 mx-auto mb-1 text-secondary" />
-          <p className="text-3xl font-extrabold text-secondary">3 dias</p>
-          <p className="text-[11px] text-[#d9bfa5] mt-1">a partir da receção do produto, para pedir a devolução</p>
-        </div>
-
-        {/* Motivos aceites */}
-        <h2 className="text-sm font-bold text-foreground mb-2">Quando aceitamos devolução</h2>
-        <div className="bg-card rounded-lg border border-border p-4 mb-2">
-          <ul className="space-y-2">
-            {motivos.map((m) => (
-              <li key={m} className="flex gap-2">
-                <PackageX className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-                <span className="text-[11px] text-muted-foreground">{m}</span>
+    <Titulo>Aceitamos ou não?</Titulo>
+    <div className="grid gap-2 sm:grid-cols-2">
+      {[
+        { sim: true, titulo: "Aceitamos", itens: ["Defeito de fabrico", "Chegou danificado", "Produto diferente do encomendado"] },
+        { sim: false, titulo: "Não aceitamos", itens: ["Mudança de ideias", "Dano causado depois de receberes", "Pedido feito após os 3 dias"] },
+      ].map((g) => (
+        <Caixa key={g.titulo} className={g.sim ? "!bg-[#F0FAF4] !border-[#CDEBD9]" : "!bg-[#FFF3F3] !border-[#F5CFD2]"}>
+          <p className={`text-[15px] font-extrabold ${g.sim ? "text-[#0F5C34]" : "text-[#A5121F]"}`}>{g.titulo}</p>
+          <ul className="mt-2 space-y-1.5">
+            {g.itens.map((i) => (
+              <li key={i} className="flex gap-2 text-[13.5px] text-[#2B1A10]">
+                {g.sim ? <Check className="w-4 h-4 mt-0.5 flex-shrink-0 text-[#158A4A]" /> : <X className="w-4 h-4 mt-0.5 flex-shrink-0 text-[#C81E2C]" />}{i}
               </li>
             ))}
           </ul>
-        </div>
-        <p className="text-[10px] text-muted-foreground mb-5 px-1">
-          Não aceitamos devolução por simples mudança de ideias — apenas nos casos acima.
-        </p>
-
-        {/* Passos */}
-        <h2 className="text-sm font-bold text-foreground mb-2">Como pedir uma devolução</h2>
-        <div className="space-y-2 mb-6">
-          {steps.map((s) => (
-            <div key={s.title} className="bg-card rounded-lg border border-border p-3 flex gap-3">
-              <div className="shrink-0 w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center">
-                <s.icon className="w-5 h-5 text-primary" />
-              </div>
-              <div>
-                <h3 className="text-xs font-bold text-foreground">{s.title}</h3>
-                <p className="text-[11px] text-muted-foreground mt-0.5">{s.desc}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Frete da devolução */}
-        <div className="bg-card rounded-lg border border-border p-3 flex gap-3 mb-6">
-          <Truck className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-          <p className="text-[11px] text-muted-foreground">
-            Confirmado o defeito ou o erro no produto, o custo do frete da troca é assumido pela
-            empresa ou vendedor responsável pelo envio.
-          </p>
-        </div>
-
-        {/* Navegação */}
-        <div className="space-y-2">
-          <Link
-            to="/formas-pagamento"
-            className="flex items-center gap-2 px-4 py-3 bg-card rounded-lg border border-border hover:border-primary/30 transition"
-          >
-            <ChevronLeft className="w-4 h-4 text-muted-foreground" />
-            <span className="text-xs text-foreground">Formas de pagamento</span>
-          </Link>
-          <Link
-            to="/reportar-problema"
-            className="flex items-center justify-between px-4 py-3 bg-card rounded-lg border border-border hover:border-primary/30 transition"
-          >
-            <span className="text-xs text-foreground">Reportar um problema</span>
-            <ChevronRight className="w-4 h-4 text-muted-foreground" />
-          </Link>
-        </div>
-      </div>
+        </Caixa>
+      ))}
     </div>
-  );
-};
+
+    <Titulo>Como pedir</Titulo>
+    <Passos itens={[
+      { Icone: Clock, titulo: "Abre o pedido em 3 dias", texto: "Vai ao pedido entregue e toca em «Pedir devolução».", para: "/pedidos", accao: "Os meus pedidos" },
+      { Icone: Camera, titulo: "Mostra o problema", texto: "Fotos e, se puderes, um vídeo curto. Manda-os pelo WhatsApp com o número do pedido." },
+      { Icone: Search, titulo: "Analisamos", texto: "A equipa confirma se o caso cumpre as condições." },
+      { Icone: PackageCheck, titulo: "Recebes a troca", texto: "Trocamos por outro igual. Não fazemos reembolso em dinheiro. O frete da troca é pago pelo vendedor." },
+    ]} />
+    <div className="mt-4 flex flex-wrap gap-2">
+      <Botao para="/reportar-problema?tipo=devolucao">Pedir uma devolução</Botao>
+      <Botao para="/termos-uso" claro>Ler os termos</Botao>
+    </div>
+  </Pagina>
+);
 
 export default Devolucoes;
