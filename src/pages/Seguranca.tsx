@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { contacto, eContaTelefone } from "@/lib/telefone";
 
 const Seguranca = () => {
   const navigate = useNavigate();
@@ -42,8 +43,8 @@ const Seguranca = () => {
             <div className="flex items-center gap-3">
               <Mail className="w-5 h-5 text-primary" />
               <div className="flex-1">
-                <p className="text-sm font-medium text-foreground">Email</p>
-                <p className="text-xs text-muted-foreground">{user?.email}</p>
+                <p className="text-sm font-medium text-foreground">{eContaTelefone(user?.email) ? "Telemóvel" : "Email"}</p>
+                <p className="text-xs text-muted-foreground">{contacto(user?.email)}</p>
               </div>
             </div>
           </div>

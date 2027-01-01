@@ -16,6 +16,7 @@ import {
   Shield,
   Package,
 } from "lucide-react";
+import { eContaTelefone } from "@/lib/telefone";
 
 const PROVINCES = [
   "Luanda", "Benguela", "Huíla", "Cabinda", "Malanje",
@@ -42,7 +43,7 @@ export default function SejFornecedor() {
     company_nif: "",
     contact_name: "",
     phone: "",
-    email: user?.email || "",
+    email: eContaTelefone(user?.email) ? "" : user?.email || "",
     province: "",
     address: "",
     description: "",

@@ -9,6 +9,7 @@ import { useFavorites, useOrders } from "@/hooks/useSupabaseData";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { contacto } from "@/lib/telefone";
 
 // ─── Itens padrão da conta (sempre visíveis) ───────────────────────────────────
 const accountMenuItems = [
@@ -141,7 +142,7 @@ const MinhaConta = () => {
               <>
                 <h2 className="text-sm font-bold text-foreground">Olá, {userDisplayName}</h2>
                 <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
-                  <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+                  <p className="text-xs text-muted-foreground truncate">{contacto(user.email)}</p>
                   {isAdmin && <span className="px-1.5 py-0.5 text-[9px] font-bold bg-red-500/10 text-red-600 rounded">Admin</span>}
                   {isModerator && !isAdmin && <span className="px-1.5 py-0.5 text-[9px] font-bold bg-amber-500/10 text-amber-600 rounded">Mod</span>}
                   {isSupplier && <span className="px-1.5 py-0.5 text-[9px] font-bold bg-orange-500/10 text-orange-600 rounded">Fornecedor</span>}

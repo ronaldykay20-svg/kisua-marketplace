@@ -13,6 +13,7 @@ import iconMenu from "@/assets/navbar/icon-menu.webp";
 import iconBell from "@/assets/navbar/icon-bell.webp";
 import zanguLogo from "@/assets/navbar/zangu-logo.webp";
 import HomeHeaderMovel from "@/components/home/HomeHeaderMovel";
+import { contacto } from "@/lib/telefone";
 
 // Reserva pra quando uma categoria não tem foto própria nem uma estática
 // correspondente — sem isto, <img src=""> mostra um ícone de imagem
@@ -696,7 +697,7 @@ const Navbar = () => {
                   </div>
                   <div>
                     <p className="text-sm font-bold" style={{ color: brown }}>Ola, {userDisplayName}</p>
-                    <p className="text-[10px]" style={{ color: sandDark }}>{user.email}</p>
+                    <p className="text-[10px]" style={{ color: sandDark }}>{contacto(user.email)}</p>
                   </div>
                 </div>
               ) : (

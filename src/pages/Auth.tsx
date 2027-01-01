@@ -2,9 +2,11 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { Eye, EyeOff, Mail, Lock, User, Phone, ArrowLeft, ShoppingBasket } from "lucide-react";
+import { Eye, EyeOff, Mail, Lock, User, Phone, ArrowLeft, ShoppingBasket, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import BotaoGoogle, { GOOGLE_CLIENT_ID } from "@/components/auth/BotaoGoogle";
+import EntrarTelefone from "@/components/auth/EntrarTelefone";
+import { NO_TESTE } from "@/lib/telefone";
 
 type View = "login" | "register" | "forgot";
 
@@ -37,6 +39,7 @@ const Auth = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [view, setView] = useState<View>("login");
+  const [meio, setMeio] = useState<"email" | "telefone">("email");
   const [isReturning, setIsReturning] = useState(false);
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -242,15 +245,29 @@ const Auth = () => {
                 botaoGoogleClassico
               )}
 
+              {NO_TESTE && (
+                <button
+                  type="button"
+                  onClick={() => setMeio(meio === "email" ? "telefone" : "email")}
+                  className="zango-body w-full max-w-[400px] mx-auto h-11 rounded text-sm font-semibold flex items-center justify-center gap-3 bg-white"
+                  style={{ border: "1px solid #dadce0", color: "#3c4043" }}
+                >
+                  {meio === "email" ? <Smartphone className="w-5 h-5" /> : <Mail className="w-5 h-5" />}
+                  {meio === "email" ? "Continuar com o telemóvel" : "Continuar com email"}
+                </button>
+              )}
+
               <div className="flex items-center gap-3 my-6">
                 <div className="flex-1 h-px" style={{ backgroundColor: `${PALETTE.carvao}1a` }} />
                 <span className="zango-body text-[11px] uppercase tracking-wider" style={{ color: `${PALETTE.carvao}66` }}>
-                  ou com email
+                  {meio === "telefone" ? "ou com telemóvel" : "ou com email"}
                 </span>
                 <div className="flex-1 h-px" style={{ backgroundColor: `${PALETTE.carvao}1a` }} />
               </div>
 
-              {view === "login" ? (
+              {meio === "telefone" ? (
+                <EntrarTelefone key={view} registar={view === "register"} />
+              ) : view === "login" ? (
                 <form onSubmit={handleLogin} className="space-y-4">
                   <div>
                     <label className="zango-body text-xs font-bold mb-1.5 block" style={{ color: PALETTE.carvao }}>Email</label>
