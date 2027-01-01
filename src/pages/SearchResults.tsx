@@ -1,492 +1,494 @@
-import { useState, useMemo, useEffect } from "react";
-import { useNavigate, useLocation, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Search, SlidersHorizontal, ChevronDown, Star, CheckCircle, ChevronLeft, ChevronRight, Camera } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { ArrowLeft, Camera, ChevronDown, LayoutGrid, List, Plus, Search, ShoppingCart, Star, X } from "lucide-react";
+import Cartao, { useComprar } from "@/components/home/Cartao";
+import BotaoFoto from "@/components/BotaoFoto";
+import { useVitrine, kz, semExemplo, paginaLoja, type P, type Loja } from "@/components/home/dados";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { trackSearchQuery } from "@/lib/recentBrowsing";
-import ProductCard, { type Product } from "@/components/ProductCard";
-import MobileSearchProductCard from "@/components/MobileSearchProductCard";
+import { useAuth } from "@/contexts/AuthContext";
+import { trackSearchQuery, getSearchQueries } from "@/lib/recentBrowsing";
+import { procurar } from "@/lib/busca";
+import { analisar, type Analise } from "@/lib/visual/pesquisa";
+import { NOMES_COR, AMOSTRA_COR, corPrincipal } from "@/lib/visual/descritor";
+import { tipoDe } from "@/lib/visual/tipos";
 
-const searchTabs = ["Produtos", "Vendedores", "Empresas"];
-const sortOptions = ["Mais relevantes", "Menor preço", "Maior preço", "Mais vendidos", "Melhor avaliação"];
-const ITEMS_PER_PAGE = 12;
+// ─────────────────────────────────────────────────────────────────────────
+// Resultados de pesquisa, por palavras ou por foto.
+// ─────────────────────────────────────────────────────────────────────────
 
-const formatPrice = (price: number) =>
-  Number(price).toLocaleString("pt-AO").replace(/,/g, ".") + " Kz";
+const BROWN = "#4a2812";
+const display = { fontFamily: "'Space Grotesk', sans-serif" };
+const FAIXAS: [number, number, string][] = [
+  [0, 5000, "5 mil"], [5000, 10000, "10 mil"], [10000, 20000, "20 mil"], [20000, 35000, "35 mil"],
+  [35000, 60000, "60 mil"], [60000, 100000, "100 mil"], [100000, 250000, "250 mil"], [250000, Infinity, "mais"],
+];
+const ORDENS = [
+  ["rel", "Mais relevantes"], ["baixo", "Preço: do mais baixo"], ["alto", "Preço: do mais alto"],
+  ["vendidos", "Mais vendidos"], ["avaliacao", "Melhor avaliados"],
+] as const;
 
-const isNewProduct = (createdAt: string | null | undefined): boolean => {
-  if (!createdAt) return false;
-  return Date.now() - new Date(createdAt).getTime() <= 7 * 24 * 60 * 60 * 1000;
+const faixaDe = (preco: number) => FAIXAS.findIndex(([a, b]) => preco > a && preco <= b);
+
+const Grelha = ({ itens }: { itens: P[] }) => (
+  <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-6 gap-x-2.5 gap-y-5">
+    {itens.map((p) => <Cartao key={p.id} p={p} grelha />)}
+  </div>
+);
+
+const Linha = ({ p }: { p: P }) => {
+  const navigate = useNavigate();
+  const { comprar, ocupado } = useComprar(p.id);
+  return (
+    <div role="link" tabIndex={0} onClick={() => navigate(`/produto/${p.id}`)} className="flex gap-3 py-3 cursor-pointer">
+      <div className="w-[118px] h-[118px] flex-shrink-0 rounded-md bg-[#F5F5F5] overflow-hidden">
+        <img src={p.image_url || "/placeholder.svg"} alt={p.title} loading="lazy" className="w-full h-full object-contain mix-blend-multiply" />
+      </div>
+      <div className="flex-1 min-w-0">
+        <h3 className="text-[14.5px] leading-snug text-gray-800 line-clamp-2">{p.title}</h3>
+        <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
+          <span className="text-[19px] font-extrabold" style={{ color: p.discount_percent ? "#E62E3C" : "#111" }}>{kz(p.price)}</span>
+          {!!p.old_price && <span className="text-[12.5px] text-gray-500 line-through">{kz(p.old_price)}</span>}
+          {!!p.discount_percent && <span className="text-[11.5px] font-extrabold text-white px-1.5 rounded" style={{ background: "#2B1A10" }}>-{p.discount_percent}%</span>}
+        </p>
+        {p.zonaGratis && <p className="mt-0.5 text-[12.5px] font-extrabold text-[#158A4A]">Entrega grátis {p.zonaGratis.charAt(0).toLowerCase() + p.zonaGratis.slice(1)}</p>}
+        <p className="mt-0.5 flex items-center gap-2 text-[12px] text-gray-500">
+          {!!p.sales_count && <span>{p.sales_count} vendidos</span>}
+          {!!p.total_reviews && !!p.rating && <span><span className="text-[#F5A623]">★</span> {Number(p.rating).toFixed(1)} ({p.total_reviews})</span>}
+        </p>
+        <button onClick={comprar} disabled={ocupado} className="mt-1.5 inline-flex items-center gap-1 h-8 px-3.5 rounded-full border border-[#2b2b2b] text-[12.5px] font-bold">
+          <Plus className="w-3.5 h-3.5" />Adicionar
+        </button>
+      </div>
+    </div>
+  );
 };
 
-const aggregateRatings = (reviews: { entity_id: string; rating: number }[]): Record<string, number> => {
-  const grouped: Record<string, number[]> = {};
-  reviews.forEach(({ entity_id, rating }) => {
-    if (!grouped[entity_id]) grouped[entity_id] = [];
-    grouped[entity_id].push(rating);
-  });
-  const result: Record<string, number> = {};
-  Object.entries(grouped).forEach(([id, ratings]) => {
-    result[id] = Math.round((ratings.reduce((a, b) => a + b, 0) / ratings.length) * 10) / 10;
-  });
-  return result;
+// Três respostas rápidas para quem não quer percorrer tudo
+const Decidir = ({ itens }: { itens: P[] }) => {
+  const navigate = useNavigate();
+  const usados = new Set<string>();
+  const escolher = (t: string, cor: string, ordem: (a: P, b: P) => number, filtro: (p: P) => boolean = () => true) => {
+    const p = itens.filter((x) => !usados.has(x.id) && filtro(x)).sort(ordem)[0];
+    if (p) usados.add(p.id);
+    return p ? { t, cor, p } : null;
+  };
+  const picks = [
+    escolher("Mais barato", "#0053E2", (a, b) => a.price - b.price),
+    escolher("Mais vendido", "#C2410C", (a, b) => (b.sales_count || 0) - (a.sales_count || 0), (p) => !!p.sales_count),
+    escolher("Melhor nota", "#158A4A", (a, b) => (b.rating || 0) - (a.rating || 0) || (b.total_reviews || 0) - (a.total_reviews || 0), (p) => !!p.total_reviews),
+  ].filter(Boolean) as { t: string; cor: string; p: P }[];
+  if (picks.length < 2) return null;
+  return (
+    <section aria-label="Para decidir depressa" className="mb-4">
+      <h2 className="text-[16px] font-extrabold text-[#14100c] mb-2" style={display}>Para decidir depressa</h2>
+      <div className="grid grid-cols-3 gap-2 md:max-w-[560px]">
+        {picks.map(({ t, cor, p }) => (
+          <button key={t} onClick={() => navigate(`/produto/${p.id}`)} className="min-w-0 flex flex-col justify-start rounded-md border bg-white overflow-hidden text-left active:scale-[0.97] transition-transform" style={{ borderColor: cor }}>
+            <span className="block w-full py-1 text-center text-[11.5px] font-extrabold text-white" style={{ background: cor }}>{t}</span>
+            <img src={p.image_url || "/placeholder.svg"} alt={p.title} className="w-full aspect-square object-contain p-1.5" />
+            <span className="block w-full px-2 pb-2">
+              <span className="block text-[14px] font-extrabold leading-tight whitespace-nowrap">{kz(p.price)}</span>
+              <span className="block text-[11.5px] text-gray-500 truncate">{p.title}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
 };
 
-// A pesquisa por foto é feita numa Edge Function do Supabase
-// (`image-search`) que gera o "código visual" (embedding) da imagem e
-// compara com os embeddings já guardados dos produtos — a mesma técnica
-// da Shein. A chave da Gemini nunca sai do servidor.
-const buscarProdutosPorImagem = async (
-  base64: string,
-  mimeType: string
-): Promise<string[]> => {
-  const { data, error } = await supabase.functions.invoke("image-search", {
-    body: { image_base64: base64, mime_type: mimeType },
-  });
-  if (error) throw new Error(error.message || "Erro na pesquisa por imagem");
-  if (!data?.product_ids || !Array.isArray(data.product_ids)) {
-    throw new Error("Resposta inválida do serviço de pesquisa por imagem");
-  }
-  return data.product_ids as string[];
+type LojaAchada = { l: Loja; n: number; desde: number; fotos: P[] };
+
+const FaixaLojas = ({ lojas, titulo }: { lojas: LojaAchada[]; titulo: string }) => {
+  const navigate = useNavigate();
+  return (
+    <section aria-label={titulo} className="my-5 -mx-3 px-3 py-3" style={{ background: "#FBF5EC" }}>
+      <h2 className="text-[16px] font-extrabold text-[#14100c] mb-2" style={display}>{titulo}</h2>
+      <div className="flex gap-2.5 overflow-x-auto scrollbar-hide snap-x">
+        {lojas.map(({ l, n, desde }) => (
+          <button key={l.id} onClick={() => navigate(paginaLoja(l))} className="snap-start flex-shrink-0 flex items-center gap-2.5 w-[230px] p-2.5 rounded-md bg-white border border-[#E5DACB] text-left">
+            {l.logo_url
+              ? <img src={l.logo_url} alt="" className="w-11 h-11 rounded-full object-cover flex-shrink-0" />
+              : <span className="w-11 h-11 rounded-full flex items-center justify-center text-white font-bold flex-shrink-0" style={{ background: BROWN }}>{l.name.charAt(0)}</span>}
+            <span className="min-w-0">
+              <span className="block text-[13.5px] font-bold truncate" style={{ color: "#0053E2" }}>{semExemplo(l.name)}</span>
+              <span className="block text-[12px] text-gray-500">{n} produto{n === 1 ? "" : "s"}{n ? ` · desde ${kz(desde)}` : ""}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
 };
 
-// Junta a foto de capa e a nota média do vendedor a uma lista de produtos
-// já carregada — usado tanto pela pesquisa por texto como pela pesquisa
-// por imagem, para os dois caminhos mostrarem os cartões da mesma forma.
-const enrichProducts = async (rows: any[]): Promise<any[]> => {
-  if (!rows.length) return [];
-  const ids = rows.map((p: any) => p.id);
-  const sellerIds = [...new Set(rows.map((p: any) => p.seller_id).filter(Boolean))];
-
-  const coverMap: Record<string, string> = {};
-  const { data: media } = await supabase
-    .from("product_media")
-    .select("product_id, url")
-    .in("product_id", ids)
-    .eq("is_cover", true);
-  (media || []).forEach((m: any) => { coverMap[m.product_id] = m.url; });
-
-  let sellerRatingMap: Record<string, number> = {};
-  if (sellerIds.length > 0) {
-    const { data: sReviews } = await supabase
-      .from("seller_reviews")
-      .select("seller_id, rating")
-      .in("seller_id", sellerIds);
-    sellerRatingMap = aggregateRatings(
-      (sReviews || []).map((r: any) => ({ entity_id: r.seller_id, rating: r.rating }))
-    );
-  }
-
-  return rows.map((p: any) => ({
-    ...p,
-    cover_url: coverMap[p.id],
-    real_rating: (p.seller_id && sellerRatingMap[p.seller_id]) || p.rating || 0,
-  }));
-};
+const Chip = ({ ligado, onClick, children }: { ligado?: boolean; onClick: () => void; children: React.ReactNode }) => (
+  <button onClick={onClick} aria-pressed={ligado} className="flex-shrink-0 inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full border text-[13px] font-bold whitespace-nowrap"
+    style={ligado ? { background: BROWN, borderColor: BROWN, color: "#fff" } : { background: "#fff", borderColor: "#E5DACB", color: "#2B1A10" }}>
+    {children}
+  </button>
+);
 
 const SearchResults = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const query = searchParams.get("q") || "";
-  const conditionParam = searchParams.get("condition") || "";
-  const modoImagem = searchParams.get("modo") === "imagem";
-  // A foto viaja pelo `state` do router, nunca pela URL — uma foto de
-  // telemóvel em base64 facilmente tem milhões de caracteres, muito além
-  // do que qualquer browser aceita numa query string.
-  const imagemBase64 = (location.state as any)?.imageBase64 as string | undefined;
-  const imagemMimeType = ((location.state as any)?.mimeType as string | undefined) || "image/jpeg";
+  const [params, setParams] = useSearchParams();
+  const query = (params.get("q") || "").trim();
+  const condicao = params.get("condition") || "";
+  const modoImagem = params.get("modo") === "imagem";
+  // A foto tirada viaja no `state` do router (grande demais para o endereço).
+  // "foto=" só aceita imagens do próprio site ("procurar parecidos").
+  const estado = location.state as { imageBase64?: string; mimeType?: string } | null;
+  const noSite = params.get("foto") || "";
+  const foto = estado?.imageBase64
+    ? `data:${estado.mimeType || "image/jpeg"};base64,${estado.imageBase64}`
+    : noSite.startsWith("/") && !noSite.startsWith("//") ? noSite : "";
 
-  const [searchQuery, setSearchQuery] = useState(query);
-  const [activeTab, setActiveTab] = useState("Produtos");
-  const [sortBy, setSortBy] = useState("Mais relevantes");
-  const [showSort, setShowSort] = useState(false);
-  const [showFilters, setShowFilters] = useState(false);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [priceMin, setPriceMin] = useState("");
-  const [priceMax, setPriceMax] = useState("");
-  const [freeShipping, setFreeShipping] = useState("Todos");
-  const [imagemResultados, setImagemResultados] = useState<any[]>([]);
-  const [carregandoImagem, setCarregandoImagem] = useState(false);
-  const [erroImagem, setErroImagem] = useState("");
+  const { data, isError, refetch } = useVitrine();
+  const { products = [], cats = [], todas = [] } = data || {};
+  const { user } = useAuth();
+  const { data: noCarrinho = 0 } = useQuery({
+    queryKey: ["cart_count", user?.id],
+    enabled: !!user,
+    queryFn: async () => (await supabase.from("cart_items").select("*", { count: "exact", head: true }).eq("user_id", user!.id)).count || 0,
+  });
 
-  const effectiveQuery = query.trim();
+  const [texto, setTexto] = useState(query);
+  const [aba, setAba] = useState<"produtos" | "lojas">("produtos");
+  const [ordem, setOrdem] = useState<string>("rel");
+  const [promo, setPromo] = useState(false);
+  const [gratis, setGratis] = useState(false);
+  const [boas, setBoas] = useState(false);
+  const [faixas, setFaixas] = useState<number[]>([]);
+  const [cat, setCat] = useState("");
+  const [lista, setLista] = useState(false);
+  const [visiveis, setVisiveis] = useState(12);
+  const [analise, setAnalise] = useState<Analise | null>(null);
+  const [erroFoto, setErroFoto] = useState("");
+  const [tipo, setTipo] = useState("");
+  const [soCor, setSoCor] = useState(false);
 
-  // Regista pesquisa para "Recomendado para si"
+  const limpar = () => { setPromo(false); setGratis(false); setBoas(false); setFaixas([]); setCat(""); };
+
   useEffect(() => {
-    if (effectiveQuery) trackSearchQuery(effectiveQuery);
-  }, [effectiveQuery]);
+    setTexto(query);
+    limpar();
+    setOrdem("rel");
+    setAba("produtos");
+    setVisiveis(12);
+    if (query) trackSearchQuery(query);
+    window.scrollTo(0, 0);
+  }, [query, condicao, foto]);
 
-  // Pesquisa visual: gera o embedding da foto e compara com os produtos
+  // Analisa a foto assim que os produtos estiverem carregados
   useEffect(() => {
-    if (!modoImagem) return;
+    setAnalise(null); setErroFoto(""); setTipo(""); setSoCor(false);
+    if (!modoImagem || !foto || !products.length) return;
+    let vivo = true;
+    analisar(foto, products)
+      .then((a) => { if (vivo) { setAnalise(a); setTipo(a.tipos[0]?.id || ""); } })
+      .catch(() => { if (vivo) setErroFoto("Não conseguimos ler esta foto. Tenta outra."); });
+    return () => { vivo = false; };
+  }, [modoImagem, foto, products.length]);
 
-    if (!imagemBase64) {
-      // Acontece se a página for recarregada ou aberta por um link direto
-      // — o `state` do router não sobrevive a isso. Pedimos para repetir
-      // a foto em vez de mostrar um erro genérico ou rebentar.
-      setErroImagem("A foto já não está disponível. Toca no botão da câmera para tentar de novo.");
-      setImagemResultados([]);
-      setCarregandoImagem(false);
-      return;
-    }
+  const achados = useMemo(() => procurar(products, cats, query), [products, cats, query]);
 
-    setCarregandoImagem(true);
-    setErroImagem("");
-    setImagemResultados([]);
+  // Por foto: primeiro os do mesmo tipo, ordenados pela semelhança
+  const porFoto = useMemo(() => {
+    if (!analise) return { iguais: [] as P[], outros: [] as P[] };
+    const nota = (p: P) => analise.notas.get(p.id) || 0;
+    const ord = [...products].sort((a, b) => nota(b) - nota(a));
+    const iguais = tipo ? ord.filter((p) => tipoDe(p.title) === tipo) : ord.slice(0, 12);
+    const ids = new Set(iguais.map((p) => p.id));
+    const outros = ord.filter((p) => !ids.has(p.id)).slice(0, 18);
+    return { iguais, outros };
+  }, [analise, products, tipo]);
 
-    buscarProdutosPorImagem(imagemBase64, imagemMimeType)
-      .then(async (productIds) => {
-        if (productIds.length === 0) {
-          setImagemResultados([]);
-          setCarregandoImagem(false);
-          return;
-        }
+  const base: P[] = useMemo(() => {
+    let v = modoImagem ? porFoto.iguais : achados.lista;
+    if (condicao) v = v.filter((p) => p.condition === condicao);
+    return v;
+  }, [modoImagem, porFoto, achados, condicao]);
 
-        const { data, error } = await supabase
-          .from("products")
-          .select("*")
-          .in("id", productIds)
-          .eq("is_active", true);
-        if (error) throw error;
+  const semPreco = base.filter((p) =>
+    (!promo || (p.discount_percent || 0) > 0) && (!gratis || p.free_shipping) &&
+    (!boas || (!!p.total_reviews && (p.rating || 0) >= 4)) && (!cat || p.category_id === cat));
+  let filtrados = faixas.length ? semPreco.filter((p) => faixas.includes(faixaDe(p.price))) : semPreco;
+  if (soCor && analise) {
+    const cor = corPrincipal(analise.impressao);
+    filtrados = filtrados.filter((p) => analise.cores.get(p.id) === cor);
+  }
+  if (ordem !== "rel") {
+    filtrados = [...filtrados].sort((a, b) =>
+      ordem === "baixo" ? a.price - b.price : ordem === "alto" ? b.price - a.price
+        : ordem === "vendidos" ? (b.sales_count || 0) - (a.sales_count || 0)
+        : (b.total_reviews ? b.rating || 0 : 0) - (a.total_reviews ? a.rating || 0 : 0));
+  }
 
-        const enriquecidos = await enrichProducts(data || []);
+  const barras = FAIXAS.map((f, i) => ({ i, t: f[2], n: semPreco.filter((p) => faixaDe(p.price) === i).length })).filter((b) => b.n);
+  const maiorBarra = Math.max(1, ...barras.map((b) => b.n));
+  const precos = semPreco.map((p) => Number(p.price));
 
-        // .in() não preserva ordem — reordenamos pela relevância que a
-        // função devolveu (mais parecido primeiro).
-        const porId = new Map(enriquecidos.map((p: any) => [p.id, p]));
-        const ordenados = productIds.map((id) => porId.get(id)).filter(Boolean);
+  const categorias = useMemo(() => {
+    const n = new Map<string, number>();
+    base.forEach((p) => p.category_id && n.set(p.category_id, (n.get(p.category_id) || 0) + 1));
+    return [...n.entries()].sort((a, b) => b[1] - a[1]).map(([id, q]) => ({ id, q, nome: cats.find((c) => c.id === id)?.name || "" })).filter((c) => c.nome);
+  }, [base, cats]);
 
-        setImagemResultados(ordenados);
-        setCarregandoImagem(false);
-      })
-      .catch((err) => {
-        console.error(err);
-        setErroImagem("Não foi possível analisar a imagem. Tenta novamente.");
-        setCarregandoImagem(false);
-      });
-  }, [modoImagem, imagemBase64, imagemMimeType]);
+  const lojas: LojaAchada[] = useMemo(() => {
+    const q = query.toLowerCase();
+    return todas.map((l) => {
+      const dela = base.filter((p) => (l.empresa ? p.company_id : p.seller_id) === l.id);
+      return { l, n: dela.length, desde: dela.length ? Math.min(...dela.map((p) => Number(p.price))) : 0, fotos: dela.slice(0, 3) };
+    }).filter((x) => x.n || (!!q && x.l.name.toLowerCase().includes(q))).sort((a, b) => b.n - a.n);
+  }, [todas, base, query]);
 
-  // Pesquisa normal por texto
-  const { data: dbProducts = [], isLoading: loadingProducts } = useQuery({
-    queryKey: ["search_products", effectiveQuery, sortBy, priceMin, priceMax, freeShipping, conditionParam],
-    enabled: !modoImagem,
-    queryFn: async () => {
-      let q = supabase.from("products").select("*").eq("is_active", true);
-      if (effectiveQuery) q = q.or(`title.ilike.%${effectiveQuery}%,description.ilike.%${effectiveQuery}%`);
-      if (conditionParam) q = q.eq("condition", conditionParam);
-      if (priceMin) q = q.gte("price", Number(priceMin));
-      if (priceMax) q = q.lte("price", Number(priceMax));
-      if (freeShipping === "Sim") q = q.eq("free_shipping", true);
-      if (sortBy === "Menor preço") q = q.order("price", { ascending: true });
-      else if (sortBy === "Maior preço") q = q.order("price", { ascending: false });
-      else if (sortBy === "Mais vendidos") q = q.order("sales_count", { ascending: false });
-      else q = q.order("created_at", { ascending: false });
-      q = q.limit(200);
-      const { data, error } = await q;
-      if (error) throw error;
+  // Scroll sem fim
+  const fim = useRef<HTMLDivElement>(null);
+  const total = filtrados.length;
+  useEffect(() => {
+    const el = fim.current;
+    if (!el || visiveis >= total) return;
+    const o = new IntersectionObserver((e) => { if (e[0].isIntersecting) setVisiveis((v) => v + 12); }, { rootMargin: "600px" });
+    o.observe(el);
+    return () => o.disconnect();
+  }, [visiveis, total]);
 
-      const result = await enrichProducts(data || []);
+  const pesquisar = (q: string) => setParams(q.trim() ? { q: q.trim() } : {});
+  const maisVendidos = useMemo(() => [...products].sort((a, b) => (b.sales_count || 0) - (a.sales_count || 0)).slice(0, 8), [products]);
+  const recentes = !query && !modoImagem ? [...new Set(getSearchQueries())].slice(0, 8) : [];
+  const inicio = !query && !modoImagem && !condicao;
+  const aCarregar = !data || (modoImagem && !!foto && !analise && !erroFoto);
+  const filtrosLigados = promo || gratis || boas || faixas.length > 0 || !!cat;
+  const nomeDoTipo = analise?.tipos.find((t) => t.id === tipo)?.nome;
+  const primeiros = filtrados.slice(0, Math.min(visiveis, 6)), resto = filtrados.slice(6, visiveis);
 
-      if (sortBy === "Melhor avaliação") result.sort((a: any, b: any) => b.real_rating - a.real_rating);
-      return result;
-    },
-  });
-
-  const { data: dbSellers = [], isLoading: loadingSellers } = useQuery({
-    queryKey: ["search_sellers", effectiveQuery],
-    enabled: !modoImagem,
-    queryFn: async () => {
-      let q = supabase.from("sellers").select("*").eq("is_active", true);
-      if (effectiveQuery) q = q.or(`name.ilike.%${effectiveQuery}%,description.ilike.%${effectiveQuery}%`);
-      q = q.limit(50);
-      const { data, error } = await q;
-      if (error) throw error;
-      if (!data || data.length === 0) return [];
-      const sellerIds = data.map((s: any) => s.id);
-      const { data: sReviews } = await supabase.from("seller_reviews").select("seller_id, rating").in("seller_id", sellerIds);
-      const ratingMap = aggregateRatings((sReviews || []).map((r: any) => ({ entity_id: r.seller_id, rating: r.rating })));
-      return data.map((s: any) => ({ ...s, real_rating: ratingMap[s.id] ?? 0 }));
-    },
-  });
-
-  const { data: dbCompanies = [], isLoading: loadingCompanies } = useQuery({
-    queryKey: ["search_companies", effectiveQuery],
-    enabled: !modoImagem,
-    queryFn: async () => {
-      let q = supabase.from("companies").select("*").eq("is_active", true);
-      if (effectiveQuery) q = q.or(`name.ilike.%${effectiveQuery}%,description.ilike.%${effectiveQuery}%`);
-      q = q.limit(50);
-      const { data, error } = await q;
-      if (error) throw error;
-      return data || [];
-    },
-  });
-
-  const produtosParaExibir = modoImagem ? imagemResultados : dbProducts;
-
-  const products: Product[] = useMemo(
-    () => produtosParaExibir.map((p: any) => ({
-      id:           p.id,
-      title:        p.title,
-      price:        formatPrice(p.price),
-      oldPrice:     p.old_price ? formatPrice(p.old_price) : undefined,
-      discount:     p.discount_percent ? `-${p.discount_percent}%` : undefined,
-      image:        p.cover_url || p.image_url || "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=600&h=600&fit=crop",
-      rating:       p.real_rating || undefined,
-      reviews:      p.total_reviews || undefined,
-      freeShipping: p.free_shipping || false,
-      badge:        isNewProduct(p.created_at) ? "NOVO" : (p.badge || undefined),
-      description:  p.description || undefined,
-      sellerName:   p.seller_name || undefined,
-    })),
-    [produtosParaExibir]
-  );
-
-  // Vendedores tab: individuais + afiliados/fornecedores (tudo o que não for "company")
-  const vendedores = dbSellers.filter((s: any) => s.type !== "company");
-  // Empresas tab: vem da tabela `companies` (criadas pelo Adm)
-  const empresas   = dbCompanies;
-  const totalPages = Math.max(1, Math.ceil(products.length / ITEMS_PER_PAGE));
-  const paginatedProducts = products.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
-  const totalCount = activeTab === "Produtos" ? products.length : activeTab === "Vendedores" ? vendedores.length : empresas.length;
-
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    setCurrentPage(1);
-    setSearchParams({ q: searchQuery });
-  };
-
-  const renderSellerCard = (s: any) => (
-    <div key={s.id} onClick={() => navigate(`/vendedor/${s.id}`)}
-      className="bg-card rounded-card border border-border p-3 flex items-center gap-3 cursor-pointer hover:shadow-md transition">
-      {s.logo_url
-        ? <img src={s.logo_url} alt={s.name} className="w-16 h-16 rounded-card object-cover flex-shrink-0" />
-        : <div className="w-16 h-16 rounded-card bg-primary/10 flex items-center justify-center text-lg font-bold text-primary flex-shrink-0">{s.name.charAt(0)}</div>
-      }
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-1.5">
-          <h3 className="text-sm font-bold text-foreground truncate">{s.name}</h3>
-          {s.is_verified && <CheckCircle className="w-3.5 h-3.5 text-primary flex-shrink-0" />}
-        </div>
-        <div className="flex items-center gap-1 mt-0.5 text-xs text-muted-foreground">
-          <Star className="w-3 h-3 text-secondary fill-secondary" />
-          {Number(s.real_rating).toFixed(1)}
-        </div>
-        {s.description && <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{s.description}</p>}
-        <button className="mt-1.5 px-3 py-1 rounded-card bg-primary text-primary-foreground text-[10px] font-bold hover:brightness-110 transition">Visitar</button>
-      </div>
-    </div>
-  );
-
-  const isLoading = modoImagem ? carregandoImagem : loadingProducts;
+  const desenhar = (itens: P[]) => lista
+    ? <div className="divide-y divide-[#EFE7DB] md:grid md:grid-cols-2 md:gap-x-6">{itens.map((p) => <Linha key={p.id} p={p} />)}</div>
+    : <Grelha itens={itens} />;
 
   return (
-    <div className="min-h-screen bg-background">
-
-      <div className="sticky top-0 z-30 bg-background border-b border-border px-4 py-2 flex items-center gap-2.5">
-        <button onClick={() => navigate(-1)} className="text-foreground flex-shrink-0">
-          <ArrowLeft className="w-5 h-5" />
-        </button>
-        {modoImagem ? (
-          <div className="flex-1 flex items-center gap-2 px-3 py-2 bg-card border border-border rounded-full">
-            <Camera className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-            <span className="text-sm text-muted-foreground">
-              {carregandoImagem ? "A analisar imagem..." : "Pesquisa por imagem"}
-            </span>
-          </div>
-        ) : (
-          <form onSubmit={handleSearch} className="flex-1 flex">
-            <div className="relative flex-1 flex bg-card border border-border rounded-full overflow-hidden">
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-                placeholder="Pesquisar..."
-                className="w-full py-2 pl-4 pr-10 bg-transparent text-foreground text-sm placeholder:text-muted-foreground focus:outline-none"
-              />
-              <button type="submit" className="px-3.5 flex items-center justify-center text-muted-foreground">
-                <Search className="w-5 h-5" />
-              </button>
-            </div>
+    <div className="pdp-body min-h-screen bg-white">
+      <header className="md:hidden sticky top-0 z-40" style={{ background: "#FBF5EC", paddingTop: "env(safe-area-inset-top)", boxShadow: "0 2px 12px rgba(74,46,10,0.12)" }}>
+        <div className="flex items-center gap-1.5 h-14 px-2">
+          <button aria-label="Voltar" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/"))} className="w-9 h-10 flex items-center justify-center" style={{ color: BROWN }}>
+            <ArrowLeft className="w-6 h-6" />
+          </button>
+          <form onSubmit={(e) => { e.preventDefault(); pesquisar(texto); (document.activeElement as HTMLElement)?.blur(); }} className="flex-1 min-w-0 flex items-center gap-2 h-10 rounded-[4px] bg-white border pl-3 pr-1" style={{ borderColor: "#E8D9C4" }}>
+            <Search className="w-4 h-4 flex-shrink-0 text-[#E8531F]" />
+            <input type="search" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={modoImagem ? "Pesquisa por foto" : "Pesquisar no Zangu"} aria-label="Pesquisar no Zangu"
+              className="flex-1 min-w-0 bg-transparent outline-none text-[16px]" style={{ color: BROWN }} />
+            <BotaoFoto className="w-9 h-8 flex-shrink-0 rounded-[3px] flex items-center justify-center bg-[#E8531F]">
+              <Camera className="w-[18px] h-[18px] text-white" />
+            </BotaoFoto>
           </form>
-        )}
-      </div>
-
-      <div className="container mx-auto px-0 sm:px-4 py-0 sm:py-4 space-y-0 sm:space-y-4">
-
-        <div className="px-4 pt-3 sm:pt-0">
-          {modoImagem ? (
-            <p className="text-sm text-muted-foreground">
-              {carregandoImagem
-                ? "A identificar produto na imagem..."
-                : erroImagem
-                ? <span className="text-destructive">{erroImagem}</span>
-                : <><span className="text-lg font-black text-foreground">{products.length}</span> produtos encontrados por imagem</>
-              }
-            </p>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              <span className="text-lg font-black text-foreground">{totalCount}</span> Resultados
-              {effectiveQuery && <> para "<span className="font-bold text-foreground">{effectiveQuery}</span>"</>}
-            </p>
-          )}
+          <button aria-label="Carrinho" onClick={() => navigate("/carrinho")} className="relative w-10 h-10 flex items-center justify-center" style={{ color: BROWN }}>
+            <ShoppingCart className="w-6 h-6" />
+            {!!noCarrinho && <span className="absolute top-0.5 right-0 min-w-[17px] h-[17px] px-1 rounded-full text-[10px] font-bold text-white flex items-center justify-center bg-[#E8531F]">{noCarrinho > 9 ? "9+" : noCarrinho}</span>}
+          </button>
         </div>
+      </header>
 
-        {!modoImagem && (
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0 sm:gap-3 px-4 sm:px-0">
-            <div className="flex items-center gap-1 border-b border-border">
-              {searchTabs.map(tab => (
-                <button key={tab} onClick={() => { setActiveTab(tab); setCurrentPage(1); }}
-                  className={`px-3 py-2.5 text-xs font-semibold transition border-b-2 ${activeTab === tab ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}>
-                  {tab}
-                </button>
-              ))}
+      <main className="max-w-[1500px] mx-auto px-3 md:px-8 pt-3 pb-10">
+        {isError && (
+          <div className="py-10 text-center">
+            <p className="text-[14px] text-[#5d4c40]">Não conseguimos carregar os produtos. Verifica a ligação à internet.</p>
+            <button onClick={() => refetch()} className="mt-3 h-11 px-5 rounded-full text-white font-bold text-[14px]" style={{ background: BROWN }}>Tentar de novo</button>
+          </div>
+        )}
+
+        {/* ── Antes de pesquisar ── */}
+        {inicio && (
+          <>
+            <BotaoFoto className="w-full md:max-w-[560px] flex items-center gap-3 p-4 rounded-lg text-left text-white" style={{ background: "linear-gradient(115deg,#2B1A10,#7a3b12 60%,#E8531F)" }}>
+              <span className="w-12 h-12 rounded-full bg-white/15 flex items-center justify-center flex-shrink-0"><Camera className="w-6 h-6" /></span>
+              <span>
+                <span className="block text-[18px] font-extrabold leading-tight" style={display}>Viste e gostaste? Tira uma foto</span>
+                <span className="block text-[13px] text-white/85">Procuramos produtos parecidos. A foto não sai do teu telemóvel.</span>
+              </span>
+            </BotaoFoto>
+            {recentes.length > 0 && (
+              <section className="mt-5">
+                <h2 className="text-[16px] font-extrabold mb-2" style={display}>Pesquisaste há pouco</h2>
+                <div className="flex flex-wrap gap-2">{recentes.map((r) => <Chip key={r} onClick={() => pesquisar(r)}>{r}</Chip>)}</div>
+              </section>
+            )}
+            <section className="mt-5">
+              <h2 className="text-[16px] font-extrabold mb-2" style={display}>Experimenta</h2>
+              <div className="flex flex-wrap gap-2">{["sapatilhas", "relógio", "fones", "perfume", "air fryer", "mochila", "comando"].map((r) => <Chip key={r} onClick={() => pesquisar(r)}>{r}</Chip>)}</div>
+            </section>
+            <section className="mt-6">
+              <h2 className="text-[18px] font-extrabold mb-2.5" style={display}>Os mais procurados</h2>
+              <Grelha itens={maisVendidos} />
+            </section>
+          </>
+        )}
+
+        {/* ── A foto pesquisada ── */}
+        {modoImagem && foto && (
+          <section className="mb-3 p-3 rounded-lg flex gap-3" style={{ background: "#FBF5EC" }}>
+            <div className="relative w-[104px] h-[104px] flex-shrink-0 rounded-md overflow-hidden bg-white">
+              <img src={foto} alt="A tua foto" className="w-full h-full object-contain" />
+              {!analise && !erroFoto && <span aria-hidden className="absolute inset-x-0 h-1/3 bg-gradient-to-b from-transparent via-[#E8531F]/60 to-transparent animate-scan-line" />}
             </div>
-            <div className="flex items-center gap-2 py-2 sm:py-0">
-              <button onClick={() => setShowFilters(!showFilters)}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-card border border-border text-xs font-semibold text-foreground hover:bg-muted transition">
-                <SlidersHorizontal className="w-3.5 h-3.5" /> Filtrar
-              </button>
-              <div className="relative">
-                <button onClick={() => setShowSort(!showSort)}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-card border border-border text-xs font-semibold text-foreground hover:bg-muted transition">
-                  {sortBy} <ChevronDown className="w-3.5 h-3.5" />
-                </button>
-                {showSort && (
-                  <div className="absolute right-0 top-full mt-1 bg-card rounded-card border border-border shadow-lg z-20 min-w-[180px]">
-                    {sortOptions.map(opt => (
-                      <button key={opt} onClick={() => { setSortBy(opt); setShowSort(false); setCurrentPage(1); }}
-                        className={`w-full text-left px-3 py-2 text-xs hover:bg-muted transition ${sortBy === opt ? "font-bold text-primary" : "text-foreground"}`}>
-                        {opt}
+            <div className="flex-1 min-w-0">
+              {erroFoto ? <p className="text-[14px] font-semibold text-red-700">{erroFoto}</p> : !analise ? (
+                <>
+                  <p className="text-[15px] font-extrabold text-[#14100c]">A olhar para a tua foto…</p>
+                  <p className="mt-1 text-[12.5px] text-gray-600 leading-snug">Na primeira vez descarregamos o reconhecimento (cerca de 6 MB).</p>
+                </>
+              ) : (
+                <>
+                  <p className="text-[12.5px] text-gray-600">{analise.reconheceu ? "Parece ser" : "Comparado pela cor e forma"}</p>
+                  <p className="text-[19px] font-extrabold leading-tight text-[#14100c]" style={display}>{nomeDoTipo || "Vários produtos"}</p>
+                  <p className="mt-1 flex items-center gap-1.5 text-[12.5px] text-gray-600">
+                    <span className="w-3.5 h-3.5 rounded-full border border-black/20" style={{ background: AMOSTRA_COR[corPrincipal(analise.impressao)] }} />
+                    Cor principal: {NOMES_COR[corPrincipal(analise.impressao)]}
+                  </p>
+                </>
+              )}
+              <BotaoFoto label="Trocar de foto" className="mt-2 inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-white border border-[#E5DACB] text-[12.5px] font-bold text-[#2B1A10]">
+                <Camera className="w-3.5 h-3.5" />Outra foto
+              </BotaoFoto>
+            </div>
+          </section>
+        )}
+        {modoImagem && !foto && (
+          <div className="py-8 text-center">
+            <p className="text-[14px] text-[#5d4c40]">A foto já não está disponível.</p>
+            <BotaoFoto className="mt-3 inline-flex items-center gap-2 h-11 px-5 rounded-full text-white font-bold text-[14px] bg-[#E8531F]"><Camera className="w-4 h-4" />Escolher foto</BotaoFoto>
+          </div>
+        )}
+        {modoImagem && analise && analise.tipos.length > 0 && (
+          <div className="mb-3">
+            <p className="text-[12.5px] text-gray-500 mb-1.5">Não é isto? Toca no que procuras:</p>
+            <div className="flex gap-2 overflow-x-auto scrollbar-hide -mx-3 px-3">
+              {analise.tipos.map((t) => <Chip key={t.id} ligado={tipo === t.id} onClick={() => { setTipo(t.id); limpar(); setVisiveis(12); }}>{t.nome}</Chip>)}
+              <Chip ligado={!tipo} onClick={() => { setTipo(""); limpar(); setVisiveis(12); }}>Tudo o que se parece</Chip>
+            </div>
+          </div>
+        )}
+
+        {/* ── Resultados ── */}
+        {!inicio && !(modoImagem && !foto) && (
+          <>
+            {!modoImagem && (
+              <div className="flex items-center justify-between gap-3 mb-2">
+                <h1 className="min-w-0 truncate text-[20px] md:text-[26px] font-extrabold text-[#14100c]" style={display}>{query || "Produtos"}</h1>
+                <div className="flex flex-shrink-0 text-[13px] font-bold border-b border-[#E5DACB]">
+                  {([["produtos", `Produtos ${base.length}`], ["lojas", `Lojas ${lojas.length}`]] as const).map(([id, t]) => (
+                    <button key={id} onClick={() => setAba(id)} aria-pressed={aba === id} className="px-2.5 h-8 border-b-[3px] -mb-px" style={{ borderColor: aba === id ? "#E8531F" : "transparent", color: aba === id ? BROWN : "#8a7d72" }}>{t}</button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {!modoImagem && !achados.exacta && achados.lista.length > 0 && (
+              <p className="mb-2 text-[13px] text-[#8a5a20]">Não temos exactamente “{query}”. Vê estes parecidos.</p>
+            )}
+
+            {aCarregar ? (
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">{[0, 1, 2, 3].map((i) => <span key={i} className="block aspect-[3/4] rounded-md bg-[#f4ede4] animate-pulse" />)}</div>
+            ) : aba === "lojas" && !modoImagem ? (
+              <div className="grid gap-3 md:grid-cols-3">
+                {lojas.map(({ l, n, desde, fotos }) => (
+                  <button key={l.id} onClick={() => navigate(paginaLoja(l))} className="flex flex-col justify-start rounded-lg border border-[#E5DACB] p-3 text-left">
+                    <span className="flex items-center gap-2.5">
+                      {l.logo_url && <img src={l.logo_url} alt="" className="w-11 h-11 rounded-full object-cover" />}
+                      <span>
+                        <span className="block text-[15px] font-bold" style={{ color: "#0053E2" }}>{semExemplo(l.name)}</span>
+                        <span className="block text-[12.5px] text-gray-500">{n ? `${n} produto${n === 1 ? "" : "s"} · desde ${kz(desde)}` : "Ver a loja"}</span>
+                      </span>
+                    </span>
+                    {fotos.length > 0 && <span className="grid grid-cols-3 gap-2 mt-2.5">{fotos.map((p) => <img key={p.id} src={p.image_url || ""} alt={p.title} className="w-full aspect-square object-contain bg-[#F5F5F5] rounded-md mix-blend-multiply" />)}</span>}
+                  </button>
+                ))}
+                {!lojas.length && <p className="py-8 text-center text-[14px] text-gray-500">Nenhuma loja com este produto.</p>}
+              </div>
+            ) : (
+              <>
+                <div className="flex gap-2 overflow-x-auto scrollbar-hide -mx-3 px-3 pb-2">
+                  <label className="relative flex-shrink-0 inline-flex items-center gap-1 h-9 pl-3.5 pr-2.5 rounded-full border border-[#E5DACB] bg-white text-[13px] font-bold text-[#2B1A10]">
+                    {ORDENS.find((o) => o[0] === ordem)![1]}<ChevronDown className="w-4 h-4" />
+                    <select aria-label="Ordenar" value={ordem} onChange={(e) => { setOrdem(e.target.value); setVisiveis(12); }} className="absolute inset-0 opacity-0">
+                      {ORDENS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+                    </select>
+                  </label>
+                  <Chip onClick={() => setLista(!lista)}>{lista ? <LayoutGrid className="w-4 h-4" /> : <List className="w-4 h-4" />}{lista ? "Grelha" : "Lista"}</Chip>
+                  <Chip ligado={promo} onClick={() => setPromo(!promo)}>Com desconto</Chip>
+                  <Chip ligado={gratis} onClick={() => setGratis(!gratis)}>Entrega grátis</Chip>
+                  <Chip ligado={boas} onClick={() => setBoas(!boas)}><Star className="w-3.5 h-3.5" />4 ou mais</Chip>
+                  {modoImagem && analise && <Chip ligado={soCor} onClick={() => setSoCor(!soCor)}>Só cor {NOMES_COR[corPrincipal(analise.impressao)]}</Chip>}
+                  {filtrosLigados && <Chip onClick={limpar}><X className="w-3.5 h-3.5" />Limpar</Chip>}
+                </div>
+
+                {!modoImagem && categorias.length > 1 && (
+                  <div className="flex gap-4 overflow-x-auto scrollbar-hide -mx-3 px-3 pb-2 text-[13px] whitespace-nowrap">
+                    {[{ id: "", nome: "Tudo", q: base.length }, ...categorias].map((c) => (
+                      <button key={c.id} onClick={() => { setCat(c.id); setVisiveis(12); }} className="h-8 border-b-2 font-semibold" style={{ borderColor: cat === c.id ? "#E8531F" : "transparent", color: cat === c.id ? BROWN : "#8a7d72" }}>
+                        {c.nome} <span className="text-gray-400">{c.q}</span>
                       </button>
                     ))}
                   </div>
                 )}
-              </div>
-            </div>
-          </div>
-        )}
 
-        {!modoImagem && showFilters && (
-          <div className="bg-card border-y sm:rounded-card sm:border border-border p-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div>
-              <label className="text-xs font-bold text-foreground mb-1 block">Preço mín.</label>
-              <input value={priceMin} onChange={e => { setPriceMin(e.target.value); setCurrentPage(1); }} placeholder="0" className="w-full px-3 py-2 rounded-card border border-border bg-background text-xs text-foreground focus:outline-none" />
-            </div>
-            <div>
-              <label className="text-xs font-bold text-foreground mb-1 block">Preço máx.</label>
-              <input value={priceMax} onChange={e => { setPriceMax(e.target.value); setCurrentPage(1); }} placeholder="1000000" className="w-full px-3 py-2 rounded-card border border-border bg-background text-xs text-foreground focus:outline-none" />
-            </div>
-            <div>
-              <label className="text-xs font-bold text-foreground mb-1 block">Frete grátis</label>
-              <select value={freeShipping} onChange={e => { setFreeShipping(e.target.value); setCurrentPage(1); }} className="w-full px-3 py-2 rounded-card border border-border bg-background text-xs text-foreground focus:outline-none">
-                <option>Todos</option>
-                <option>Sim</option>
-              </select>
-            </div>
-          </div>
-        )}
+                {barras.length > 2 && semPreco.length >= 8 && (
+                  <section aria-label="Preços" className="mb-3 p-3 rounded-lg md:max-w-[560px]" style={{ background: "#FBF5EC" }}>
+                    <p className="flex justify-between gap-2 text-[12.5px]">
+                      <span className="font-extrabold text-[#14100c]">Preços · toca numa barra</span>
+                      <span className="text-gray-600 whitespace-nowrap">{kz(Math.min(...precos))} a {kz(Math.max(...precos))}</span>
+                    </p>
+                    <div className="mt-2 flex items-end gap-1.5">
+                      {barras.map((b) => {
+                        const on = faixas.includes(b.i);
+                        return (
+                          <button key={b.i} aria-pressed={on} aria-label={`Até ${b.t}: ${b.n} produtos`} onClick={() => { setFaixas(on ? faixas.filter((x) => x !== b.i) : [...faixas, b.i]); setVisiveis(12); }} className="flex-1 min-w-0 flex flex-col items-center justify-end gap-1">
+                            <span className="text-[10.5px] font-bold text-gray-500">{b.n}</span>
+                            <span className="block w-full rounded-sm" style={{ height: 8 + (b.n / maiorBarra) * 34, background: on ? "#E8531F" : faixas.length ? "#E7D8C4" : "#C99B6C" }} />
+                            <span className="text-[10.5px] whitespace-nowrap" style={{ color: on ? "#E8531F" : "#6b5d51", fontWeight: on ? 800 : 500 }}>{b.t}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </section>
+                )}
 
-        {(modoImagem || activeTab === "Produtos") && (
-          <>
-            {isLoading && modoImagem && imagemBase64 ? (
-              <div className="flex flex-col items-center py-10 gap-4">
-                <div className="relative w-48 h-48 rounded-2xl overflow-hidden border border-border shadow-sm">
-                  <img
-                    src={`data:${imagemMimeType};base64,${imagemBase64}`}
-                    alt="Foto pesquisada"
-                    className="w-full h-full object-cover"
-                  />
-                  {/* Faixa de scan animada, tipo "radar" */}
-                  <div className="absolute inset-x-0 h-1/3 bg-gradient-to-b from-transparent via-primary/40 to-transparent animate-scan-line" />
-                  {/* Grelha subtil por cima, para reforçar a ideia de "análise" */}
-                  <div className="absolute inset-0 bg-[linear-gradient(transparent_0%,transparent_calc(50%-1px),hsl(var(--primary)/0.25)_50%,transparent_calc(50%+1px),transparent_100%)] opacity-0" />
-                  <div className="absolute inset-0 ring-2 ring-primary/30 rounded-2xl animate-pulse" />
-                </div>
-                <p className="text-sm font-semibold text-foreground">A comparar com os produtos da loja...</p>
-                <p className="text-xs text-muted-foreground -mt-2">Isto pode demorar alguns segundos</p>
-              </div>
-            ) : isLoading ? (
-              <div className="flex flex-col items-center py-16 gap-3">
-                <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin" />
-                <p className="text-sm text-muted-foreground">A identificar produto na imagem...</p>
-              </div>
-            ) : erroImagem && modoImagem ? (
-              <div className="text-center py-12">
-                <p className="text-sm text-destructive">{erroImagem}</p>
-                <button onClick={() => navigate(-1)} className="mt-4 px-4 py-2 rounded-card bg-primary text-primary-foreground text-xs font-bold">
-                  Tentar novamente
-                </button>
-              </div>
-            ) : products.length === 0 ? (
-              <div className="text-center py-12">
-                <p className="text-sm text-muted-foreground">
-                  {modoImagem ? "Nenhum produto encontrado para esta imagem." : `Nenhum produto encontrado${effectiveQuery ? ` para "${effectiveQuery}"` : ""}.`}
-                </p>
-              </div>
-            ) : (
-              <>
-                <div className="flex flex-col divide-y divide-border sm:hidden">
-                  {paginatedProducts.map(p => <MobileSearchProductCard key={p.id} product={p} />)}
-                </div>
-                <div className="hidden sm:grid sm:grid-cols-5 lg:grid-cols-4 xl:grid-cols-5 gap-3 px-4 sm:px-0">
-                  {paginatedProducts.map(p => <ProductCard key={p.id} product={p} />)}
-                </div>
+                {!modoImagem && !lista && ordem === "rel" && !filtrosLigados && filtrados.length >= 6 && <Decidir itens={filtrados.slice(0, 40)} />}
+
+                {filtrados.length === 0 ? (
+                  <div className="py-8 text-center">
+                    <p className="text-[15px] font-bold text-[#14100c]">{filtrosLigados || soCor ? "Nenhum produto com estes filtros." : `Não encontrámos ${modoImagem ? "nada parecido" : `“${query}”`}.`}</p>
+                    {filtrosLigados || soCor
+                      ? <button onClick={() => { limpar(); setSoCor(false); }} className="mt-3 h-10 px-4 rounded-full border border-[#2b2b2b] text-[13px] font-bold">Tirar os filtros</button>
+                      : <BotaoFoto className="mt-3 inline-flex items-center gap-2 h-11 px-5 rounded-full text-white font-bold text-[14px] bg-[#E8531F]"><Camera className="w-4 h-4" />Procurar com uma foto</BotaoFoto>}
+                  </div>
+                ) : (
+                  <>
+                    {modoImagem && <h2 className="text-[18px] font-extrabold mb-2.5" style={display}>Os mais parecidos</h2>}
+                    {desenhar(primeiros)}
+                    {!modoImagem && lojas.filter((x) => x.n).length > 0 && <FaixaLojas titulo="Quem vende isto" lojas={lojas.filter((x) => x.n).slice(0, 8)} />}
+                    {resto.length > 0 && <div className={modoImagem || !lojas.length ? "mt-5" : ""}>{desenhar(resto)}</div>}
+                  </>
+                )}
+                {visiveis < filtrados.length && <div ref={fim} className="h-10" />}
+
+                {modoImagem && visiveis >= filtrados.length && porFoto.outros.length > 0 && (
+                  <section className="mt-7">
+                    <h2 className="text-[18px] font-extrabold mb-2.5" style={display}>Também podes gostar</h2>
+                    <Grelha itens={porFoto.outros} />
+                  </section>
+                )}
+
+                {((!modoImagem && filtrados.length < 4) || (!modoImagem && visiveis >= filtrados.length)) && maisVendidos.length > 0 && (
+                  <section className="mt-8">
+                    <h2 className="text-[18px] font-extrabold mb-2.5" style={display}>Outras pessoas também procuram</h2>
+                    <Grelha itens={maisVendidos.filter((p) => !filtrados.some((f) => f.id === p.id))} />
+                  </section>
+                )}
               </>
-            )}
-
-            {totalPages > 1 && (
-              <div className="flex items-center justify-center gap-1.5 mt-4 pb-6 flex-wrap px-4">
-                <span className="text-xs text-muted-foreground mr-2">Página {currentPage} de {totalPages}</span>
-                <button onClick={() => setCurrentPage(Math.max(1, currentPage - 1))} disabled={currentPage === 1} className="w-8 h-8 rounded-card border border-border flex items-center justify-center text-muted-foreground hover:bg-muted disabled:opacity-40 transition">
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                {Array.from({ length: Math.min(totalPages, 8) }).map((_, i) => (
-                  <button key={i} onClick={() => setCurrentPage(i + 1)} className={`w-8 h-8 rounded-card text-xs font-bold transition ${currentPage === i + 1 ? "bg-primary text-primary-foreground" : "border border-border text-foreground hover:bg-muted"}`}>
-                    {i + 1}
-                  </button>
-                ))}
-                <button onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))} disabled={currentPage === totalPages} className="w-8 h-8 rounded-card border border-border flex items-center justify-center text-muted-foreground hover:bg-muted disabled:opacity-40 transition">
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
             )}
           </>
         )}
-
-        {!modoImagem && activeTab === "Empresas" && (
-          <div className="px-4 sm:px-0 pb-6">
-            {loadingCompanies ? <p className="text-center text-sm text-muted-foreground py-8">A carregar...</p>
-              : empresas.length === 0 ? <div className="text-center py-12"><p className="text-sm text-muted-foreground">Nenhuma empresa encontrada.</p></div>
-              : <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">{empresas.map((c: any) => (
-                  <div key={c.id} onClick={() => navigate(`/empresa/${c.id}`)}
-                    className="bg-card rounded-card border border-border p-3 flex items-center gap-3 cursor-pointer hover:shadow-md transition">
-                    {c.logo_url
-                      ? <img src={c.logo_url} alt={c.name} className="w-16 h-16 rounded-card object-cover flex-shrink-0" />
-                      : <div className="w-16 h-16 rounded-card bg-primary/10 flex items-center justify-center text-lg font-bold text-primary flex-shrink-0">{c.name.charAt(0)}</div>}
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <h3 className="text-sm font-bold text-foreground truncate">{c.name}</h3>
-                        {c.is_verified && <CheckCircle className="w-3.5 h-3.5 text-primary flex-shrink-0" />}
-                      </div>
-                      {c.description && <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{c.description}</p>}
-                      <button className="mt-1.5 px-3 py-1 rounded-card bg-primary text-primary-foreground text-[10px] font-bold hover:brightness-110 transition">Visitar</button>
-                    </div>
-                  </div>
-                ))}</div>}
-          </div>
-        )}
-
-        {!modoImagem && activeTab === "Vendedores" && (
-          <div className="px-4 sm:px-0 pb-6">
-            {loadingSellers ? <p className="text-center text-sm text-muted-foreground py-8">A carregar...</p>
-              : vendedores.length === 0 ? <div className="text-center py-12"><p className="text-sm text-muted-foreground">Nenhum vendedor encontrado.</p></div>
-              : <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">{vendedores.map(renderSellerCard)}</div>}
-          </div>
-        )}
-
-      </div>
+      </main>
     </div>
   );
 };

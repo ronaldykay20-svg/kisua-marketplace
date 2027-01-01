@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Camera, ChevronLeft, ChevronRight, LayoutGrid, Percent, Store, Truck, Wallet } from "lucide-react";
+import { Camera, ChevronLeft, ChevronRight, LayoutGrid, Percent, Store, Tag, Truck, Wallet } from "lucide-react";
 import Cartao from "@/components/home/Cartao";
 import Montras from "@/components/home/Montras";
 import Blocos from "@/components/home/Blocos";
-import { Banner, Mosaico, type Peca } from "@/components/home/Cenas";
+import { Banner } from "@/components/home/Cenas";
+import Bolso from "@/components/home/Bolso";
+import BotaoFoto from "@/components/BotaoFoto";
 import Historias from "@/components/home/Historias";
 import { DEPARTAMENTOS } from "@/lib/departamentos";
 import { useArrasto } from "@/hooks/useArrasto";
@@ -206,13 +208,17 @@ const Atalhos = ({ className = "" }: { className?: string }) => {
     { t: "Entrega grátis", Icone: Truck, cor: "#158A4A", abrir: () => filtrar("gratis") },
     { t: "Até 10 000 Kz", Icone: Wallet, cor: "#0053E2", abrir: () => filtrar("barato") },
     { t: "Lojas", Icone: Store, cor: "#A8641F", abrir: () => navigate("/vendedores") },
-    { t: "Vender", Icone: Camera, cor: "#7B449C", abrir: () => navigate("/criar-loja") },
+    { t: "Vender", Icone: Tag, cor: "#7B449C", abrir: () => navigate("/criar-loja") },
   ];
   return (
     <div ref={arrasto} className={`flex gap-2 overflow-x-auto scrollbar-hide -mx-3 px-3 py-1 md:mx-0 md:px-0 ${className}`}>
       <button onClick={() => navigate("/categorias")} aria-label="Todas as categorias" className="flex-shrink-0 w-11 h-11 rounded-full border border-[#E5DACB] bg-white flex items-center justify-center">
         <LayoutGrid className="w-5 h-5 text-[#2B1A10]" />
       </button>
+      <BotaoFoto className="flex-shrink-0 inline-flex items-center gap-2 h-11 pl-2 pr-4 rounded-full border border-[#2B1A10] bg-[#2B1A10] text-[13.5px] font-bold text-white active:scale-95 transition-transform">
+        <span className="w-7 h-7 rounded-full flex items-center justify-center bg-[#E8531F]"><Camera className="w-4 h-4 text-white" /></span>
+        Procurar por foto
+      </BotaoFoto>
       {fichas.map((f) => (
         <button key={f.t} onClick={f.abrir} className="flex-shrink-0 inline-flex items-center gap-2 h-11 pl-2 pr-4 rounded-full border border-[#E5DACB] bg-white text-[13.5px] font-bold text-[#2B1A10] active:scale-95 transition-transform">
           <span className="w-7 h-7 rounded-full flex items-center justify-center" style={{ background: f.cor }}><f.Icone className="w-4 h-4 text-white" /></span>
@@ -287,7 +293,9 @@ const Vitrine = () => {
     const temas = TEMAS.map((t) => {
       const ids = new Set(cats.filter((c) => t.cats.includes(c.slug)).map((c) => c.id));
       const itens = products.filter((p) => p.category_id && ids.has(p.category_id));
-      return { ...t, itens: variar(itens, 12), desde: itens.length ? Math.min(...itens.map((p) => Number(p.price))) : 0 };
+      // O produto de cada imagem do banner, pelo nome do ficheiro
+      const pecas = t.imgs.map((im) => products.find((p) => p.image_url?.endsWith(`/${im}.webp`)));
+      return { ...t, pecas, itens: variar(itens, 12), desde: itens.length ? Math.min(...itens.map((p) => Number(p.price))) : 0 };
     }).filter((t) => t.itens.length >= 4);
     // Fila de cada loja
     const filas = lojas.map((l) => ({ l, out: variar(products.filter((p) => p.seller_id === l.id), 12) })).filter((f) => f.out.length >= 4);
@@ -307,8 +315,7 @@ const Vitrine = () => {
     const quantos = (l: Loja) => products.filter((p) => (l.empresa ? p.company_id : p.seller_id) === l.id).length;
     const montras = todas.map((l) => ({ l, n: quantos(l), fotos: products.filter((p) => (l.empresa ? p.company_id : p.seller_id) === l.id).slice(0, 3) }))
       .filter((x) => x.fotos.length === 3);
-    const maior = (slug: string) => Math.max(0, ...(porDep.get(slug) || []).map((p) => p.discount_percent || 0));
-    return { blocos, temas, filas: deHoje, vistos, folhas, porDep, montras, descCasa: maior("dep-casa"), descBeleza: maior("dep-beleza") };
+    return { blocos, temas, filas: deHoje, vistos, folhas, porDep, montras };
   }, [products, cats, lojas, todas, vistosIds]);
 
   if (isError) return (
@@ -324,12 +331,6 @@ const Vitrine = () => {
     { titulo: "Cabe no bolso", fundo: "#C9DEFF", etiqueta: "Até 10 000 Kz", corEtiqueta: "#E3EEFF", itens: v.blocos.barato, ver: () => filtrar("barato") },
     { titulo: "Acabaram de chegar", fundo: "#FFD9B8", etiqueta: "Novo", corEtiqueta: "#FFEBD9", itens: v.blocos.novos, ver: () => filtrar("tudo") },
   ].filter((b) => b.itens.length >= 4);
-
-  const mosaico: [Peca, Peca, Peca] = [
-    { titulo: "Entrega grátis em muitos produtos", link: "Ver produtos", img: "air-fryer-digital-com-pega-dourada", fundo: "#1D4ED8", abrir: () => filtrar("gratis") },
-    { titulo: v.descCasa ? `Até ${v.descCasa}% em coisas de casa` : "Para a tua casa", link: "Ver agora", img: "liquidificadora-em-inox", fundo: "#F3DFC4", claro: true, abrir: () => navigate("/departamento/dep-casa") },
-    { titulo: v.descBeleza ? `Beleza com até ${v.descBeleza}% de desconto` : "Beleza para o dia a dia", link: "Ver agora", img: "perfume-bleu", fundo: "#F8D7DE", claro: true, abrir: () => navigate("/departamento/dep-beleza") },
-  ];
 
   const tema = (t: (typeof v.temas)[number]) => (
     <section key={t.id} className="mt-6 md:mt-10">
@@ -400,7 +401,7 @@ const Vitrine = () => {
 
       {primeiro && tema(primeiro)}
 
-      {data && <section className="mt-6 md:mt-10"><Mosaico pecas={mosaico} /></section>}
+      {data && <section className="mt-6 md:mt-10"><Bolso products={products} cats={cats} /></section>}
 
       {segundo && tema(segundo)}
 

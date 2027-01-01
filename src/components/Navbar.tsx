@@ -280,7 +280,7 @@ const Navbar = () => {
           onBell={() => { if (!user) { navigate("/auth"); return; } setNotifOpen(!notifOpen); setMenuOpen(false); }}
           onSearch={(q) => navigate(`/pesquisa?q=${encodeURIComponent(q)}`)}
         />
-      ) : (
+      ) : isPesquisaPage ? null : (
       <nav className={navPositionClass} style={navbarStyle}>
         <div style={{ paddingLeft: "max(12px, env(safe-area-inset-left))", paddingRight: "max(12px, env(safe-area-inset-right))" }}>
 

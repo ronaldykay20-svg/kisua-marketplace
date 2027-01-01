@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bell, Heart, Menu, Search, ShoppingCart } from "lucide-react";
+import { Bell, Camera, Heart, Menu, Search, ShoppingCart } from "lucide-react";
+import BotaoFoto from "@/components/BotaoFoto";
 import { DEPARTAMENTOS } from "@/lib/departamentos";
 
 // Cabeçalho da home no telemóvel: transparente por cima do banner,
@@ -43,10 +44,13 @@ const HomeHeaderMovel = ({ logo, unread, cartCount, onMenu, onBell, onSearch }: 
   );
   const enviar = (e: React.FormEvent) => { e.preventDefault(); if (q.trim()) onSearch(q.trim()); };
   const campo = (foco: boolean) => (
-    <form onSubmit={enviar} className="flex-1 min-w-0 flex items-center gap-2 h-10 rounded-[4px] bg-white border px-3" style={{ borderColor: "#E8D9C4" }}>
+    <form onSubmit={enviar} className="flex-1 min-w-0 flex items-center gap-2 h-10 rounded-[4px] bg-white border pl-3 pr-1" style={{ borderColor: "#E8D9C4" }}>
       <Search className="w-4 h-4 flex-shrink-0" style={{ color: "#E8531F" }} />
       <input type="search" autoFocus={foco} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Pesquisar no Zangu"
         aria-label="Pesquisar no Zangu" className="flex-1 min-w-0 bg-transparent outline-none text-[16px]" style={{ color: BROWN }} />
+      <BotaoFoto className="w-9 h-8 flex-shrink-0 rounded-[3px] flex items-center justify-center bg-[#E8531F]">
+        <Camera className="w-[18px] h-[18px] text-white" />
+      </BotaoFoto>
     </form>
   );
 
