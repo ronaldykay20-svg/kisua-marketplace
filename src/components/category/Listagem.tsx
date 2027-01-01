@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useSearchParams } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { ArrowUpDown, Check, ChevronDown, LayoutGrid, List, SlidersHorizontal, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { CartaoGrade, CartaoLista, desconto } from "@/components/category/CartaoCatalogo";
@@ -71,6 +71,31 @@ const useVariantes = () =>
       return (data || []) as { product_id: string; variant_type: string; value: string | null; name: string | null }[];
     },
   });
+
+// As descrições só se pedem para os produtos que estão no ecrã, aos blocos,
+// para a lista de produtos continuar leve.
+const useDescricoes = (ids: string[]) => {
+  const blocos: string[][] = [];
+  for (let i = 0; i < ids.length; i += PASSO) blocos.push(ids.slice(i, i + PASSO));
+  const pedidos = useQueries({
+    queries: blocos.map((b) => ({
+      queryKey: ["descricoes", b.join()],
+      staleTime: 1000 * 60 * 30,
+      queryFn: async () => {
+        const { data } = await supabase.from("products").select("id,description").in("id", b);
+        return (data || []) as { id: string; description: string | null }[];
+      },
+    })),
+  });
+  // undefined = ainda a chegar; "" = este produto não tem descrição
+  const textos = new Map<string, string>();
+  pedidos.forEach((r, i) => {
+    if (!r.data) return;
+    blocos[i].forEach((id) => textos.set(id, ""));
+    r.data.forEach((x) => textos.set(x.id, x.description || ""));
+  });
+  return textos;
+};
 
 // "Recomendados": os mais pedidos de cada loja, alternando as lojas.
 const alternar = (items: P[], lojaDe: (p: P) => string) => {
@@ -337,6 +362,7 @@ const Listagem = ({ products, lojas = [], grupos = [], rotuloGrupo = "Tipo" }: {
 
   const painel = <Painel base={products} f={f} d={d} rotuloGrupo={rotuloGrupo} lojas={lojas} mudar={mudar} />;
   const visiveis = resultado.slice(0, n);
+  const descricoes = useDescricoes(visiveis.map((p) => p.id));
   const nomeLoja = (p: P) => lojas.find((l) => l.id === d.lojaDe(p))?.name;
 
   return (
@@ -400,11 +426,11 @@ const Listagem = ({ products, lojas = [], grupos = [], rotuloGrupo = "Tipo" }: {
 
         {emLista ? (
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-2.5">
-            {visiveis.map((p) => <CartaoLista key={p.id} p={p} loja={nomeLoja(p)} />)}
+            {visiveis.map((p) => <CartaoLista key={p.id} p={p} loja={nomeLoja(p)} descricao={descricoes.get(p.id)} />)}
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 min-[1800px]:grid-cols-6 min-[2200px]:grid-cols-7 gap-x-2.5 gap-y-5 md:gap-x-4">
-            {visiveis.map((p) => <CartaoGrade key={p.id} p={p} />)}
+          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 min-[1800px]:grid-cols-6 min-[2200px]:grid-cols-7 -mx-1.5 md:mx-0 gap-x-2 gap-y-4 md:gap-x-4 md:gap-y-6">
+            {visiveis.map((p) => <CartaoGrade key={p.id} p={p} descricao={descricoes.get(p.id)} />)}
           </div>
         )}
         {n < resultado.length && <div ref={setFim} className="py-6 text-center text-[13px] text-gray-400">A carregar mais…</div>}
