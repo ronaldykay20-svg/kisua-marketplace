@@ -11,6 +11,7 @@ import { Banner } from "@/components/home/Cenas";
 import Bolso from "@/components/home/Bolso";
 import BotaoFoto from "@/components/BotaoFoto";
 import Revelar from "@/components/Revelar";
+import FaixaOfertas from "@/components/home/FaixaOfertas";
 import Historias from "@/components/home/Historias";
 import { DEPARTAMENTOS } from "@/lib/departamentos";
 import { useArrasto } from "@/hooks/useArrasto";
@@ -338,7 +339,8 @@ const Vitrine = () => {
     const quantos = (l: Loja) => products.filter((p) => (l.empresa ? p.company_id : p.seller_id) === l.id).length;
     const montras = todas.map((l) => ({ l, n: quantos(l), fotos: products.filter((p) => (l.empresa ? p.company_id : p.seller_id) === l.id).slice(0, 3) }))
       .filter((x) => x.fotos.length === 3);
-    return { blocos, temas, tipos, slugDe, fio, vistos, folhas, porDep, montras };
+    const ofertas = variar(porDesconto, 14);
+    return { blocos, temas, tipos, slugDe, fio, vistos, folhas, porDep, montras, ofertas };
   }, [products, cats, todas, vistosIds]);
 
   if (isError) return (
@@ -376,6 +378,7 @@ const Vitrine = () => {
       <>
         <HeroMovel porDep={v.porDep} products={products} />
         <div className="pdp-body relative z-10 -mt-4 rounded-t-lg bg-background px-3 pt-3">
+          <FaixaOfertas items={v.ofertas} className="-mx-3 mb-2" />
           <Atalhos className="mb-2" />
           <Historias lojas={lojas} products={products} className="mb-2" />
           <Vantagens className="grid" />
@@ -400,6 +403,7 @@ const Vitrine = () => {
       {!movel && <Atalhos className="mb-3" />}
       {!movel && <Historias lojas={lojas} products={products} className="mb-3" />}
       {!movel && <Destaque />}
+      {!movel && <FaixaOfertas items={v.ofertas} className="mt-3" />}
 
       <section className="mt-4 md:mt-6" aria-label="Categorias">
         <Titulo more="Ver todas" onMore={() => navigate("/categorias")}>Categorias</Titulo>

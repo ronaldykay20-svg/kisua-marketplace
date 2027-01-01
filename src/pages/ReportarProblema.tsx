@@ -17,7 +17,7 @@ const TIPOS = [
   { value: "outro", nome: "Outro", Icone: MessageCircle },
 ];
 const MAX = 500;
-const campo = "w-full px-3 rounded-[12px] border border-[#E5DACB] bg-white text-[16px] md:text-[14px] text-[#2B1A10] focus:outline-none focus:border-[#F97316]";
+const campo = "w-full px-3 rounded-[4px] border border-[#E5DACB] bg-white text-[16px] md:text-[14px] text-[#2B1A10] focus:outline-none focus:border-[#F97316]";
 
 const ReportarProblema = () => {
   const [sp] = useSearchParams();
@@ -53,7 +53,7 @@ const ReportarProblema = () => {
           <p className="mt-2 text-[19px] font-extrabold text-[#2B1A10]">Recebemos o teu relato</p>
           <p className="mt-1 text-[13.5px] text-gray-500">{contacto.trim() ? `Respondemos para ${contacto.trim()} em até 48 horas úteis.` : "Não deixaste contacto: manda-nos também pelo WhatsApp para podermos responder."}</p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
-            <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 h-11 px-5 rounded-full bg-[#158A4A] text-white text-[14px] font-extrabold"><MessageCircle className="w-4 h-4" /> Enviar também no WhatsApp</a>
+            <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 h-11 px-5 rounded-[4px] bg-[#158A4A] text-white text-[14px] font-extrabold"><MessageCircle className="w-4 h-4" /> Enviar também no WhatsApp</a>
             <Botao para="/pedidos" claro>Os meus pedidos</Botao>
             <Botao para="/" claro>Início</Botao>
           </div>
@@ -64,7 +64,7 @@ const ReportarProblema = () => {
           <div role="radiogroup" aria-label="Assunto" className="grid grid-cols-3 sm:grid-cols-4 gap-2">
             {TIPOS.map(({ value, nome, Icone }) => (
               <button type="button" role="radio" aria-checked={tipo === value} key={value} onClick={() => setTipo(value)}
-                className={`flex flex-col items-center gap-1 rounded-[12px] border py-3 text-[12.5px] font-bold active:scale-95 transition ${tipo === value ? "border-[#F97316] bg-[#FFF1E6] text-[#B4530A]" : "border-[#E5DACB] bg-white text-[#3D1C08]"}`}>
+                className={`flex flex-col items-center gap-1 rounded-[4px] border py-3 text-[12.5px] font-bold active:scale-95 transition ${tipo === value ? "border-[#F97316] bg-[#FFF1E6] text-[#B4530A]" : "border-[#E5DACB] bg-white text-[#3D1C08]"}`}>
                 <Icone className="w-5 h-5" /> {nome}
               </button>
             ))}
@@ -90,7 +90,7 @@ const ReportarProblema = () => {
           </Caixa>
 
           {estado === "falhou" && (
-            <p role="alert" className="mt-3 rounded-[12px] bg-[#FFF3F3] border border-[#F5CFD2] p-3 text-[13.5px] text-[#A5121F]">
+            <p role="alert" className="mt-3 rounded-[4px] bg-[#FFF3F3] border border-[#F5CFD2] p-3 text-[13.5px] text-[#A5121F]">
               Não conseguimos guardar o teu relato. Tenta de novo ou <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="font-extrabold underline">envia pelo WhatsApp</a>.
             </p>
           )}

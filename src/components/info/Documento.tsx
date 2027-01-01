@@ -30,7 +30,7 @@ const Documento = ({ titulo, resumo, Icone, secoes, outro }: {
       </Caixa>
       <div className="mt-3 space-y-2.5">
         {secoes.map((s, i) => (
-          <section key={s.titulo} id={`ponto-${i}`} className="scroll-mt-28 rounded-[14px] border border-[#EFE7DC] bg-white p-3.5 md:p-5">
+          <section key={s.titulo} id={`ponto-${i}`} className="scroll-mt-28 rounded-[6px] border border-[#EFE7DC] bg-white p-3.5 md:p-5">
             <h2 className="text-[15px] md:text-[17px] font-extrabold text-[#2B1A10]">{s.titulo}</h2>
             <p className="mt-1.5 text-[14px] leading-relaxed text-[#3f362e]">{s.texto}</p>
           </section>
@@ -38,7 +38,7 @@ const Documento = ({ titulo, resumo, Icone, secoes, outro }: {
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
         <Botao para={outro.para} claro>{outro.nome}</Botao>
-        <button onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="h-11 px-5 rounded-full border border-[#E5DACB] text-[14px] font-extrabold text-[#3D1C08]">Voltar ao topo</button>
+        <button onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="h-11 px-5 rounded-[4px] border border-[#E5DACB] text-[14px] font-extrabold text-[#3D1C08]">Voltar ao topo</button>
       </div>
     </Pagina>
   );

@@ -3,7 +3,7 @@ import { Botao, Caixa, Pagina, Passos, Titulo } from "@/components/info/Kit";
 
 const Devolucoes = () => (
   <Pagina titulo="Devoluções" resumo="Se vier com defeito ou for diferente do que pediste, trocamos." Icone={RotateCcw}
-    extra={<p className="inline-flex items-baseline gap-2 rounded-[12px] bg-white px-4 py-2 text-[#2B1A10]"><span className="text-[30px] font-extrabold text-[#E8531F]">3 dias</span><span className="text-[12.5px] font-bold">depois de receberes</span></p>}>
+    extra={<p className="inline-flex items-baseline gap-2 rounded-[4px] bg-white px-4 py-2 text-[#2B1A10]"><span className="text-[30px] font-extrabold text-[#E8531F]">3 dias</span><span className="text-[12.5px] font-bold">depois de receberes</span></p>}>
 
     <Titulo>Aceitamos ou não?</Titulo>
     <div className="grid gap-2 sm:grid-cols-2">

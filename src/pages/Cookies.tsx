@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
-import { Cookie } from "lucide-react";
+import { Cookie, SlidersHorizontal } from "lucide-react";
 import { Caixa, Pagina, Perguntas, Titulo } from "@/components/info/Kit";
-import Interruptores from "@/components/Interruptores";
+import { BotoesCookies, Interruptores } from "@/components/Interruptores";
 import { SO_NECESSARIO, TUDO, guardarEscolhas, useEscolhas } from "@/lib/consentimento";
 
 // O que o site realmente guarda no telefone ou computador do visitante.
@@ -42,20 +42,38 @@ const GRUPOS: { titulo: string; itens: { nome: string; para: string; quanto: str
 const Cookies = () => {
   const guardadas = useEscolhas();
   const valor = guardadas || SO_NECESSARIO;
+  const ligadas = [valor.necessary, valor.personalizacao, valor.analytics, valor.marketing].filter(Boolean).length;
 
   return (
     <Pagina titulo="Política de cookies" resumo="O que o Zangu guarda no teu telefone ou computador, para que serve e como mandas nisso." Icone={Cookie}>
-      <Titulo>As tuas escolhas</Titulo>
-      <Caixa>
-        <p className="text-[12.5px] font-bold" style={{ color: guardadas ? "#158A4A" : "#B4530A" }}>
-          {guardadas ? "A tua escolha está guardada. Podes mudar quando quiseres." : "Ainda não escolheste. Até lá, só usamos o necessário."}
-        </p>
-        <Interruptores valor={valor} mudar={(id, sim) => guardarEscolhas({ ...valor, [id]: sim })} />
-        <div className="mt-2 flex gap-2 md:max-w-[420px]">
-          <button onClick={() => guardarEscolhas(SO_NECESSARIO)} className="flex-1 h-11 rounded-full border-2 border-[#2B1A10] text-[13.5px] font-extrabold text-[#2B1A10] active:scale-[0.97] transition-transform">Só o necessário</button>
-          <button onClick={() => guardarEscolhas(TUDO)} className="flex-1 h-11 rounded-full bg-[#F97316] text-white text-[13.5px] font-extrabold active:scale-[0.97] transition-transform">Aceitar tudo</button>
+      <section aria-label="As tuas escolhas" className="mt-3 rounded-[6px] overflow-hidden border border-[#E5DACB] bg-white shadow-[0_8px_24px_rgba(43,26,16,0.08)]">
+        <div className="bg-[#2B1A10] text-white px-3.5 md:px-5 py-3.5">
+          <div className="flex items-center gap-3">
+            <span className="flex-shrink-0 w-10 h-10 rounded-[4px] bg-[#F97316] flex items-center justify-center"><SlidersHorizontal className="w-5 h-5" /></span>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-[19px] md:text-[22px] font-extrabold leading-tight" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>As tuas escolhas</h2>
+              <p className="flex items-center gap-1.5 text-[12px] leading-tight text-[#e7d3bf]" aria-live="polite">
+                <span aria-hidden className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: guardadas ? "#3ECF7A" : "#FFB020" }} />
+                {guardadas ? "Guardado. Podes mudar quando quiseres." : "Ainda não escolheste: só o necessário."}
+              </p>
+            </div>
+          </div>
+          <div className="mt-3 flex items-center gap-2">
+            <span aria-hidden className="flex-1 grid grid-cols-4 gap-1">
+              {[0, 1, 2, 3].map((n) => <span key={n} className="h-1.5 rounded-[1px] transition-colors duration-300" style={{ background: n < ligadas ? "#F97316" : "rgba(255,255,255,0.18)" }} />)}
+            </span>
+            <span className="text-[11.5px] font-bold text-[#e7d3bf] whitespace-nowrap">{ligadas} de 4 ligadas</span>
+          </div>
         </div>
-      </Caixa>
+        <div className="px-3.5 md:px-5">
+          <Interruptores valor={valor} mudar={(id, sim) => guardarEscolhas({ ...valor, [id]: sim })} />
+        </div>
+        <div className="px-3.5 md:px-5 py-3.5 bg-[#FFF8F1] border-t border-[#F0E8DD]">
+          <div className="md:max-w-[440px] md:ml-auto">
+            <BotoesCookies recusar={() => guardarEscolhas(SO_NECESSARIO)} aceitar={() => guardarEscolhas(TUDO)} />
+          </div>
+        </div>
+      </section>
 
       <Titulo>O que são cookies</Titulo>
       <Caixa className="text-[13.5px] leading-relaxed text-[#5b5047]">

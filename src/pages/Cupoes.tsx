@@ -63,7 +63,7 @@ const Cupoes = () => {
   return (
     <Pagina titulo="Cupões" resumo="Apanha, guarda e paga menos. O frete não entra no desconto." Icone={Ticket}>
       <Titulo>A valer agora</Titulo>
-      {isLoading && <div className="h-[130px] rounded-[14px] bg-[#F6F2EC]" />}
+      {isLoading && <div className="h-[130px] rounded-[6px] bg-[#F6F2EC]" />}
       {isError && <Caixa><p className="text-[14px]">Não conseguimos carregar os cupões. <button onClick={() => refetch()} className="font-extrabold text-[#0053E2]">Tentar de novo</button></p></Caixa>}
       {!isLoading && !isError && !cupoes.length && (
         <Caixa><p className="text-[14px] text-[#2B1A10]">Não há cupões neste momento. Vê as <Link to="/promocoes" className="font-extrabold text-[#0053E2]">promoções</Link>.</p></Caixa>
@@ -72,7 +72,7 @@ const Cupoes = () => {
         {cupoes.map((c) => {
           const guardado = meus.has(c.id);
           return (
-            <article key={c.id} className="flex rounded-[14px] border border-[#F6D3B5] bg-white overflow-hidden">
+            <article key={c.id} className="flex rounded-[6px] border border-[#F6D3B5] bg-white overflow-hidden">
               <div className="w-[104px] flex-shrink-0 flex flex-col items-center justify-center text-center text-white p-2" style={{ background: "linear-gradient(160deg,#F97316,#C2410C)" }}>
                 <span className={`font-extrabold leading-tight whitespace-nowrap ${valor(c).length > 4 ? "text-[17px]" : "text-[24px]"}`}>{valor(c)}</span>
                 <span className="text-[11px] font-bold opacity-90">de desconto</span>
@@ -89,10 +89,10 @@ const Cupoes = () => {
                     {c.code} {copiado === c.code ? <Check className="w-3.5 h-3.5 text-[#158A4A]" /> : <Copy className="w-3.5 h-3.5 text-[#0053E2]" />}
                   </button>
                   {guardado ? (
-                    <button onClick={() => navigate("/categorias")} className="h-9 px-3.5 rounded-full bg-[#E2F4E9] text-[#0F5C34] text-[13px] font-extrabold flex items-center gap-1"><Check className="w-4 h-4" /> Guardado · usar</button>
+                    <button onClick={() => navigate("/categorias")} className="h-9 px-3.5 rounded-[4px] bg-[#E2F4E9] text-[#0F5C34] text-[13px] font-extrabold flex items-center gap-1"><Check className="w-4 h-4" /> Guardado · usar</button>
                   ) : (
                     <button onClick={() => (user ? apanhar.mutate(c.id) : navigate("/auth"))} disabled={apanhar.isPending && apanhar.variables === c.id}
-                      className="h-9 px-4 rounded-full bg-[#F97316] text-white text-[13px] font-extrabold flex items-center gap-1.5">
+                      className="h-9 px-4 rounded-[4px] bg-[#F97316] text-white text-[13px] font-extrabold flex items-center gap-1.5">
                       {apanhar.isPending && apanhar.variables === c.id && <Loader2 className="w-3.5 h-3.5 animate-spin" />} Apanhar
                     </button>
                   )}

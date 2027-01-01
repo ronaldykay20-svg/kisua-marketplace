@@ -43,7 +43,7 @@ const SobreNos = () => {
       <Titulo>O Zangu em números</Titulo>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
         {numeros.map((n) => (
-          <Link key={n.nome} to={n.para} className="rounded-[14px] border border-[#EFE7DC] bg-white p-3.5 text-center active:bg-[#FFF8F1] md:hover:border-[#F97316]">
+          <Link key={n.nome} to={n.para} className="rounded-[6px] border border-[#EFE7DC] bg-white p-3.5 text-center active:bg-[#FFF8F1] md:hover:border-[#F97316]">
             <span className="block text-[28px] font-extrabold leading-tight text-[#E8531F] tabular-nums">{n.valor ?? "…"}</span>
             <span className="block text-[12px] font-bold text-[#5b5047]">{n.nome}</span>
           </Link>
@@ -58,7 +58,7 @@ const SobreNos = () => {
       <Titulo>O que nos guia</Titulo>
       <div className="grid gap-2 sm:grid-cols-2">
         {VALORES.map(({ Icone, titulo, texto, para }) => (
-          <Link key={titulo} to={para} className="flex gap-3 rounded-[14px] border border-[#EFE7DC] bg-white p-3.5 active:bg-[#FFF8F1] md:hover:border-[#F97316]">
+          <Link key={titulo} to={para} className="flex gap-3 rounded-[6px] border border-[#EFE7DC] bg-white p-3.5 active:bg-[#FFF8F1] md:hover:border-[#F97316]">
             <span className="w-11 h-11 flex-shrink-0 rounded-full bg-[#FFF1E6] flex items-center justify-center text-[#E8531F]"><Icone className="w-5 h-5" /></span>
             <span><span className="block text-[14.5px] font-extrabold text-[#2B1A10]">{titulo}</span><span className="block text-[13px] leading-snug text-[#5b5047]">{texto}</span></span>
           </Link>

@@ -32,7 +32,7 @@ const useEstimativa = (codigo: string) =>
 
 const dias = (r: FreightResult) => (r.days_min === r.days_max ? `${r.days_max} ${r.days_max === 1 ? "dia útil" : "dias úteis"}` : `${r.days_min} a ${r.days_max} dias úteis`);
 const valida = (r?: FreightResult | null) => !!r && !r.error && r.source !== "error";
-const campo = "w-full h-12 px-3 rounded-[12px] border border-[#E5DACB] bg-white text-[16px] md:text-[14px] text-[#2B1A10] focus:outline-none focus:border-[#F97316] disabled:opacity-50";
+const campo = "w-full h-12 px-3 rounded-[4px] border border-[#E5DACB] bg-white text-[16px] md:text-[14px] text-[#2B1A10] focus:outline-none focus:border-[#F97316] disabled:opacity-50";
 
 const EntregaFrete = () => {
   const { provinces, getMunicipalitiesByProvince, loadingGeo } = useFreight();
@@ -72,7 +72,7 @@ const EntregaFrete = () => {
             <div className="grid gap-2 sm:grid-cols-2">
               {[{ nome: "Entrega normal", r: data.normal, Icone: Truck }, { nome: "Entrega rápida", r: data.rapida, Icone: Zap }]
                 .filter((x) => valida(x.r)).map(({ nome, r, Icone }) => (
-                  <div key={nome} className="flex items-center gap-3 rounded-[12px] bg-[#FFF8F1] border border-[#F6D3B5] p-3">
+                  <div key={nome} className="flex items-center gap-3 rounded-[4px] bg-[#FFF8F1] border border-[#F6D3B5] p-3">
                     <Icone className="w-6 h-6 flex-shrink-0 text-[#E8531F]" />
                     <div className="min-w-0">
                       <p className="text-[12.5px] font-bold text-[#5b5047]">{nome} · {dias(r)}</p>

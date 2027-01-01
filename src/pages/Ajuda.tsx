@@ -42,7 +42,7 @@ const Ajuda = () => {
   return (
     <Pagina titulo="Como podemos ajudar?" resumo="Procura a tua dúvida ou escolhe um tema." Icone={CircleHelp}
       extra={
-        <label className="flex items-center gap-2 h-12 px-4 rounded-full bg-white text-[#2B1A10]">
+        <label className="flex items-center gap-2 h-12 px-4 rounded-[4px] bg-white text-[#2B1A10]">
           <Search className="w-4 h-4 flex-shrink-0 text-[#8a6a4a]" />
           <span className="sr-only">Procurar na ajuda</span>
           <input value={procura} onChange={(e) => setProcura(e.target.value)} placeholder="Ex.: devolução, pagamento" enterKeyHint="search"
@@ -56,7 +56,7 @@ const Ajuda = () => {
           <Titulo>Temas</Titulo>
           <div className="grid grid-cols-2 xl:grid-cols-4 gap-2">
             {temas.map(({ Icone, titulo, texto: t, para }) => (
-              <Link key={para} to={para} className="rounded-[14px] border border-[#EFE7DC] bg-white p-3.5 active:bg-[#FFF8F1] md:hover:border-[#F97316]">
+              <Link key={para} to={para} className="rounded-[6px] border border-[#EFE7DC] bg-white p-3.5 active:bg-[#FFF8F1] md:hover:border-[#F97316]">
                 <span className="w-10 h-10 rounded-full bg-[#FFF1E6] flex items-center justify-center text-[#E8531F]"><Icone className="w-5 h-5" /></span>
                 <p className="mt-2 text-[14px] font-extrabold leading-tight text-[#2B1A10]">{titulo}</p>
                 <p className="mt-0.5 text-[12.5px] leading-snug text-gray-500">{t}</p>
@@ -71,8 +71,8 @@ const Ajuda = () => {
         <Caixa>
           <p className="text-[14px] text-[#2B1A10]">Não encontrámos nada para «{procura}».</p>
           <div className="mt-2 flex flex-wrap gap-2">
-            <button onClick={() => setProcura("")} className="h-10 px-4 rounded-full border border-[#E5DACB] text-[13px] font-extrabold text-[#3D1C08]">Ver todas</button>
-            <Link to="/reportar-problema" className="h-10 px-4 rounded-full bg-[#F97316] text-white text-[13px] font-extrabold flex items-center">Perguntar à equipa</Link>
+            <button onClick={() => setProcura("")} className="h-10 px-4 rounded-[4px] border border-[#E5DACB] text-[13px] font-extrabold text-[#3D1C08]">Ver todas</button>
+            <Link to="/reportar-problema" className="h-10 px-4 rounded-[4px] bg-[#F97316] text-white text-[13px] font-extrabold flex items-center">Perguntar à equipa</Link>
           </div>
         </Caixa>
       )}

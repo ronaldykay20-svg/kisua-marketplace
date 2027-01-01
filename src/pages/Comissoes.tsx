@@ -14,22 +14,22 @@ const Comissoes = () => {
 
   return (
     <Pagina titulo="Comissões" resumo="Publicar é grátis. Só pagas quando vendes." Icone={Percent}
-      extra={<p className="inline-flex items-baseline gap-2 rounded-[12px] bg-white px-4 py-2 text-[#2B1A10]"><span className="text-[28px] font-extrabold text-[#E8531F]">{MIN}% a {MAX}%</span><span className="text-[12.5px] font-bold">por venda, sem mensalidade</span></p>}>
+      extra={<p className="inline-flex items-baseline gap-2 rounded-[4px] bg-white px-4 py-2 text-[#2B1A10]"><span className="text-[28px] font-extrabold text-[#E8531F]">{MIN}% a {MAX}%</span><span className="text-[12.5px] font-bold">por venda, sem mensalidade</span></p>}>
 
       <Titulo>Quanto vou receber?</Titulo>
       <Caixa>
         <label className="block">
           <span className="text-[12.5px] font-bold text-[#5b5047]">Preço de venda (Kz)</span>
           <input value={texto} onChange={(e) => setTexto(e.target.value.replace(/\D/g, "").slice(0, 9))} inputMode="numeric"
-            className="w-full h-12 px-3 rounded-[12px] border border-[#E5DACB] bg-white text-[20px] font-extrabold text-[#2B1A10] focus:outline-none focus:border-[#F97316]" />
+            className="w-full h-12 px-3 rounded-[4px] border border-[#E5DACB] bg-white text-[20px] font-extrabold text-[#2B1A10] focus:outline-none focus:border-[#F97316]" />
         </label>
         <label className="mt-3 block">
           <span className="flex justify-between text-[12.5px] font-bold text-[#5b5047]"><span>Comissão</span><span className="text-[#E8531F]">{taxa}%</span></span>
           <input type="range" min={MIN} max={MAX} value={taxa} onChange={(e) => setTaxa(Number(e.target.value))} className="w-full h-10 accent-[#F97316]" />
         </label>
         <div className="grid grid-cols-2 gap-2">
-          <div className="rounded-[12px] bg-[#F6F2EC] p-3"><p className="text-[12px] font-bold text-gray-500">Comissão</p><p className="text-[19px] font-extrabold text-[#2B1A10]">{kz(comissao)}</p></div>
-          <div className="rounded-[12px] bg-[#E2F4E9] p-3"><p className="text-[12px] font-bold text-[#0F5C34]">Recebes</p><p className="text-[19px] font-extrabold text-[#0F5C34]">{kz(preco - comissao)}</p></div>
+          <div className="rounded-[4px] bg-[#F6F2EC] p-3"><p className="text-[12px] font-bold text-gray-500">Comissão</p><p className="text-[19px] font-extrabold text-[#2B1A10]">{kz(comissao)}</p></div>
+          <div className="rounded-[4px] bg-[#E2F4E9] p-3"><p className="text-[12px] font-bold text-[#0F5C34]">Recebes</p><p className="text-[19px] font-extrabold text-[#0F5C34]">{kz(preco - comissao)}</p></div>
         </div>
         <p className="mt-2 text-[12px] text-gray-500">Simulação. A percentagem da tua loja está no painel do vendedor.</p>
       </Caixa>

@@ -177,3 +177,18 @@ html.tema-zangu .bg-primary.rounded-2xl, html.tema-zangu .bg-primary.rounded-car
   .zg-subir { animation: zg-subir 0.45s cubic-bezier(0.2, 0.8, 0.3, 1); }
   @keyframes zg-subir { from { transform: translateY(48px); opacity: 0; } to { transform: none; opacity: 1; } }
 }
+
+/* Faixa de ofertas que passa sozinha */
+.zg-faixa { overflow: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .zg-correr { animation: zg-correr linear infinite; }
+  .zg-faixa:active .zg-correr { animation-play-state: paused; }
+  @keyframes zg-correr { to { transform: translateX(-50%); } }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .zg-faixa:hover .zg-correr { animation-play-state: paused; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .zg-faixa { overflow-x: auto; }
+  .zg-correr > [aria-hidden] { display: none; }
+}
