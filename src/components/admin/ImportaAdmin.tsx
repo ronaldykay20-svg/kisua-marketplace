@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Camera, ExternalLink, FileText, KeyRound, Loader2, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import MontraAdmin from "./MontraAdmin";
 import { bd, calcular, ESTADOS, kz, usd, useTaxas, type Estado, type Pedido, type Taxas } from "@/components/importa/comum";
 
 // Painel do Adm para o «Importa Connosco»: confirmar pedidos, definir taxas e guardar a chave de consulta.
@@ -304,16 +305,16 @@ const Definicoes = () => {
 };
 
 const ImportaAdmin = () => {
-  const [definicoes, setDefinicoes] = useState(false);
+  const [sub, setSub] = useState<"pedidos" | "montra" | "taxas">("pedidos");
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-2 gap-1 rounded-[6px] bg-[#F1ECE5] p-1">
-        {[[false, "Pedidos"], [true, "Taxas e chave"]].map(([v, nome]) => (
-          <button key={String(v)} aria-pressed={definicoes === v} onClick={() => setDefinicoes(v as boolean)}
-            className={`h-9 rounded-[5px] text-[13px] font-bold ${definicoes === v ? "bg-white text-[#2B1A10] shadow" : "text-[#8a6a4a]"}`}>{nome as string}</button>
+      <div className="grid grid-cols-3 gap-1 rounded-[6px] bg-[#F1ECE5] p-1">
+        {([["pedidos", "Pedidos"], ["montra", "Montra"], ["taxas", "Taxas e chave"]] as const).map(([v, nome]) => (
+          <button key={v} aria-pressed={sub === v} onClick={() => setSub(v)}
+            className={`h-9 rounded-[5px] text-[13px] font-bold ${sub === v ? "bg-white text-[#2B1A10] shadow" : "text-[#8a6a4a]"}`}>{nome}</button>
         ))}
       </div>
-      {definicoes ? <Definicoes /> : <Pedidos />}
+      {sub === "pedidos" ? <Pedidos /> : sub === "montra" ? <MontraAdmin /> : <Definicoes />}
     </div>
   );
 };

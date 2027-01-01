@@ -1,18 +1,20 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Camera, ClipboardPaste, Copy, ExternalLink, Link2, Loader2, Minus, Plane, Plus, Search, Upload } from "lucide-react";
+import { Camera, ChevronLeft, ClipboardPaste, Copy, ExternalLink, Link2, Loader2, Minus, Plane, Plus, Search, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import Contas from "@/components/importa/Contas";
-import { bd, calcular, ESTADOS, guardarFicheiro, kz, usd, useTaxas, type Pedido, type ProdutoLido, type Taxas } from "@/components/importa/comum";
+import Montra from "@/components/importa/Montra";
+import { bd, calcular, ESTADOS, guardarFicheiro, kz, paraPedido, usd, useMontra, useTaxas, type Pedido, type ProdutoLido, type Taxas } from "@/components/importa/comum";
 
-// «Importa Connosco»: o cliente cola o link de um produto de fora, vê o preço todo em kwanzas
-// e pede confirmação. Só paga depois de o Zangu confirmar preço e stock.
+// «Importa Connosco»: o cliente escolhe na montra ou cola o link de um produto de fora, vê o preço
+// todo em kwanzas e pede confirmação. Só paga depois de o Zangu confirmar preço e stock.
 
 const display = { fontFamily: "'Space Grotesk', sans-serif" };
 const GUARDADO = "zangu_importa_link";
+const GUARDADO_MONTRA = "zangu_importa_p";
 const campo = "w-full h-11 rounded-[5px] border border-[#E5DACB] bg-white px-3 text-[16px] text-[#14100c] outline-none focus:border-[#0053E2]";
 const rotulo = "block text-[12.5px] font-bold text-[#2B1A10] mb-1";
 
@@ -21,8 +23,9 @@ const numero = (t: string) => {
   return Number.isFinite(n) ? n : 0;
 };
 
-const Encomendar = ({ produto, taxas, limpar }: { produto: ProdutoLido; taxas: Taxas; limpar: () => void }) => {
+const Encomendar = ({ produto, taxas, limpar, antesDeEntrar }: { produto: ProdutoLido; taxas: Taxas; limpar: () => void; antesDeEntrar?: () => void }) => {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const qc = useQueryClient();
   const [, setParams] = useSearchParams();
   const [nome, setNome] = useState(produto.titulo);
@@ -49,7 +52,10 @@ const Encomendar = ({ produto, taxas, limpar }: { produto: ProdutoLido; taxas: T
   const v = calcular(taxas, precoUsd, qtd, envioUsd);
 
   const pedir = async () => {
-    if (!user) return;
+    if (!user) {
+      antesDeEntrar?.();
+      return navigate("/auth");
+    }
     if (nome.trim().length < 3) return void toast.error("Escreve o nome do produto.");
     if (!(precoUsd > 0)) return void toast.error("Escreve o preço em dólares.");
     if (produto.opcoes.length > 0 && !opcao) return void toast.error("Escolhe o tamanho ou a cor.");
@@ -87,7 +93,7 @@ const Encomendar = ({ produto, taxas, limpar }: { produto: ProdutoLido; taxas: T
             {produto.loja} <ExternalLink className="h-3 w-3" />
           </a>
           {produto.titulo && <p className="mt-0.5 text-[14.5px] font-semibold leading-snug text-[#14100c] line-clamp-4">{produto.titulo}</p>}
-          {lido && <p className="mt-1 text-[13px] text-[#6b5b4d]">Preço lido na loja: <b className="text-[#14100c]">{usd(precoUsd)}</b></p>}
+          {lido && <p className="mt-1 text-[13px] text-[#6b5b4d]">Preço na loja: <b className="text-[#14100c]">{usd(precoUsd)}</b></p>}
           {produto.disponivel === false && <p className="mt-1 text-[13px] font-bold text-[#B42318]">A loja diz que está esgotado.</p>}
         </div>
       </div>
@@ -151,18 +157,17 @@ const Encomendar = ({ produto, taxas, limpar }: { produto: ProdutoLido; taxas: T
       )}
       <p className="mt-2 text-[12.5px] leading-snug text-[#6b5b4d]">É uma estimativa. Confirmamos o preço, o envio e se há stock, e só depois pagas.</p>
       <button onClick={pedir} disabled={aEnviar} className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-[5px] bg-[#0053E2] text-[15px] font-extrabold text-white active:scale-[0.99] disabled:opacity-60">
-        {aEnviar && <Loader2 className="h-4 w-4 animate-spin" />} Pedir confirmação
+        {aEnviar && <Loader2 className="h-4 w-4 animate-spin" />} {user ? "Pedir confirmação" : "Entrar para pedir"}
       </button>
       <p className="mt-1.5 text-center text-[12px] text-[#6b5b4d]">Não pagas nada agora.</p>
     </section>
   );
 };
 
-const ColarLink = ({ taxas }: { taxas: Taxas }) => {
+const ColarLink = ({ taxas, produto, setProduto }: { taxas: Taxas; produto: ProdutoLido | null; setProduto: (p: ProdutoLido | null) => void }) => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [link, setLink] = useState(() => { try { return sessionStorage.getItem(GUARDADO) || ""; } catch { return ""; } });
-  const [produto, setProduto] = useState<ProdutoLido | null>(null);
   const [aProcurar, setAProcurar] = useState(false);
 
   const procurar = async (texto = link) => {
@@ -204,7 +209,7 @@ const ColarLink = ({ taxas }: { taxas: Taxas }) => {
       <form onSubmit={(e) => { e.preventDefault(); procurar(); }} className="rounded-[6px] border border-[#EFE7DC] bg-white p-3">
         <label htmlFor="ic-link" className={rotulo}>Link do produto</label>
         <div className="flex gap-2">
-          <input id="ic-link" value={link} onChange={(e) => setLink(e.target.value)} placeholder="Link da Amazon, AliExpress…" autoCapitalize="none" autoCorrect="off" className={campo} />
+          <input id="ic-link" value={link} onChange={(e) => setLink(e.target.value)} placeholder="Link do AliExpress, Shein, Amazon…" autoCapitalize="none" autoCorrect="off" className={campo} />
           <button type="button" onClick={colar} aria-label="Colar o link copiado" className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-[5px] border border-[#E5DACB]"><ClipboardPaste className="h-5 w-5" /></button>
         </div>
         <button type="submit" disabled={aProcurar} className="mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-[5px] bg-[#14100c] text-[14.5px] font-extrabold text-white disabled:opacity-60">
@@ -215,23 +220,24 @@ const ColarLink = ({ taxas }: { taxas: Taxas }) => {
 
       {produto && <Encomendar key={produto.link} produto={produto} taxas={taxas} limpar={() => { setProduto(null); setLink(""); }} />}
 
-      {!produto && !aProcurar && (
-        <ol className="grid gap-2 md:grid-cols-3">
-          {[
-            [Copy, "Copia o link", "Na Amazon, no AliExpress ou noutra loja, abre o produto e copia o link."],
-            [Search, "Vê quanto fica", "Aparece o total em kwanzas, parcela por parcela."],
-            [Plane, "Nós compramos", "Confirmamos, pagas, compramos por ti e entregamos."],
-          ].map(([Icone, t, s]: any, i) => (
-            <li key={t} className="flex gap-3 rounded-[6px] border border-[#EFE7DC] bg-white p-3">
-              <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-[#EAF2FF]"><Icone className="h-5 w-5 text-[#0053E2]" /></span>
-              <span className="text-[13px] leading-snug text-[#6b5b4d]"><b className="block text-[14px] text-[#14100c]">{i + 1}. {t}</b>{s}</span>
-            </li>
-          ))}
-        </ol>
-      )}
     </div>
   );
 };
+
+const Passos = () => (
+  <ol className="grid gap-2 md:grid-cols-3">
+    {[
+      [Copy, "Escolhe ou cola o link", "Da montra, ou do AliExpress, da Shein, da Amazon ou de outra loja."],
+      [Search, "Vê quanto fica", "Aparece o total em kwanzas, parcela por parcela."],
+      [Plane, "Nós compramos", "Confirmamos, pagas, compramos por ti e entregamos."],
+    ].map(([Icone, t, s]: any, i) => (
+      <li key={t} className="flex gap-3 rounded-[6px] border border-[#EFE7DC] bg-white p-3">
+        <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-[#EAF2FF]"><Icone className="h-5 w-5 text-[#0053E2]" /></span>
+        <span className="text-[13px] leading-snug text-[#6b5b4d]"><b className="block text-[14px] text-[#14100c]">{i + 1}. {t}</b>{s}</span>
+      </li>
+    ))}
+  </ol>
+);
 
 const NOMES_CONTA: Record<string, string> = { bank_transfer: "Transferência bancária", multicaixa: "Multicaixa", multicaixa_express: "Multicaixa Express", unitel_money: "Unitel Money" };
 
@@ -356,9 +362,29 @@ const MeusPedidos = () => {
 const ImportaConnosco = () => {
   const [params, setParams] = useSearchParams();
   const pedidos = params.get("aba") === "pedidos";
+  const idMontra = params.get("p");
   const { data: taxas, isLoading, isError, refetch } = useTaxas();
+  const montra = useMontra();
+  const [produto, setProduto] = useState<ProdutoLido | null>(null);
+  const daMontra = !pedidos && idMontra ? montra.data?.find((m) => m.id === idMontra) : undefined;
 
   useEffect(() => { document.title = "Importa Connosco · Zangu"; }, []);
+
+  // Quem teve de entrar na conta volta ao produto que estava a ver.
+  useEffect(() => {
+    try {
+      const guardado = sessionStorage.getItem(GUARDADO_MONTRA);
+      if (!guardado) return;
+      sessionStorage.removeItem(GUARDADO_MONTRA);
+      setParams({ p: guardado }, { replace: true });
+    } catch { /* sem memória do navegador */ }
+  }, []);
+
+  const escolher = (id: string) => {
+    setProduto(null);
+    setParams({ p: id });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   return (
     <div className="min-h-screen bg-[#FAF7F4] pb-10">
@@ -372,18 +398,33 @@ const ImportaConnosco = () => {
 
       <div className="mx-auto -mt-10 max-w-[820px] px-3">
         <div className="mb-3 grid grid-cols-2 gap-1 rounded-[6px] bg-white p-1 shadow-sm">
-          {[[false, "Cole o link"], [true, "Os meus pedidos"]].map(([v, nome]) => (
+          {[[false, "Importar"], [true, "Os meus pedidos"]].map(([v, nome]) => (
             <button key={String(v)} aria-pressed={pedidos === v} onClick={() => setParams(v ? { aba: "pedidos" } : {})}
               className={`h-10 rounded-[5px] text-[14px] font-extrabold ${pedidos === v ? "bg-[#14100c] text-white" : "text-[#6b5b4d]"}`}>{nome as string}</button>
           ))}
         </div>
 
         {pedidos ? <MeusPedidos />
-          : isLoading ? <div className="h-32 animate-pulse rounded-[6px] bg-[#F1ECE5]" />
+          : isLoading || (idMontra && montra.isLoading) ? <div className="h-32 animate-pulse rounded-[6px] bg-[#F1ECE5]" />
           : isError || !taxas ? <div className="rounded-[6px] bg-white p-6 text-center text-[13.5px]">Não consegui abrir. <button onClick={() => refetch()} className="font-bold text-[#0053E2] underline">Tentar de novo</button></div>
-          : <ColarLink taxas={taxas} />}
+          : daMontra ? (
+            <div className="space-y-2">
+              <button onClick={() => setParams({})} className="flex items-center gap-1 text-[13.5px] font-bold text-[#0053E2]"><ChevronLeft className="h-4 w-4" /> Voltar à montra</button>
+              <Encomendar key={daMontra.id} produto={paraPedido(daMontra)} taxas={taxas} limpar={() => setParams({})}
+                antesDeEntrar={() => { try { sessionStorage.setItem(GUARDADO_MONTRA, daMontra.id); } catch { /* sem memória do navegador */ } }} />
+            </div>
+          ) : <ColarLink taxas={taxas} produto={produto} setProduto={setProduto} />}
+      </div>
 
-        <div className="mt-4 space-y-1 text-[12px] leading-snug text-[#7A6A5B]">
+      {!pedidos && !daMontra && !produto && taxas && (
+        <div className="mx-auto mt-5 max-w-[1180px] px-3">
+          <Montra itens={montra.data ?? []} aCarregar={montra.isLoading} falhou={montra.isError} tentar={() => montra.refetch()} taxas={taxas} escolher={escolher} />
+        </div>
+      )}
+
+      <div className="mx-auto mt-5 max-w-[820px] space-y-3 px-3">
+        {!pedidos && !daMontra && !produto && <Passos />}
+        <div className="space-y-1 text-[12px] leading-snug text-[#7A6A5B]">
           <p>O Zangu compra em teu nome. Não é parceiro nem representante das lojas de onde vêm os produtos.</p>
           {taxas?.nota && <p className="whitespace-pre-line">{taxas.nota}</p>}
         </div>

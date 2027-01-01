@@ -301,3 +301,63 @@ begin
   new.actualizado_em := now();
   return new;
 end $$;
+
+-- Montra do Importa Connosco: produtos de lojas de fora que o Adm escolhe e o cliente pode importar.
+create table if not exists public.importa_montra (
+  id uuid primary key default gen_random_uuid(),
+  loja text not null check (loja in ('AliExpress', 'Shein', 'Amazon', 'Outra loja')),
+  link text not null unique check (link ~* '^https?://' and length(link) <= 1000),
+  titulo text not null check (length(trim(titulo)) between 3 and 200),
+  imagem text check (imagem is null or (imagem ~* '^https://' and length(imagem) <= 1000)),
+  preco_usd numeric not null check (preco_usd > 0 and preco_usd <= 20000),
+  envio_usd numeric check (envio_usd is null or (envio_usd >= 0 and envio_usd <= 2000)),
+  opcoes text[] not null default '{}',
+  visivel boolean not null default true,
+  criado_em timestamptz not null default now()
+);
+create index if not exists importa_montra_novos on public.importa_montra (criado_em desc) where visivel;
+alter table public.importa_montra enable row level security;
+create policy importa_montra_ver on public.importa_montra for select to anon, authenticated using (visivel);
+create policy importa_montra_gerir on public.importa_montra for all to authenticated
+  using (public.zg_equipa('admin')) with check (public.zg_equipa('admin'));
+
+-- O pedido feito a partir da montra conta o preço como confirmado pela loja e usa o envio dela.
+create or replace function public.zg_importa_calcular()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare c public.importa_config; m public.importa_montra; v_envio numeric;
+begin
+  if tg_op = 'INSERT' then
+    if (select count(*) from public.importa_pedidos where user_id = new.user_id and estado = 'pedido') >= 10 then
+      raise exception 'Já tens 10 pedidos à espera. Aguarda a confirmação.';
+    end if;
+    select * into c from public.importa_config where id = 1;
+    select * into m from public.importa_montra where link = new.link and visivel;
+    new.estado := 'pedido';
+    new.nota := '';
+    new.comprovativo_path := null;
+    new.criado_em := now();
+    new.cambio := c.cambio;
+    new.comissao_pct := c.comissao_pct;
+    new.alfandega_pct := c.alfandega_pct;
+    new.entrega_kz := c.entrega_kz;
+    -- Envio: o da montra; senão o que a consulta mostrou; senão a estimativa do Zangu.
+    v_envio := m.envio_usd;
+    if v_envio is null then
+      select (q.dados->>'envio_usd')::numeric into v_envio from public.importa_consultas q
+        where q.dados->>'link' = new.link and q.dados->>'envio_usd' is not null and q.criada_em > now() - interval '2 days'
+        order by q.criada_em desc limit 1;
+    end if;
+    new.envio_usd := case when c.frete_gratis then 0 else coalesce(v_envio, c.envio_usd) * new.quantidade end;
+    new.preco_lido := coalesce(m.preco_usd = new.preco_usd, false) or exists (select 1 from public.importa_consultas q
+      where q.dados->>'link' = new.link and q.criada_em > now() - interval '2 days'
+        and ((q.dados->>'preco_usd')::numeric = new.preco_usd
+          or exists (select 1 from jsonb_array_elements(coalesce(q.dados->'opcoes', '[]'::jsonb)) o where (o->>'preco_usd')::numeric = new.preco_usd)));
+  end if;
+  new.produto_kz := round(new.preco_usd * new.quantidade * new.cambio);
+  new.envio_kz := round(new.envio_usd * new.cambio);
+  new.alfandega_kz := round((new.produto_kz + new.envio_kz) * new.alfandega_pct / 100);
+  new.comissao_kz := round(new.produto_kz * new.comissao_pct / 100);
+  new.total_kz := new.produto_kz + new.envio_kz + new.alfandega_kz + new.comissao_kz + new.entrega_kz;
+  new.actualizado_em := now();
+  return new;
+end $$;

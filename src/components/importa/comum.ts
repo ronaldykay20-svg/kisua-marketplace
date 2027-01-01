@@ -30,6 +30,41 @@ export interface ProdutoLido {
   envio_usd?: number | null;
 }
 
+export const LOJAS = ["AliExpress", "Shein", "Amazon", "Outra loja"] as const;
+
+/** Um produto que o Adm pôs na montra. */
+export interface ProdutoMontra {
+  id: string;
+  loja: (typeof LOJAS)[number];
+  link: string;
+  titulo: string;
+  imagem: string | null;
+  preco_usd: number;
+  envio_usd: number | null;
+  opcoes: string[];
+  visivel: boolean;
+}
+
+export const paraPedido = (m: ProdutoMontra): ProdutoLido => ({
+  link: m.link, loja: m.loja, titulo: m.titulo, imagem: m.imagem, preco_usd: Number(m.preco_usd),
+  opcoes: m.opcoes.map((nome) => ({ nome, preco_usd: Number(m.preco_usd), disponivel: true })),
+  disponivel: null, aviso: null, envio_usd: m.envio_usd == null ? null : Number(m.envio_usd),
+});
+
+/** A montra; o Adm também recebe os produtos escondidos. */
+export const useMontra = (comEscondidos = false) =>
+  useQuery({
+    queryKey: ["importa_montra", comEscondidos],
+    staleTime: 60_000,
+    queryFn: async () => {
+      let q = bd.from("importa_montra").select("*").order("criado_em", { ascending: false }).limit(200);
+      if (!comEscondidos) q = q.eq("visivel", true);
+      const { data, error } = await q;
+      if (error) throw error;
+      return data as ProdutoMontra[];
+    },
+  });
+
 export type Estado = "pedido" | "confirmado" | "recusado" | "pago" | "comprado" | "enviado" | "entregue" | "cancelado";
 
 export interface Pedido {
