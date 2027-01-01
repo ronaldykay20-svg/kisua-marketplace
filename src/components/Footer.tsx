@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Facebook, Instagram, Youtube, Twitter, Linkedin, MessageCircle, Music2, MapPin, ShieldCheck, ChevronDown } from "lucide-react";
+import { Facebook, Instagram, Youtube, Twitter, Linkedin, MessageCircle, Music2, MapPin, ChevronDown, Truck, Wallet, Headset } from "lucide-react";
 import { useFeatureAccess } from "@/hooks/useFeatureAccess";
 
 const SOCIAL_DEFS = [
@@ -140,24 +140,39 @@ const Footer = () => {
   ];
 
   return (
-    <footer className="mt-8 bg-[#15110d] text-[#f5e6d3]">
-      <div className="container mx-auto px-4 py-10">
+    <footer className="mt-10 border-t-[3px] border-[#F97316] bg-[#2B1A10] text-[#f5e6d3]">
+      {/* Faixa das vantagens */}
+      <div className="bg-[#FFF6E9] text-[#3D1C08]">
+        <div className="container mx-auto px-4 py-4 grid grid-cols-3 gap-2">
+          {[
+            { Icon: Truck, t: "Entrega em todo o país", href: "/entrega-frete" },
+            { Icon: Wallet, t: "Pague na entrega", href: "/formas-pagamento" },
+            { Icon: Headset, t: "Ajuda quando precisas", href: "/ajuda" },
+          ].map(({ Icon, t, href }) => (
+            <Link key={t} to={href} className="flex flex-col md:flex-row items-center justify-center gap-1.5 md:gap-3 text-center">
+              <span className="flex w-11 h-11 rounded-full bg-[#F97316] text-white items-center justify-center"><Icon className="w-5 h-5" /></span>
+              <span className="text-[12px] md:text-[14px] font-extrabold leading-tight">{t}</span>
+            </Link>
+          ))}
+        </div>
+      </div>
+      <div className="container mx-auto px-4 py-8">
 
-        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8">
+        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-6">
           <div>
-            <div className="text-2xl font-extrabold tracking-tight text-white">
-              ZANGU
+            <div className="text-3xl font-extrabold tracking-tight text-white">
+              ZANGU<span className="text-[#F97316]">.</span>
             </div>
-            <p className="text-xs text-[#d9bfa5] mt-1">O marketplace de Angola.</p>
+            <p className="text-[13px] text-[#d9bfa5] mt-1">O marketplace de Angola.</p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <span className="inline-flex items-center gap-1.5 bg-white/10 rounded-full px-3 py-1.5 text-[11px] text-[#f0d6b8]">
-              <MapPin className="w-3.5 h-3.5" /> Luanda · Entregas em todo o país
-            </span>
-            <span className="inline-flex items-center gap-1.5 bg-white/10 rounded-full px-3 py-1.5 text-[11px] text-[#f0d6b8]">
-              <ShieldCheck className="w-3.5 h-3.5 text-secondary" /> Compra segura
-            </span>
-          </div>
+          <p className="inline-flex items-center gap-1.5 text-[12.5px] text-[#f0d6b8]">
+            <MapPin className="w-4 h-4 text-[#F97316]" /> Luanda · Entregas em todo o país
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2 mb-6 md:max-w-md">
+          <Link to="/criar-loja" className="h-12 rounded-md bg-[#F97316] text-white text-[14px] font-extrabold flex items-center justify-center">Abrir a minha loja</Link>
+          <Link to="/como-comprar" className="h-12 rounded-md border-2 border-white/30 text-white text-[14px] font-bold flex items-center justify-center">Como comprar</Link>
         </div>
 
         {/* Mobile: acordeão */}
@@ -203,7 +218,7 @@ const Footer = () => {
         )}
 
         <div className="border-t border-white/10 pt-5 flex flex-col sm:flex-row gap-2 sm:items-center sm:justify-between text-[11px] text-[#a07855]">
-          <p>© 2026 ZANGU · Todos os direitos reservados</p>
+          <p>© {new Date().getFullYear()} ZANGU · Todos os direitos reservados</p>
           <p className="flex items-center gap-1">🇦🇴 Feito em Angola com orgulho</p>
         </div>
 

@@ -35,34 +35,32 @@ const BottomNav = () => {
 
   return (
     <nav
-      className="fixed bottom-0 left-0 right-0 z-50 md:hidden border-t"
-      style={{ backgroundColor: "#F7F0E6", borderColor: "rgba(74,46,10,0.14)" }}
+      aria-label="Navegação principal"
+      className="fixed bottom-0 left-0 right-0 z-50 md:hidden border-t-[3px] border-[#F97316]"
+      style={{ backgroundColor: "#2B1A10" }}
     >
-      <div className="flex items-center justify-around h-14">
+      <div className="flex items-stretch h-14">
         {tabs.map(tab => {
           const isActive = location.pathname === tab.path;
           return (
             <button
               key={tab.label}
               onClick={() => navigate(tab.path)}
-              className="relative flex flex-col items-center gap-0.5 py-1 px-3 transition-opacity"
+              aria-current={isActive ? "page" : undefined}
+              className="flex-1 flex flex-col items-center justify-center gap-0.5 active:scale-95 transition-transform"
             >
-              <tab.icon
-                className="w-5 h-5"
-                style={{ color: isActive ? "#4A2E0A" : "rgba(74,46,10,0.45)" }}
-              />
-              {tab.badge > 0 && (
-                <span
-                  className="absolute -top-0.5 left-1/2 translate-x-1 min-w-[16px] h-4 rounded-full text-white text-[8px] font-black flex items-center justify-center px-0.5"
-                  style={{ background: "#E53935" }}
-                >
-                  {tab.badge > 9 ? "9+" : tab.badge}
-                </span>
-              )}
-              <span
-                className="text-[10px] font-medium"
-                style={{ color: isActive ? "#4A2E0A" : "rgba(74,46,10,0.45)" }}
-              >
+              <span className="relative flex items-center justify-center w-11 h-7 rounded-full transition-colors" style={{ background: isActive ? "#F97316" : "transparent" }}>
+                <tab.icon className="w-5 h-5" style={{ color: isActive ? "#FFFFFF" : "#CDB9A6" }} />
+                {tab.badge > 0 && (
+                  <span
+                    className="absolute -top-1 right-0 min-w-[16px] h-4 rounded-full text-white text-[9px] font-black flex items-center justify-center px-1 border border-[#2B1A10]"
+                    style={{ background: "#E53935" }}
+                  >
+                    {tab.badge > 9 ? "9+" : tab.badge}
+                  </span>
+                )}
+              </span>
+              <span className="text-[10.5px] font-semibold leading-none" style={{ color: isActive ? "#FFFFFF" : "#CDB9A6" }}>
                 {tab.label}
               </span>
             </button>

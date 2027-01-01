@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { ChevronLeft, ChevronRight, ShoppingCart } from "lucide-react";
+import { ChevronLeft, ChevronRight, ShoppingCart, Truck } from "lucide-react";
+import Historias from "@/components/home/Historias";
 import { supabase } from "@/integrations/supabase/client";
 import { useAddToCart } from "@/hooks/useCartActions";
 import { useAuth } from "@/contexts/AuthContext";
@@ -236,7 +237,9 @@ const Titulo = ({ children, img, onMore, more = "Ver tudo" }: { children: React.
 );
 
 // ── Cartão de produto ────────────────────────────────────────────────────
-const Cartao = ({ p }: { p: P }) => {
+// Promoção forte e entrega grátis têm cartão próprio (moldura e faixa), para
+// se distinguirem dos restantes sem desalinhar a fila.
+export const Cartao = ({ p, grelha = false }: { p: P; grelha?: boolean }) => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const add = useAddToCart();
@@ -245,30 +248,41 @@ const Cartao = ({ p }: { p: P }) => {
     if (!user) { navigate("/auth"); return; }
     add.mutate({ productId: p.id, quantity: 1 });
   };
+  const tipo = p.free_shipping ? "gratis" : (p.discount_percent || 0) >= 20 ? "promo" : "normal";
+  const cor = tipo === "promo" ? RED : tipo === "gratis" ? "#158A4A" : null;
+  const poupa = tipo === "promo" && p.old_price && p.old_price > p.price ? p.old_price - p.price : 0;
   return (
     <div role="link" tabIndex={0} onClick={() => navigate(`/produto/${p.id}`)}
       onKeyDown={(e) => { if (e.key === "Enter" && e.target === e.currentTarget) navigate(`/produto/${p.id}`); }}
-      className="flex-shrink-0 w-[158px] md:w-[196px] snap-start cursor-pointer group flex flex-col">
-      <div className="relative aspect-square rounded-lg overflow-hidden bg-[#F5F5F5]">
+      className={`${grelha ? "w-full min-w-0" : "flex-shrink-0 w-[160px] md:w-[198px] snap-start"} cursor-pointer group flex flex-col rounded-lg overflow-hidden border-2`}
+      style={{ borderColor: cor || "transparent", background: tipo === "promo" ? "#FFF4F4" : tipo === "gratis" ? "#F0FAF4" : undefined }}>
+      <div className="relative aspect-square overflow-hidden bg-[#F5F5F5]">
         <img src={p.image_url || "/placeholder.svg"} alt={p.title} loading="lazy" className="w-full h-full object-contain mix-blend-multiply transition-transform duration-300 md:group-hover:scale-105" />
+        {cor && (
+          <span className="absolute top-0 inset-x-0 flex items-center justify-center gap-1 h-6 text-[11px] font-extrabold uppercase tracking-wide text-white" style={{ background: cor }}>
+            {tipo === "promo" ? <>Promoção -{p.discount_percent}%</> : <><Truck className="w-3.5 h-3.5" />Entrega grátis</>}
+          </span>
+        )}
         <button aria-label={`Pôr ${p.title} no carrinho`} onClick={comprar} disabled={add.isPending}
           className="absolute bottom-2 right-2 w-9 h-9 rounded-full bg-white shadow-md border flex items-center justify-center active:scale-90 transition-transform" style={{ borderColor: LINK }}>
           <ShoppingCart className="w-4 h-4" style={{ color: LINK }} />
         </button>
       </div>
-      <h3 className="mt-1.5 text-[13px] md:text-[14px] leading-snug text-gray-800 line-clamp-2 min-h-[36px]">{p.title}</h3>
-      <p className="mt-1 flex items-baseline gap-x-1.5 gap-y-1 flex-wrap">
-        <span className="text-[17px] font-extrabold leading-none whitespace-nowrap" style={{ color: RED }}>{kz(p.price)}</span>
-        {!!p.discount_percent && <span className="text-[11px] font-bold leading-none px-1 py-0.5 rounded" style={{ color: RED, background: "#FDECEE" }}>-{p.discount_percent}%</span>}
-        {p.old_price && <span className="text-[11px] leading-none text-gray-400 line-through whitespace-nowrap">{kz(p.old_price)}</span>}
-      </p>
-      <p className="mt-1.5 flex items-center gap-1.5 flex-wrap text-[11px] leading-none text-gray-500">
-        {!!p.total_reviews && !!p.rating && (
-          <span><span style={{ color: "#F5A623" }}>★</span> {Number(p.rating).toFixed(1)} <span style={{ color: LINK }}>({p.total_reviews})</span></span>
-        )}
-        <span className="px-1 py-0.5 rounded font-semibold" style={{ background: "#FFF3C4", color: "#6B4E00" }}>Pague na entrega</span>
-        {p.free_shipping && <span className="font-semibold" style={{ color: "#1F8A4C" }}>Frete grátis</span>}
-      </p>
+      <div className={cor ? "px-1.5 pb-1.5" : "pb-1.5"}>
+        <h3 className="mt-1.5 text-[13px] md:text-[14px] leading-snug text-gray-800 line-clamp-2 min-h-[36px]">{p.title}</h3>
+        <p className="mt-1 flex items-baseline gap-x-1.5 gap-y-1 flex-wrap">
+          <span className="text-[17px] font-extrabold leading-none whitespace-nowrap" style={{ color: RED }}>{kz(p.price)}</span>
+          {tipo !== "promo" && !!p.discount_percent && <span className="text-[11px] font-bold leading-none px-1 py-0.5 rounded" style={{ color: RED, background: "#FDECEE" }}>-{p.discount_percent}%</span>}
+          {p.old_price && <span className="text-[11px] leading-none text-gray-400 line-through whitespace-nowrap">{kz(p.old_price)}</span>}
+        </p>
+        {!!poupa && <p className="mt-1 text-[12px] font-extrabold leading-tight" style={{ color: RED }}>Poupas {kz(poupa)}</p>}
+        <p className="mt-1.5 flex items-center gap-1.5 flex-wrap text-[11px] leading-none text-gray-500">
+          {!!p.total_reviews && !!p.rating && (
+            <span><span style={{ color: "#F5A623" }}>★</span> {Number(p.rating).toFixed(1)} <span style={{ color: LINK }}>({p.total_reviews})</span></span>
+          )}
+          <span className="px-1 py-0.5 rounded font-semibold" style={{ background: "#FFF3C4", color: "#6B4E00" }}>Pague na entrega</span>
+        </p>
+      </div>
     </div>
   );
 };
@@ -326,6 +340,7 @@ const Vitrine = () => {
       <>
         <HeroMovel lojas={lojas} products={products} />
         <div className="pdp-body relative z-10 -mt-4 rounded-t-lg bg-background px-3 pt-3">
+          <Historias lojas={lojas} products={products} className="mb-2" />
           <Vantagens className="grid" />
         </div>
       </>
@@ -337,20 +352,18 @@ const Vitrine = () => {
         <span aria-hidden className="h-[3px] flex-1 min-w-[12px] rounded-full bg-[#F97316]" />
       </p>
 
+      {!movel && <Historias lojas={lojas} products={products} className="mb-3" />}
       {!movel && <Destaque lojas={lojas} />}
 
       <section className="mt-4 md:mt-6" aria-label="Categorias">
         <Titulo more="Ver todas" onMore={() => navigate("/categorias")}>Categorias</Titulo>
-        <div className="grid grid-rows-2 grid-flow-col auto-cols-[104px] md:grid-rows-none md:grid-flow-row md:grid-cols-8 md:auto-cols-auto gap-2 md:gap-3 overflow-x-auto scrollbar-hide snap-x -mx-3 px-3 scroll-px-3 md:mx-0 md:px-0">
+        <div className="grid grid-rows-2 grid-flow-col auto-cols-[84px] md:grid-rows-none md:grid-flow-row md:grid-cols-10 md:auto-cols-auto gap-2 md:gap-3 overflow-x-auto scrollbar-hide snap-x -mx-3 px-3 scroll-px-3 md:mx-0 md:px-0">
           {(cats.length ? cats : Array.from({ length: 10 }, () => null)).map((c, n) => c ? (
-            <button key={c.id} onClick={() => navigate(`/categoria/${encodeURIComponent(c.name)}`)} className="snap-start flex flex-col rounded-lg overflow-hidden group active:scale-[0.97] transition-transform">
-              <span className="relative block w-full aspect-square overflow-hidden bg-[#FFF3E0]">
-                <span aria-hidden className="absolute inset-[9%] rounded-full bg-[#FDDDB0]" />
-                <img src={c.image_url!} alt="" loading="lazy" className="absolute left-[7%] top-[7%] w-[86%] h-[86%] object-contain drop-shadow-[0_4px_4px_rgba(61,28,8,0.28)] transition-transform duration-300 md:group-hover:scale-110" />
-              </span>
-              <span className="flex flex-1 items-center justify-center w-full min-h-[40px] px-1 border-t-[3px] border-[#F97316] bg-[#3D1C08] text-[12px] md:text-[13px] font-bold text-center leading-tight text-white">{c.name}</span>
+            <button key={c.id} onClick={() => navigate(`/categoria/${encodeURIComponent(c.name)}`)} aria-label={c.name} title={c.name}
+              className="snap-start block aspect-square rounded-lg overflow-hidden bg-[#F5F3F0] p-1.5 group active:scale-[0.96] transition-transform">
+              <img src={c.image_url!} alt="" loading="lazy" className="w-full h-full object-contain transition-transform duration-300 md:group-hover:scale-110" />
             </button>
-          ) : <span key={n} className="block h-[142px] rounded-lg bg-[#f4ede4]" />)}
+          ) : <span key={n} className="block aspect-square rounded-lg bg-[#F5F3F0]" />)}
         </div>
       </section>
 

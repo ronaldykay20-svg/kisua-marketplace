@@ -4,7 +4,6 @@ import FeaturedSellers from "@/components/FeaturedSellers";
 import RecommendedProducts from "@/components/RecommendedProducts";
 import PromoProductCards from "@/components/PromoProductCards";
 import SavingsGrid from "@/components/SavingsGrid";
-import GroupedVideoStories from "@/components/GroupedVideoStories";
 import InfiniteProducts from "@/components/InfiniteProducts";
 import Vitrine from "@/components/home/Vitrine";
 import LiveActivityTicker from "@/components/LiveActivityTicker";
@@ -137,9 +136,6 @@ const MobileLayout = () => {
           <HomeBannerSlot slot={8} device="mobile" />
         </LazySection>
       )}
-      <LazySection estimatedHeight={1}>
-        <GroupedVideoStories />
-      </LazySection>
       {(bannersLoading || occupiedSlots.has(9)) && (
         <LazySection estimatedHeight={280}>
           <HomeBannerSlot slot={9} device="mobile" />
@@ -243,15 +239,7 @@ const TabletLayout = () => {
           <PromoProductCards />
         </div>
       </LazySection>
-      {/* Slot 208 fica sempre junto ao GroupedVideoStories, que tem
-          conteúdo próprio — o slot em si simplesmente não aparece se
-          estiver vazio, sem afetar a altura da linha. */}
-      <LazySection estimatedHeight={480} rootMargin="80px">
-        <div className="grid grid-cols-2 gap-3 mt-3">
-          <HomeBannerSlot slot={208} device="tablet" compact />
-          <GroupedVideoStories />
-        </div>
-      </LazySection>
+      <HomeBannerSlot slot={208} device="tablet" compact />
       {(bannersLoading || occupiedSlots.has(209)) && (
         <LazySection estimatedHeight={280}>
           <HomeBannerSlot slot={209} device="tablet" />
@@ -352,11 +340,6 @@ const DesktopLayout = () => {
               <HomeBannerSlot slot={308} device="desktop" />
             </LazySection>
           )}
-          <LazySection estimatedHeight={1} rootMargin="80px">
-            <div className="mt-4">
-              <GroupedVideoStories />
-            </div>
-          </LazySection>
           {(bannersLoading || occupiedSlots.has(309)) && (
             <LazySection estimatedHeight={280}>
               <HomeBannerSlot slot={309} device="desktop" />

@@ -20,7 +20,7 @@ type Tab = "produtos" | "pedidos" | "stories" | "leiloes" | "entregas" | "cupons
 const SellerDashboard = () => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const [tab, setTab] = useState<Tab>("produtos");
+  const [tab, setTab] = useState<Tab>(() => (new URLSearchParams(window.location.search).get("tab") === "stories" ? "stories" : "produtos"));
   const [showForm, setShowForm] = useState(false);
   const [showImport, setShowImport] = useState(false);
   const [editingProduct, setEditingProduct] = useState<any>(null);
