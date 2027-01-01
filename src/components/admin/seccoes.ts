@@ -1,3 +1,4 @@
+import { IMPORTA_LIGADO } from "@/components/importa/ligado";
 import {
   LayoutDashboard, ShoppingBag, Banknote, Ticket, Gavel, Wallet, FolderTree, FileSpreadsheet, Building2,
   UsersRound, Crown, Store, UserCheck, Truck, Gift, PackageCheck, ImageIcon, Megaphone, PartyPopper,
@@ -24,7 +25,7 @@ export const GRUPOS: Grupo[] = [
     seccoes: [
       { key: "encomendas", label: "Encomendas", desc: "Acompanha cada pedido e muda o estado.", icon: ShoppingBag },
       { key: "compras", label: "Compras a fazer", desc: "O que vendeste e tens de ir comprar noutra loja.", icon: ShoppingCart },
-      { key: "importa", label: "Importa Connosco", desc: "Pedidos de fora: confirmar, taxas e câmbio.", icon: Plane },
+      ...(IMPORTA_LIGADO ? [{ key: "importa", label: "Importa Connosco", desc: "Pedidos de fora: confirmar, taxas e câmbio.", icon: Plane }] : []),
       { key: "todas_encomendas", label: "Todos os detalhes", desc: "Encomendas com fornecedores e custos.", icon: ListOrdered, rota: "/admin/encomendas" },
       { key: "pagamentos", label: "Pagamentos", desc: "Confirma ou recusa os comprovativos.", icon: Banknote },
       { key: "contas", label: "Contas de pagamento", desc: "IBAN e Multicaixa que o cliente vê.", icon: Wallet, rota: "/admin/contas-pagamento" },

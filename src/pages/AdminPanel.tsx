@@ -1,3 +1,4 @@
+import { IMPORTA_LIGADO } from "@/components/importa/ligado";
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { BookOpen, ChevronRight, ExternalLink, Home, LayoutGrid, PartyPopper, Shield, X } from "lucide-react";
@@ -151,7 +152,7 @@ const AdminPanel = () => {
               {tab === "encomendas"   && <AdminOrdersTab />}
               {tab === "pagamentos"   && <AdminPaymentReviewTab />}
               {tab === "compras"      && <ComprasOrigem />}
-              {tab === "importa" && isAdmin && <ImportaAdmin />}
+              {IMPORTA_LIGADO && tab === "importa" && isAdmin && <ImportaAdmin />}
               {tab === "banners"      && <AdminBannersTab />}
               {tab === "presentes"    && <AdminPresentesTab />}
               {tab === "definicoes"   && <AdminSettingsTab />}

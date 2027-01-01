@@ -21,6 +21,7 @@ import entregaMotaImg from "@/assets/product-page/entrega-mota.webp";
 import payEntregaImg from "@/assets/product-page/entrega-dinheiro.webp";
 import garantiaImg from "@/assets/product-badges/garantia.webp";
 import suporteImg from "@/assets/product-badges/suporte.webp";
+import { IMPORTA_LIGADO } from "@/components/importa/ligado";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Vitrine da página inicial: destaque rotativo, categorias com imagem,
@@ -208,7 +209,7 @@ const Atalhos = ({ className = "" }: { className?: string }) => {
   const navigate = useNavigate();
   const arrasto = useArrasto<HTMLDivElement>();
   const fichas = [
-    { t: "Importa Connosco", Icone: Plane, cor: "#0053E2", abrir: () => navigate("/importa-connosco") },
+    ...(IMPORTA_LIGADO ? [{ t: "Importa Connosco", Icone: Plane, cor: "#0053E2", abrir: () => navigate("/importa-connosco") }] : []),
     { t: "Promoções", Icone: Percent, cor: "#E62E3C", abrir: () => navigate("/promocoes") },
     { t: "Entrega grátis", Icone: Truck, cor: "#158A4A", abrir: () => filtrar("gratis") },
     { t: "Até 10 000 Kz", Icone: Wallet, cor: "#0053E2", abrir: () => filtrar("barato") },

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes, useLocation, Outlet } from "react-router-dom";
+import { BrowserRouter, Route, Routes, useLocation, Outlet, Navigate } from "react-router-dom";
 import { useEffect, Suspense } from "react";
 import { paginaLazy } from "@/lib/paginaLazy";
 import { TEAM_ROLES } from "@/hooks/useUserRole";
@@ -24,6 +24,7 @@ import ProtectedRoute from "./components/ProtectedRoute.tsx";
 
 // A home continua no bundle principal (é a primeira coisa que se vê).
 import Index from "./pages/Index.tsx";
+import { IMPORTA_LIGADO } from "@/components/importa/ligado";
 
 // ── Code splitting ────────────────────────────────────────────────────────
 // Antes, TODAS as páginas (admin, painéis, checkout, etc.) eram importadas de
@@ -211,7 +212,7 @@ const App = () => (
               <Route path="/departamento/:slug" element={<Departamento />} />
               <Route path="/categoria/:nome" element={<CategoriaDetalhe />} />
               <Route path="/promocoes" element={<Promocoes />} />
-              <Route path="/importa-connosco" element={<ImportaConnosco />} />
+              <Route path="/importa-connosco" element={IMPORTA_LIGADO ? <ImportaConnosco /> : <Navigate to="/" replace />} />
               <Route path="/cupoes" element={<Cupoes />} />
               <Route path="/campanha/:slug" element={<Campanha />} />
               <Route path="/conta" element={<ProtectedRoute><MinhaConta /></ProtectedRoute>} />

@@ -11,6 +11,7 @@ import { useFeatureAccess } from "@/hooks/useFeatureAccess";
 import { useVitrine } from "@/components/home/dados";
 import { DEPARTAMENTOS } from "@/lib/departamentos";
 import { contacto } from "@/lib/telefone";
+import { IMPORTA_LIGADO } from "@/components/importa/ligado";
 
 // Cores e formas do desenho: creme e branco, com o castanho só nas barras principais
 const LETRA = { fontFamily: "'Inter', sans-serif" };
@@ -142,7 +143,7 @@ const MenuLateral = ({ fechar, afiliado }: { fechar: () => void; afiliado?: bool
     { nome: "Cupões", para: "/cupoes", img: "cupoes" },
   ];
   const explorar: { nome: string; para: string; img?: string; Icone?: LucideIcon; cor?: string }[] = [
-    { nome: "Importa Connosco", para: "/importa-connosco", Icone: Plane, cor: "#0053E2" },
+    ...(IMPORTA_LIGADO ? [{ nome: "Importa Connosco", para: "/importa-connosco", Icone: Plane, cor: "#0053E2" }] : []),
     { nome: "Promoções", para: "/promocoes", img: "promocoes" },
     { nome: "Lojas", para: "/empresas", img: "lojas" },
     { nome: "Vendedores", para: "/vendedores", img: "vendedores" },
