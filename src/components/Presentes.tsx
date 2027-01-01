@@ -133,7 +133,7 @@ const Presentes = () => {
           <span aria-hidden className="absolute inset-0 rounded-full border-[3px] border-[#F97316] pointer-events-none" style={{ animation: "zg-onda 1.6s ease-out infinite" }} />
           <button aria-label="Abrir presente" style={{ animation: "zg-saltar 1.8s ease-in-out infinite" }} onPointerDown={baixar} onPointerMove={mover} onPointerUp={largar} onPointerCancel={() => { arrasto.current = null; }}
             onClick={(e) => { if (e.detail === 0) setJanela(true); }}
-            className="relative touch-none block w-12 h-12 rounded-full bg-white shadow-[0_6px_18px_rgba(61,28,8,0.35)] border-2 border-[#F97316]">
+            className="relative touch-none block w-10 h-10 rounded-full bg-white shadow-[0_4px_12px_rgba(61,28,8,0.28)] border-2 border-[#F97316]">
             <span className="block" style={{ animation: "zg-abanar 3s infinite" }}><Caixa className="w-full h-full p-1.5" /></span>
           </button>
           <button aria-label="Esconder o presente" onClick={() => { gravar("presente_escondido", hoje()); setEscondida(true); }}

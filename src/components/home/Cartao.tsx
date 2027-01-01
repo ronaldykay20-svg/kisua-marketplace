@@ -52,15 +52,15 @@ const CartaoFila = ({ p, branco }: PropsCartao) => {
         {desconto > 0 && <span className="zg-brilho absolute left-0 top-2.5 pl-1.5 pr-2 py-0.5 rounded-r-full bg-[#E62E3C] text-white text-[11px] font-extrabold">-{desconto}%</span>}
         <Coracao id={p.id} titulo={p.title} className="top-1 right-1" />
         <button onClick={comprar} disabled={ocupado} aria-label={`Pôr ${p.title} no carrinho`}
-          className="absolute right-1.5 bottom-1.5 w-10 h-10 rounded-full bg-white flex items-center justify-center shadow-[0_3px_10px_rgba(60,30,5,0.2)] active:scale-90 transition-transform">
-          <Carro tipo={feito ? "junto" : "juntar"} className="h-[23px]" />
+          className="absolute right-1.5 bottom-1.5 w-9 h-9 rounded-full bg-white flex items-center justify-center shadow-[0_3px_10px_rgba(60,30,5,0.2)] active:scale-90 transition-transform">
+          <Carro tipo={feito ? "junto" : "juntar"} className="h-[19px]" />
         </button>
       </div>
       <p className="mt-2 flex items-baseline gap-1.5 whitespace-nowrap">
-        <span className="text-[17px] md:text-[19px] font-extrabold leading-tight text-[#14100c]">{kz(p.price)}</span>
+        <span className="text-[18px] md:text-[19px] font-extrabold leading-tight text-[#14100c]">{kz(p.price)}</span>
         {antes && <span className="text-[11.5px] text-gray-400 line-through">{kz(antes).replace(" Kz", "")}</span>}
       </p>
-      <h3 className="mt-0.5 text-[13px] md:text-[14px] leading-snug text-[#4a423c] line-clamp-2">{p.title}</h3>
+      <h3 className="mt-0.5 text-[14px] leading-snug text-[#3d3530] line-clamp-2">{p.title}</h3>
       <p className="mt-0.5 text-[11.5px] leading-tight text-gray-500 truncate">
         {p.zonaGratis ? <span className="font-bold text-[#158A4A]">Entrega grátis</span>
           : p.total_reviews && p.rating ? <Estrelas p={p} />
@@ -95,14 +95,14 @@ const CartaoGrelha = ({ p }: { p: P }) => {
         <img src={p.image_url || "/placeholder.svg"} alt={p.title} loading="lazy" decoding="async" className="w-full h-full object-contain mix-blend-multiply transition-transform duration-300 md:group-hover:scale-105" />
         <Coracao id={p.id} titulo={p.title} className="top-1.5 right-1.5" />
         <button aria-label={`Pôr ${p.title} no carrinho`} onClick={comprar} disabled={ocupado}
-          className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-white shadow-[0_3px_10px_rgba(60,30,5,0.22)] flex items-center justify-center active:scale-90 transition-transform">
-          <Carro tipo={feito ? "junto" : "juntar"} className="h-[23px]" />
+          className="absolute bottom-1.5 right-1.5 w-9 h-9 rounded-full bg-white shadow-[0_3px_10px_rgba(60,30,5,0.22)] flex items-center justify-center active:scale-90 transition-transform">
+          <Carro tipo={feito ? "junto" : "juntar"} className="h-[19px]" />
         </button>
       </div>
 
       <div className="mt-1.5 flex items-stretch min-h-[48px] rounded-[4px] overflow-hidden" style={{ background: s.fundo }}>
         <div className="flex-1 min-w-0 flex flex-col justify-center pl-2 py-1">
-          <span className="text-[16.5px] md:text-[19px] font-extrabold leading-tight whitespace-nowrap" style={{ color: s.preco }}>{kz(p.price)}</span>
+          <span className="text-[17.5px] md:text-[19px] font-extrabold leading-tight whitespace-nowrap" style={{ color: s.preco }}>{kz(p.price)}</span>
           {restam ? <span className="text-[11.5px] font-bold leading-tight" style={{ color: "#C2410C" }}>{restam === 1 ? "Só resta 1" : `Apenas ${restam} restantes`}</span>
             : p.old_price ? <span className="text-[11.5px] leading-tight text-gray-500 line-through">{kz(p.old_price)}</span> : null}
         </div>
@@ -115,7 +115,7 @@ const CartaoGrelha = ({ p }: { p: P }) => {
         </div>
       </div>
 
-      <h3 className="mt-1.5 text-[13.5px] md:text-[14px] font-medium leading-snug text-[#1f1a16] line-clamp-2">{p.title}</h3>
+      <h3 className="mt-1.5 text-[14px] font-medium leading-snug text-[#1f1a16] line-clamp-2">{p.title}</h3>
       {p.zonaGratis
         ? <p className="mt-0.5 text-[12px] font-extrabold leading-tight text-[#158A4A] truncate">Entrega grátis {p.zonaGratis.charAt(0).toLowerCase() + p.zonaGratis.slice(1)}</p>
         : <p className="mt-0.5 text-[12px] leading-tight text-gray-500 truncate">Pague na entrega</p>}

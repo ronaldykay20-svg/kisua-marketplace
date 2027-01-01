@@ -67,7 +67,7 @@ const HomeHeaderMovel = ({ logo, unread, cartCount, onMenu, onBell, onSearch }: 
       }}
     >
       <div className="relative flex items-center h-14 px-2">
-        <Icone label="Menu" onClick={onMenu}><Menu className="w-7 h-7" /></Icone>
+        <Icone label="Menu" onClick={onMenu}><Menu className="w-6 h-6" /></Icone>
         {solid ? (
           <div className="flex-1 min-w-0 flex mx-1">{campo(false)}</div>
         ) : (
@@ -81,7 +81,7 @@ const HomeHeaderMovel = ({ logo, unread, cartCount, onMenu, onBell, onSearch }: 
           </>
         )}
         <Icone label="Favoritos" onClick={() => navigate("/favoritos")}><Heart className="w-6 h-6" /></Icone>
-        <Icone label="Carrinho" onClick={() => navigate("/carrinho")} badge={cartCount}><Carro className="h-[26px]" /></Icone>
+        <Icone label="Carrinho" onClick={() => navigate("/carrinho")} badge={cartCount}><Carro className="h-[24px]" /></Icone>
       </div>
 
       {open && !solid && <div className="flex px-3 pb-2">{campo(true)}</div>}

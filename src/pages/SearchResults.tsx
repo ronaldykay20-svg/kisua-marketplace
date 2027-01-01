@@ -295,7 +295,7 @@ const SearchResults = () => {
             </BotaoFoto>
           </form>
           <button aria-label="Carrinho" onClick={() => navigate("/carrinho")} className="relative w-10 h-10 flex items-center justify-center" style={{ color: BROWN }}>
-            <Carro className="h-[26px]" />
+            <Carro className="h-[24px]" />
             {!!noCarrinho && <span className="absolute top-0.5 right-0 min-w-[17px] h-[17px] px-1 rounded-full text-[10px] font-bold text-white flex items-center justify-center bg-[#E8531F]">{noCarrinho > 9 ? "9+" : noCarrinho}</span>}
           </button>
         </div>

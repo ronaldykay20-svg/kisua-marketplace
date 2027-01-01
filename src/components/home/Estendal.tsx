@@ -73,8 +73,8 @@ const Etiqueta = ({ p, n, tom }: { p: P; n: number; tom: Tom }) => {
             <img src={p.image_url || "/placeholder.svg"} alt={p.title} loading="lazy" decoding="async" draggable={false} className="w-full h-full object-contain p-2" />
             <Coracao id={p.id} titulo={p.title} className="top-1 right-1" />
             <button onClick={comprar} disabled={ocupado} aria-label={`Pôr ${p.title} no carrinho`}
-              className="absolute right-1.5 bottom-1.5 w-10 h-10 rounded-full bg-white flex items-center justify-center shadow-[0_3px_10px_rgba(60,30,5,0.22)] active:scale-90 transition-transform">
-              <Carro tipo={feito ? "junto" : "juntar"} className="h-[23px]" />
+              className="absolute right-1.5 bottom-1.5 w-9 h-9 rounded-full bg-white flex items-center justify-center shadow-[0_3px_10px_rgba(60,30,5,0.22)] active:scale-90 transition-transform">
+              <Carro tipo={feito ? "junto" : "juntar"} className="h-[19px]" />
             </button>
           </div>
           <div className="px-2.5 pt-2">

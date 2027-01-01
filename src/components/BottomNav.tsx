@@ -52,8 +52,8 @@ const BottomNav = () => {
             >
               <span data-cesto={tab.path === "/carrinho" ? "" : undefined} className="relative flex items-center justify-center w-11 h-7 rounded-[6px] transition-colors" style={{ background: isActive && tab.path !== "/carrinho" ? "#F97316" : "transparent" }}>
                 {tab.path === "/carrinho"
-                  ? <Carro tipo={isActive ? "activo" : "carrinho"} className={isActive ? "h-[30px]" : "h-[25px]"} />
-                  : <tab.icon className="w-5 h-5" style={{ color: isActive ? "#FFFFFF" : "#CDB9A6" }} />}
+                  ? <Carro tipo={isActive ? "activo" : "carrinho"} className={isActive ? "h-[27px]" : "h-[23px]"} />
+                  : <tab.icon className="w-[23px] h-[23px]" style={{ color: isActive ? "#FFFFFF" : "#CDB9A6" }} />}
                 {tab.badge > 0 && (
                   <span
                     key={tab.badge}
