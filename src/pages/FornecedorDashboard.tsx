@@ -147,7 +147,7 @@ const SupplierProductForm = ({
       for (const file of Array.from(files)) {
         const ext = file.name.split(".").pop();
         const path = `supplier_products/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-        const { error } = await supabase.storage.from("products").upload(path, file);
+        const { error } = await supabase.storage.from("products").upload(path, file, { cacheControl: "31536000" });
         if (error) throw error;
         const { data } = supabase.storage.from("products").getPublicUrl(path);
         setMedia(prev => [...prev, { url: data.publicUrl, is_cover: prev.length === 0 }]);

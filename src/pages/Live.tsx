@@ -372,7 +372,7 @@ const NewProductInline = ({
       for (const file of Array.from(files)) {
         const ext = file.name.split(".").pop();
         const path = `products/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-        const { error } = await supabase.storage.from(STORAGE_BUCKETS.products).upload(path, file);
+        const { error } = await supabase.storage.from(STORAGE_BUCKETS.products).upload(path, file, { cacheControl: "31536000" });
         if (error) throw error;
         const { data } = supabase.storage.from(STORAGE_BUCKETS.products).getPublicUrl(path);
         setMedia(prev => [...prev, { url: data.publicUrl, type, is_cover: prev.length === 0, sort_order: prev.length }]);
@@ -391,7 +391,7 @@ const NewProductInline = ({
     try {
       const ext = file.name.split(".").pop();
       const path = `products/variants/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-      const { error } = await supabase.storage.from(STORAGE_BUCKETS.products).upload(path, file);
+      const { error } = await supabase.storage.from(STORAGE_BUCKETS.products).upload(path, file, { cacheControl: "31536000" });
       if (error) throw error;
       const { data } = supabase.storage.from(STORAGE_BUCKETS.products).getPublicUrl(path);
       setVariants(prev => prev.map(v => v._tempId === tempId ? { ...v, image_url: data.publicUrl } : v));

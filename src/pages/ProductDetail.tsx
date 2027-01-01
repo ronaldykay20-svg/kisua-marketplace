@@ -2748,7 +2748,7 @@ const ProductReviewsSection = ({ productId, product, dbReviews, userOrders, pend
       for (const file of toUpload) {
         const ext = file.name.split(".").pop();
         const path = `reviews/${user!.id}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
-        const { error } = await supabase.storage.from("products").upload(path, file);
+        const { error } = await supabase.storage.from("products").upload(path, file, { cacheControl: "31536000" });
         if (error) throw error;
         const { data } = supabase.storage.from("products").getPublicUrl(path);
         uploaded.push(data.publicUrl);

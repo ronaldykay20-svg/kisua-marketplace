@@ -34,7 +34,7 @@ const RODA = ["moda", "cozinha", "gaming", "audio", "beleza", "computadores"];
 export const tomDe = (chave: string, n = 0): Tom => TONS[chave] || TONS[RODA[n % RODA.length]];
 
 // Onde o preço fica entre os produtos da mesma categoria
-export interface Nivel { n: number; t: string }
+export interface Nivel { n: number; t: string; curto: string }
 export const nivelDePreco = (products: P[]) => {
   const porCat = new Map<string, number[]>();
   products.forEach((p) => {
@@ -47,7 +47,8 @@ export const nivelDePreco = (products: P[]) => {
     const g = p.category_id ? porCat.get(p.category_id) : undefined;
     if (!g || g.length < 4 || g[0] === g[g.length - 1]) return null;
     const r = Math.min(1, g.filter((v) => v < Number(p.price)).length / (g.length - 1));
-    return { n: 1 + Math.round(r * 4), t: r <= 0.25 ? "Dos mais em conta" : r < 0.7 ? "Preço médio" : "Gama alta" };
+    const [t, curto] = r <= 0.25 ? ["Dos mais em conta", "em conta"] : r < 0.7 ? ["Preço médio", "médio"] : ["Gama alta", "topo"];
+    return { n: 1 + Math.round(r * 4), t, curto };
   };
 };
 
@@ -87,7 +88,7 @@ const Etiqueta = ({ p, n, tom, loja, nivel }: { p: P; n: number; tom: Tom; loja?
         <div role="link" tabIndex={0} onClick={abrir} onKeyDown={(e) => { if (e.key === "Enter" && e.target === e.currentTarget) abrir(); }}
           className="relative flex-1 flex flex-col cursor-pointer" style={{ background: tom.fundo, clipPath: FORMA }}>
           <div className="relative aspect-square" style={{ background: "radial-gradient(circle at 50% 52%, #fff 0 48%, rgba(255,255,255,0) 72%)" }}>
-            <img src={p.image_url || "/placeholder.svg"} alt={p.title} loading="lazy" draggable={false} className="w-full h-full object-contain p-2.5 pt-4 mix-blend-multiply" />
+            <img src={p.image_url || "/placeholder.svg"} alt={p.title} loading="lazy" decoding="async" draggable={false} className="w-full h-full object-contain p-2.5 pt-4 mix-blend-multiply" />
             <Coracao id={p.id} titulo={p.title} className="top-2 right-2" />
           </div>
 
@@ -146,10 +147,11 @@ const Etiqueta = ({ p, n, tom, loja, nivel }: { p: P; n: number; tom: Tom; loja?
 };
 
 const Estendal = ({ items, tom, lojaDe, nivel, fim }: {
-  items: P[]; tom: Tom; lojaDe?: Map<string, Loja>; nivel?: (p: P) => Nivel | null;
+  items: P[]; tom: Tom | ((p: P) => Tom); lojaDe?: Map<string, Loja>; nivel?: (p: P) => Nivel | null;
   fim?: { t: string; abrir: () => void };
 }) => {
   const arrasto = useArrasto<HTMLDivElement>();
+  const corFim = typeof tom === "function" ? "#4a2812" : tom.tinta;
   const el = useRef<HTMLDivElement | null>(null);
   const antes = useRef(0);
   const parar = useRef(0);
@@ -181,15 +183,15 @@ const Estendal = ({ items, tom, lojaDe, nivel, fim }: {
       className="flex items-stretch overflow-x-auto scrollbar-hide snap-x -mx-3 px-1.5 scroll-px-1.5 md:mx-0 md:px-0 md:scroll-px-0 pb-3"
     >
       {items.map((p, n) => (
-        <Etiqueta key={p.id} p={p} n={n} tom={tom} loja={lojaDe?.get((p.company_id || p.seller_id) ?? "")} nivel={nivel ? nivel(p) : null} />
+        <Etiqueta key={p.id} p={p} n={n} tom={typeof tom === "function" ? tom(p) : tom} loja={lojaDe?.get((p.company_id || p.seller_id) ?? "")} nivel={nivel ? nivel(p) : null} />
       ))}
       {fim && (
         <div className="relative flex-shrink-0 w-[140px] md:w-[170px] px-1.5 pt-[26px] flex flex-col snap-start">
           <Corda />
           <Pendurado n={items.length}>
-            <button onClick={fim.abrir} className="flex-1 flex flex-col items-center justify-center gap-3 px-3 text-center text-white" style={{ background: tom.tinta, clipPath: FORMA }}>
+            <button onClick={fim.abrir} className="flex-1 flex flex-col items-center justify-center gap-3 px-3 text-center text-white" style={{ background: corFim, clipPath: FORMA }}>
               <span className="text-[17px] font-bold leading-tight" style={display}>{fim.t}</span>
-              <span className="w-11 h-11 rounded-full bg-white flex items-center justify-center"><ArrowRight className="w-5 h-5" style={{ color: tom.tinta }} /></span>
+              <span className="w-11 h-11 rounded-full bg-white flex items-center justify-center"><ArrowRight className="w-5 h-5" style={{ color: corFim }} /></span>
             </button>
           </Pendurado>
         </div>

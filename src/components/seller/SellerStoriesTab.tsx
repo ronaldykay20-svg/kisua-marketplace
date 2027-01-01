@@ -145,7 +145,7 @@ const SellerStoriesTab = ({ sellerId }: Props) => {
     try {
       const ext = selectedFile.name.split(".").pop();
       const path = `stories/${sellerId}/${Date.now()}.${ext}`;
-      const { error: upErr } = await supabase.storage.from("videos").upload(path, selectedFile);
+      const { error: upErr } = await supabase.storage.from("videos").upload(path, selectedFile, { cacheControl: "31536000" });
       if (upErr) throw upErr;
       const { data: urlData } = supabase.storage.from("videos").getPublicUrl(path);
       const url = urlData.publicUrl;

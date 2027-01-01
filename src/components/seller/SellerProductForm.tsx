@@ -483,7 +483,7 @@ const SellerProductForm = ({
         // ter acontecido (ex: GIF, ou browser sem suporte a WebP).
         const ext = type === "image" ? getFileExtension(uploadFile) : file.name.split(".").pop();
         const path = `products/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-        const { error } = await supabase.storage.from(STORAGE_BUCKETS.products).upload(path, uploadFile);
+        const { error } = await supabase.storage.from(STORAGE_BUCKETS.products).upload(path, uploadFile, { cacheControl: "31536000" });
         if (error) throw error;
         const { data } = supabase.storage.from(STORAGE_BUCKETS.products).getPublicUrl(path);
 
@@ -497,7 +497,7 @@ const SellerProductForm = ({
           const thumbFile = await convertToWebP(file, 0.75, 480);
           const thumbExt = getFileExtension(thumbFile);
           const thumbPath = `products/thumbs/${Date.now()}-${Math.random().toString(36).slice(2)}.${thumbExt}`;
-          const { error: thumbErr } = await supabase.storage.from(STORAGE_BUCKETS.products).upload(thumbPath, thumbFile);
+          const { error: thumbErr } = await supabase.storage.from(STORAGE_BUCKETS.products).upload(thumbPath, thumbFile, { cacheControl: "31536000" });
           if (!thumbErr) {
             thumbUrl = supabase.storage.from(STORAGE_BUCKETS.products).getPublicUrl(thumbPath).data.publicUrl;
           }
@@ -523,7 +523,7 @@ const SellerProductForm = ({
 
       const ext = getFileExtension(uploadFile);
       const path = `products/variants/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-      const { error } = await supabase.storage.from(STORAGE_BUCKETS.products).upload(path, uploadFile);
+      const { error } = await supabase.storage.from(STORAGE_BUCKETS.products).upload(path, uploadFile, { cacheControl: "31536000" });
       if (error) throw error;
       const { data } = supabase.storage.from(STORAGE_BUCKETS.products).getPublicUrl(path);
       setVariants(prev => prev.map(v => v._tempId === tempId ? { ...v, image_url: data.publicUrl } : v));
