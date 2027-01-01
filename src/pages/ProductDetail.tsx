@@ -2147,7 +2147,8 @@ const ProductDetail = () => {
         {/* ── SOBRE ESTE PRODUTO — acordeões como a Walmart (abre e fecha ao tocar) ── */}
         <div id="detalhes" style={{ scrollMarginTop: 120 }} className="bg-white px-3 md:px-6 py-5">
           <SectionTitle>Sobre este produto</SectionTitle>
-          <div className="space-y-2 lg:columns-2 lg:gap-5 [&>*]:break-inside-avoid">
+          <div className="space-y-2 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-5 lg:items-start">
+            <div className="min-w-0 space-y-2">
             <Accordion title="Detalhes do produto" open={!!openAcc.detalhes} onToggle={() => setOpenAcc(o => ({ ...o, detalhes: !o.detalhes }))}>
               <RichDescription text={product.description || "Produto disponível no ZANGU."} />
               {(dbProduct as any)?.sales_count > 0 && (
@@ -2156,6 +2157,8 @@ const ProductDetail = () => {
                 </p>
               )}
             </Accordion>
+            </div>
+            <div className="min-w-0 space-y-2">
             {specRows.length > 0 && (
               <Accordion title="Especificações" open={!!openAcc.specs} onToggle={() => setOpenAcc(o => ({ ...o, specs: !o.specs }))}>
                 <div className="divide-y divide-gray-100 text-[13.5px]">
@@ -2206,18 +2209,19 @@ const ProductDetail = () => {
                 <button onClick={() => navigate("/devolucoes")} className="font-semibold underline underline-offset-2" style={{ color: LINK }}>Ver regras de devolução</button>
               </p>
             </Accordion>
-            <div className="pt-4">
+            </div>
+            <div className="pt-4 lg:pt-0 lg:col-span-2">
               <h3 className="text-[16px] font-bold text-gray-900 mb-2" style={display}>Perguntas frequentes</h3>
-              <div className="border border-gray-200 rounded-xl divide-y divide-gray-200">
+              <div className="border border-gray-200 rounded-xl divide-y divide-gray-200 lg:grid lg:grid-cols-2 lg:gap-px lg:divide-y-0 lg:bg-gray-200 lg:overflow-hidden">
                 {PRODUCT_FAQ.map(f => (
-                  <div key={f.q} className="px-4 py-3">
+                  <div key={f.q} className="px-4 py-3 lg:bg-white">
                     <p className="text-[14px] font-bold text-gray-900">{f.q}</p>
                     <p className="text-[13.5px] text-gray-700 leading-relaxed mt-1 text-justify hyphens-auto [-webkit-hyphens:auto]">{f.a}</p>
                   </div>
                 ))}
               </div>
             </div>
-            <DesktopAd ad={productAds[2] || sideBannerAd} className="lg:h-[260px]" />
+            <DesktopAd ad={productAds[2] || sideBannerAd} className="lg:h-[260px] lg:col-span-2" />
           </div>
         </div>
 
