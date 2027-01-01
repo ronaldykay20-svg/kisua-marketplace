@@ -439,3 +439,14 @@ begin
   return new;
 end $f$;
 create or replace trigger zg_avisar_comprovativo after insert on public.orders for each row when (new.payment_proof_url is not null) execute function public.zg_avisar_comprovativo();
+
+-- o "Visualizador" de uma empresa só lê
+create or replace function public.zg_dono_produto(p_seller uuid, p_company uuid) returns boolean language sql stable security definer set search_path = public as $f$
+  select (p_seller is not null and public.zg_meu_vendedor(p_seller) and (p_company is null or public.zg_empresa(p_company, array['owner','manager','editor'])))
+      or (p_seller is null and p_company is not null and public.zg_empresa(p_company, array['owner','manager','editor'])) $f$;
+create or replace function public.zg_pedido_so_meu(p_order uuid) returns boolean language sql stable security definer set search_path = public as $f$
+  select public.zg_pedido_meu(p_order) and not exists (
+    select 1 from public.order_items i left join public.products p on p.id = i.product_id
+    where i.order_id = p_order and not (coalesce(public.zg_meu_vendedor(p.seller_id, false), false)
+      or (p.company_id is not null and public.zg_empresa(p.company_id, array['owner','manager','editor'])))) $f$;
+alter policy zg_empresa_le on public.order_items using (public.zg_item_meu(seller_id, company_id));
