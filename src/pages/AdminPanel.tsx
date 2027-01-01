@@ -20,6 +20,7 @@ import AdminFreightCompaniesTab from "@/components/admin/AdminFreightCompaniesTa
 import AdminFreeShippingTab from "@/components/admin/AdminFreeShippingTab";
 import AdminSuppliersTab from "@/components/admin/AdminSuppliersTab";
 import AdminProductImportTab from "@/components/admin/AdminProductImportTab";
+import ImportarLojas from "@/components/admin/ImportarLojas";
 import AdminPaymentReviewTab from "@/components/admin/AdminPaymentReviewTab";
 import CouponManagerTab from "@/components/coupons/CouponManagerTab";
 import AdminAnalyticsTab from "@/components/admin/AdminAnalyticsTab";
@@ -157,6 +158,7 @@ const AdminPanel = () => {
               {tab === "frete_empresas" && <AdminFreightCompaniesTab />}
               {tab === "fornecedores" && <AdminSuppliersTab />}
               {tab === "importar_produtos" && <AdminProductImportTab />}
+              {tab === "importar_lojas" && isAdmin && <ImportarLojas />}
               {tab === "cupons"       && <CouponManagerTab scope="platform" ownerId={null} heading="Cupões da Plataforma" />}
               {(tab === "vendedores" || tab === "empresas" || tab === "pedidos") && <AdminPartnersTab parte={tab} />}
             </div>

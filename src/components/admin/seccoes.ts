@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, ShoppingBag, Banknote, Ticket, Gavel, Wallet, FolderTree, FileSpreadsheet, Building2,
   UsersRound, Crown, Store, UserCheck, Truck, Gift, PackageCheck, ImageIcon, Megaphone, PartyPopper,
-  CheckCircle, TrendingUp, MousePointerClick, Settings, FlaskConical, ListOrdered, type LucideIcon,
+  CheckCircle, TrendingUp, MousePointerClick, Settings, FlaskConical, ListOrdered, Globe, type LucideIcon,
 } from "lucide-react";
 
 export interface Seccao {
@@ -35,6 +35,7 @@ export const GRUPOS: Grupo[] = [
     seccoes: [
       { key: "categorias", label: "Categorias", desc: "Departamentos, subcategorias e imagens.", icon: FolderTree },
       { key: "importar_produtos", label: "Importar produtos", desc: "Carrega muitos produtos de uma vez.", icon: FileSpreadsheet },
+      { key: "importar_lojas", label: "Importar lojas", desc: "Traz os produtos de outro site com a tua margem.", icon: Globe },
       { key: "fornecedores", label: "Fornecedores", desc: "Fornecedores e afiliados à espera de resposta.", icon: Building2 },
     ],
   },
