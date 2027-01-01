@@ -12,6 +12,7 @@ import AdminPartnersTab from "@/components/admin/AdminPartnersTab";
 import ConfirmPasswordModal from "@/components/admin/ConfirmPasswordModal";
 import AdminCategoriesTab from "@/components/admin/AdminCategoriesTab";
 import AdminOrdersTab from "@/components/admin/AdminOrdersTab";
+import AdminPresentesTab from "@/components/admin/AdminPresentesTab";
 import AdminSettingsTab from "@/components/admin/AdminSettingsTab";
 import AdminBannersTab from "@/components/admin/AdminBannersTab";
 import AdminFreightTab from "@/components/admin/AdminFreightTab";
@@ -41,7 +42,7 @@ const roleBadge: Record<string, { label: string; color: string; icon: any }> = {
   marketing:  { label: "Marketing",  color: "bg-pink-500/10 text-pink-500 border-pink-500/20", icon: Megaphone },
 };
 
-type Tab = "utilizadores" | "cargos" | "vendedores" | "empresas" | "pedidos" | "encomendas" | "categorias" | "banners" | "definicoes" | "leiloes" | "publicidade" | "frete" | "frete_gratis" | "frete_empresas" | "fornecedores" | "importar_produtos" | "pagamentos" | "cupons" | "analytics" | "interacoes" | "aprovacoes";
+type Tab = "utilizadores" | "cargos" | "vendedores" | "empresas" | "pedidos" | "encomendas" | "categorias" | "banners" | "definicoes" | "leiloes" | "publicidade" | "frete" | "frete_gratis" | "frete_empresas" | "fornecedores" | "importar_produtos" | "pagamentos" | "cupons" | "analytics" | "interacoes" | "aprovacoes" | "presentes";
 
 const AdminPanel = () => {
   const { user } = useAuth();
@@ -150,6 +151,7 @@ const AdminPanel = () => {
     { key: "pedidos",      label: "Candidaturas",  icon: UserCheck },
     { key: "leiloes",      label: "Leilões",       icon: Gavel },
     { key: "aprovacoes",   label: "Aprovações",    icon: CheckCircle },
+    { key: "presentes",    label: "Presentes no ecrã", icon: Gift },
     { key: "definicoes",   label: "Definições",    icon: Settings },
   ];
 
@@ -220,6 +222,7 @@ const AdminPanel = () => {
         {tab === "encomendas"   && <AdminOrdersTab />}
         {tab === "pagamentos"   && <AdminPaymentReviewTab />}
         {tab === "banners"      && <AdminBannersTab />}
+        {tab === "presentes"    && isAdmin && <AdminPresentesTab />}
         {tab === "definicoes"   && <AdminSettingsTab />}
         {tab === "leiloes"      && <AdminLeiloesTab />}
         {tab === "aprovacoes"   && isAdmin && <AdminMarketingApprovalsTab />}

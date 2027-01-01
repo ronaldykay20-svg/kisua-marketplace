@@ -9,6 +9,7 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import NewNavbar from "@/components/NewNavbar";
 import DesktopNavbar from "@/components/DesktopNavbar";
 import BottomNav from "@/components/BottomNav";
+import Presentes from "@/components/Presentes";
 import Footer from "@/components/Footer";
 import CookieConsentBanner from "@/components/CookieConsentBanner";
 import WelcomeCouponPopup from "@/components/WelcomeCouponPopup";
@@ -159,6 +160,7 @@ const Layout = () => {
 
       {!hideFooter && <Footer />}
       {!hideBottomNav && <BottomNav />}
+      <Presentes />
       <CookieConsentBanner />
       <WelcomeCouponPopup />
       <AbandonedCartPopup />
