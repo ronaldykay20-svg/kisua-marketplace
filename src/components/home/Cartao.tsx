@@ -25,7 +25,7 @@ const abrirComTecla = (abrir: () => void) => (e: React.KeyboardEvent) => {
   if (e.key === "Enter" && e.target === e.currentTarget) abrir();
 };
 
-interface PropsCartao { p: P }
+interface PropsCartao { p: P; branco?: boolean }
 
 const Estrelas = ({ p }: { p: P }) =>
   p.total_reviews && p.rating ? (
@@ -34,7 +34,7 @@ const Estrelas = ({ p }: { p: P }) =>
 
 // ── Cartão das filas: simples. Foto num fundo suave, botão redondo para
 // levar, preço, nome e uma linha de informação.
-const CartaoFila = ({ p }: PropsCartao) => {
+const CartaoFila = ({ p, branco }: PropsCartao) => {
   const navigate = useNavigate();
   const { comprar, ocupado, feito } = useComprar(p.id);
   const abrir = () => navigate(`/produto/${p.id}`);
@@ -43,7 +43,7 @@ const CartaoFila = ({ p }: PropsCartao) => {
   return (
     <div role="link" tabIndex={0} onClick={abrir} onKeyDown={abrirComTecla(abrir)}
       className="group flex-shrink-0 w-[156px] md:w-[198px] snap-start cursor-pointer">
-      <div className="relative aspect-square rounded-[8px] overflow-hidden bg-[#F6F2EC]">
+      <div className={`relative aspect-square rounded-[8px] overflow-hidden ${branco ? "bg-white border border-[#EFE7DC]" : "bg-[#F6F2EC]"}`}>
         <img src={p.image_url || "/placeholder.svg"} alt={p.title} loading="lazy" decoding="async" draggable={false} className="w-full h-full object-contain p-2.5 mix-blend-multiply transition-transform duration-300 md:group-hover:scale-105" />
         {desconto > 0 && <span className="absolute left-0 top-2.5 pl-1.5 pr-2 py-0.5 rounded-r-full bg-[#E62E3C] text-white text-[11px] font-extrabold">-{desconto}%</span>}
         <Coracao id={p.id} titulo={p.title} className="top-1 right-1" />

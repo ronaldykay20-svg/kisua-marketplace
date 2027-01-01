@@ -27,7 +27,7 @@ const usePatrocinados = () =>
 
 const Azulejo = ({ c, img }: { c: Cat; img: string | null }) => (
   <Link to={`/categoria/${c.slug}`} className="min-w-0 text-center group">
-    <span className="block aspect-square rounded-[14px] bg-[#F6F2EC] p-1.5">
+    <span className="block aspect-square rounded-[14px] bg-white border border-[#EFE7DC] p-1.5">
       {img && <img src={img} alt="" loading="lazy" className="w-full h-full object-contain mix-blend-multiply transition-transform md:group-hover:scale-105" />}
     </span>
     <span className="mt-1 block text-[11.5px] md:text-[12.5px] font-semibold leading-tight text-[#2B1A10] line-clamp-2">{c.name}</span>
@@ -126,7 +126,7 @@ const Categorias = () => {
             <div className="grid grid-cols-3 gap-x-2 gap-y-2.5">
               {escolhida.maisPedidos.map((p) => (
                 <Link key={p.id} to={`/produto/${p.id}`} aria-label={`${p.title}, ${kz(p.price)}`} className="min-w-0 text-center">
-                  <span className="block aspect-square rounded-[10px] bg-[#F6F2EC] p-1">
+                  <span className="block aspect-square rounded-[10px] bg-white border border-[#EFE7DC] p-1">
                     <img src={p.image_url || "/placeholder.svg"} alt="" loading="lazy" className="w-full h-full object-contain mix-blend-multiply" />
                   </span>
                   <span className="mt-1 block text-[11.5px] font-extrabold text-[#14100c] whitespace-nowrap">{kz(p.price)}</span>
@@ -160,7 +160,7 @@ const Categorias = () => {
         <section aria-label="Patrocinados" className="mt-6">
           <h2 className="mb-2.5 text-[19px] md:text-[23px] font-extrabold text-[#2B1A10]">Patrocinados</h2>
           <div className="flex gap-2.5 overflow-x-auto scrollbar-hide -mx-3 px-3 md:mx-0 md:px-0">
-            {patrocinados.map((p) => <Cartao key={p.id} p={p} />)}
+            {patrocinados.map((p) => <Cartao key={p.id} p={p} branco />)}
           </div>
         </section>
       )}
