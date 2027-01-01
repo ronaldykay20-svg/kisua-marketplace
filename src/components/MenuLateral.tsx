@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
-  Boxes, ChevronRight, Gavel, LogOut, Mail, MapPin, Radio, ShoppingBag, Store, User, X, type LucideIcon,
+  Boxes, ChevronRight, Gavel, LogOut, Radio, ShoppingBag, Store, User, X, type LucideIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useSocials } from "@/components/Footer";
@@ -13,11 +13,11 @@ import { useVitrine } from "@/components/home/dados";
 import { DEPARTAMENTOS } from "@/lib/departamentos";
 import { contacto } from "@/lib/telefone";
 
-const TITULO = { fontFamily: "'Space Grotesk', sans-serif" };
-const CASTANHO = { background: "linear-gradient(180deg,#58210B,#431402)", boxShadow: "inset 0 1px 0 rgba(255,255,255,.07), 0 2px 5px rgba(67,20,2,.22)" };
-// Título branco com contorno castanho, como no desenho
-const LETRA_SECCAO = { ...TITULO, color: "#fff", textShadow: "0 0 1px #4a1a05, 0 0 2px #4a1a05, 0 0 2px #4a1a05, 0 0 4px #4a1a05, 0 2px 6px rgba(74,26,5,.6)" };
-const icone = (nome: string) => `/menu/${nome}.webp`;
+// Cores e formas do desenho: creme e branco, com o castanho só nas barras principais
+const LETRA = { fontFamily: "'Inter', sans-serif" };
+const CASTANHO = { background: "linear-gradient(180deg,#55220A,#3F1703)", boxShadow: "0 2px 5px rgba(63,23,3,.18)" };
+const CREME = { background: "linear-gradient(180deg,#FDF9F4,#F9F0E5)", border: "1px solid #EFE6DA", boxShadow: "0 1px 3px rgba(60,25,5,.09)" };
+const icone = (nome: string) => `/menu/v2/${nome}.webp`;
 // Recortes do desenho, por departamento
 const RECORTE: Record<string, string> = {
   electronicos: "dep-electronica", moda: "dep-moda", "dep-casa": "dep-casa", "dep-relogios": "dep-relogios", "dep-beleza": "dep-beleza",
@@ -25,10 +25,10 @@ const RECORTE: Record<string, string> = {
 
 const Seccao = ({ nome, marca, children }: { nome: string; marca: string; children: React.ReactNode }) => (
   <section className="pt-4">
-    <div className="flex items-center gap-2 pb-2">
-      <img src={icone(marca)} alt="" className="h-7 w-auto" />
-      <h2 className="text-[17px] font-extrabold tracking-wide" style={LETRA_SECCAO}>{nome}</h2>
-      <span aria-hidden className="flex-1 h-[3px] ml-1.5 rounded-full bg-[#F97316]" />
+    <div className="flex items-center gap-2.5 pb-2">
+      <img src={icone(marca)} alt="" className="h-[27px] w-auto" />
+      <h2 className="text-[16px] font-semibold text-[#2B1206]" style={LETRA}>{nome}</h2>
+      <span aria-hidden className="flex-1 h-[2px] ml-1.5 rounded-full bg-[#FB7A1C]" />
     </div>
     {children}
   </section>
@@ -64,26 +64,26 @@ const Departamentos = ({ ir }: { ir: (para: string) => void }) => {
 
   if (!data) {
     return (
-      <div className="space-y-2" aria-hidden>
-        {[0, 1, 2, 3].map((i) => <div key={i} className="h-[58px] rounded-[22px] bg-[#F3ECE3] animate-pulse" />)}
+      <div className="space-y-1.5" aria-hidden>
+        {[0, 1, 2, 3].map((i) => <div key={i} className="h-[50px] rounded-[25px] bg-[#F7F0E7] animate-pulse" />)}
       </div>
     );
   }
 
   return (
-    <ul className="space-y-2">
+    <ul className="space-y-1.5">
       {lista.map((d) => {
         const ligado = aberto === d.id;
         return (
-          <li key={d.id} className="rounded-[22px] overflow-hidden text-white" style={CASTANHO}>
+          <li key={d.id} className="rounded-[25px] overflow-hidden text-[#2B1206]" style={CREME}>
             <button type="button" aria-expanded={d.filhas.length ? ligado : undefined}
               onClick={() => (d.filhas.length ? setAberto(ligado ? null : d.id) : ir(d.para))}
-              className="w-full h-[58px] flex items-center gap-3 pl-3 pr-3.5 text-left active:bg-white/10">
-              <span className={`w-[62px] h-[50px] flex-shrink-0 flex items-center justify-center ${d.solta ? "" : "rounded-[10px] bg-white p-1"}`}>
+              className="w-full h-12 flex items-center gap-3.5 pl-5 pr-4 text-left active:bg-black/[.04]">
+              <span className={`w-[46px] h-10 flex-shrink-0 flex items-center justify-center ${d.solta ? "" : "rounded-[8px] bg-white p-0.5"}`}>
                 {d.img && <img src={d.img} alt="" loading="lazy" decoding="async" className="max-w-full max-h-full object-contain" />}
               </span>
-              <span className="flex-1 min-w-0 truncate text-[16px] font-bold" style={TITULO}>{d.nome}</span>
-              <ChevronRight className={`w-5 h-5 transition-transform ${ligado ? "rotate-90" : ""}`} strokeWidth={3} />
+              <span className="flex-1 min-w-0 truncate text-[15px] font-medium">{d.nome}</span>
+              <ChevronRight className={`w-[18px] h-[18px] transition-transform ${ligado ? "rotate-90" : ""}`} strokeWidth={2.5} />
             </button>
             {ligado && (
               <div className="px-2.5 pb-2.5">
@@ -93,11 +93,11 @@ const Departamentos = ({ ir }: { ir: (para: string) => void }) => {
                       <span className="block aspect-square rounded-[14px] bg-white p-1.5">
                         {f.img && <img src={f.img} alt="" loading="lazy" decoding="async" className="w-full h-full object-contain" />}
                       </span>
-                      <span className="mt-1 block text-[11px] font-semibold leading-tight line-clamp-2">{f.nome}</span>
+                      <span className="mt-1 block text-[11px] font-medium leading-tight line-clamp-2">{f.nome}</span>
                     </button>
                   ))}
                 </div>
-                <button type="button" onClick={() => ir(d.para)} className="mt-2.5 w-full h-10 rounded-[14px] bg-[#F97316] text-[13px] font-bold">
+                <button type="button" onClick={() => ir(d.para)} className="mt-2.5 w-full h-10 rounded-full text-white text-[13px] font-medium" style={CASTANHO}>
                   Ver tudo em {d.nome}
                 </button>
               </div>
@@ -111,10 +111,10 @@ const Departamentos = ({ ir }: { ir: (para: string) => void }) => {
 
 const Linha = ({ Icone, nome, onClick }: { Icone: LucideIcon; nome: string; onClick: () => void }) => (
   <li>
-    <button type="button" onClick={onClick} className="w-full h-12 flex items-center gap-3 pl-2 pr-3.5 rounded-[18px] text-left text-white active:opacity-80" style={CASTANHO}>
-      <span className="w-8 h-8 rounded-[10px] flex items-center justify-center bg-[#F97316]"><Icone className="w-4 h-4" /></span>
-      <span className="flex-1 text-[14px] font-bold">{nome}</span>
-      <ChevronRight className="w-4 h-4" strokeWidth={3} />
+    <button type="button" onClick={onClick} className="w-full h-11 flex items-center gap-3.5 pl-5 pr-4 rounded-full text-left text-[#2B1206] active:opacity-75" style={CREME}>
+      <Icone className="w-[18px] h-[18px] text-[#B4530A]" />
+      <span className="flex-1 text-[14px] font-medium">{nome}</span>
+      <ChevronRight className="w-4 h-4" strokeWidth={2.5} />
     </button>
   </li>
 );
@@ -164,99 +164,92 @@ const MenuLateral = ({ fechar, afiliado }: { fechar: () => void; afiliado?: bool
       <div className="absolute inset-0 bg-black/50" onClick={fechar} />
       <div className="relative w-[90%] max-w-[380px] h-full overflow-y-auto overscroll-contain bg-white animate-in slide-in-from-left duration-200"
         style={{ paddingTop: "calc(env(safe-area-inset-top) + 10px)", paddingBottom: "calc(env(safe-area-inset-bottom) + 20px)" }}>
-        <div className="px-3">
-          <header className="relative overflow-hidden rounded-[28px] text-white" style={{ background: "linear-gradient(100deg,#F45D05,#FF7A0C 60%,#FF8E1F)" }}>
-            <svg aria-hidden className="absolute inset-0 w-full h-full" viewBox="0 0 340 96" preserveAspectRatio="none">
-              <defs><linearGradient id="menu-onda" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#B84305" /><stop offset=".55" stopColor="#9E3403" /><stop offset="1" stopColor="#E45805" /></linearGradient></defs>
-              <path d="M0 0H296C324 8 334 26 322 44C292 80 214 84 150 76C94 69 40 66 0 82Z" fill="url(#menu-onda)" />
+        <div className="px-3" style={LETRA}>
+          <header className="relative overflow-hidden rounded-full text-white" style={CASTANHO}>
+            <svg aria-hidden className="absolute inset-0 w-full h-full" viewBox="0 0 800 138" preserveAspectRatio="none">
+              <path d="M360 138C490 134 565 114 628 60C660 32 676 5 725 0H800V138Z" fill="#FF6D05" />
             </svg>
-            <div className="relative flex items-center gap-3 p-3 pb-4">
-              <span className="w-[58px] h-[58px] flex-shrink-0 rounded-full bg-[#FBEBD8] text-[#7A3310] flex items-center justify-center text-[30px] font-extrabold" style={{ ...TITULO, boxShadow: "0 3px 10px rgba(60,16,0,.35)" }}>
-                {user ? userDisplayName.charAt(0).toUpperCase() : <User className="w-7 h-7" />}
+            <div className="relative h-[68px] flex items-center gap-3 pl-2.5 pr-3">
+              <span className="w-12 h-12 flex-shrink-0 rounded-full bg-[#FBF2E7] flex items-center justify-center" aria-hidden>
+                <svg viewBox="0 0 24 24" className="w-7 h-7 fill-[#4A1D06]"><circle cx="12" cy="7" r="4.6" /><path d="M3.5 21.5c0-5 3.8-8 8.5-8s8.5 3 8.5 8z" /></svg>
               </span>
               <div className="flex-1 min-w-0">
-                <p className="text-[21px] font-extrabold leading-tight truncate" style={TITULO}>Olá, {user ? userDisplayName.split(" ")[0] : "visitante"}</p>
-                <p className="mt-0.5 flex items-center gap-1.5 text-[12.5px]">
-                  {user && <Mail className="w-4 h-4 flex-shrink-0" />}
-                  <span className="truncate">{user ? contacto(user.email) : "Entra na tua conta."}</span>
-                </p>
+                <p className="text-[16px] font-semibold leading-tight truncate">Olá, {user ? userDisplayName.split(" ")[0] : "visitante"}</p>
+                <p className="mt-0.5 text-[12px] text-white/80 truncate">{user ? contacto(user.email) : "Entra na tua conta."}</p>
               </div>
-              <button type="button" onClick={fechar} aria-label="Fechar o menu" className="w-10 h-10 flex-shrink-0 rounded-full bg-[#6E2604]/85 flex items-center justify-center">
-                <X className="w-5 h-5" strokeWidth={3} />
+              <button type="button" onClick={fechar} aria-label="Fechar o menu" className="w-11 h-11 flex-shrink-0 rounded-full bg-[#4A1D06] flex items-center justify-center">
+                <X className="w-5 h-5" strokeWidth={2.5} />
               </button>
             </div>
           </header>
 
           {!user && (
-            <div className="grid grid-cols-2 gap-2 mt-2">
-              <button type="button" onClick={() => ir("/auth")} className="h-11 rounded-[18px] bg-[#F97316] text-white text-[14px] font-bold">Entrar</button>
-              <button type="button" onClick={() => ir("/auth")} className="h-11 rounded-[18px] text-white text-[14px] font-bold" style={CASTANHO}>Criar conta</button>
+            <div className="grid grid-cols-2 gap-2 mt-2.5">
+              <button type="button" onClick={() => ir("/auth")} className="h-11 rounded-full bg-[#FF6D05] text-white text-[14px] font-medium">Entrar</button>
+              <button type="button" onClick={() => ir("/auth")} className="h-11 rounded-full text-white text-[14px] font-medium" style={CASTANHO}>Criar conta</button>
             </div>
           )}
 
           {(isAdmin || isModerator) && (
             <button type="button" onClick={() => ir(isAdmin ? "/admin" : "/painel-moderador")}
-              className="relative -mt-1.5 w-full flex items-center gap-3.5 p-2 pr-4 rounded-[26px] text-white text-left active:opacity-90" style={CASTANHO}>
-              <img src={icone("coroa")} alt="" className="h-12 w-auto" />
-              <span className="flex-1 text-[18px] font-extrabold" style={TITULO}>{isAdmin ? "Administração" : "Moderação"}</span>
-              <ChevronRight className="w-5 h-5" strokeWidth={3} />
+              className="mt-2.5 w-full h-[52px] flex items-center gap-3.5 pl-1.5 pr-4 rounded-full text-white text-left active:opacity-90" style={CASTANHO}>
+              <img src={icone("coroa")} alt="" className="h-[50px] w-auto" />
+              <span className="flex-1 text-[16px] font-medium">{isAdmin ? "Administração" : "Moderação"}</span>
+              <ChevronRight className="w-5 h-5" strokeWidth={2.5} />
             </button>
           )}
 
-          <div className="grid grid-cols-4 gap-2.5 pt-2.5 px-2">
+          <div className="grid grid-cols-4 pt-3.5">
             {atalhos.map(({ nome, para, img }) => (
-              <button key={nome} type="button" onClick={() => ir(para)} className="flex flex-col items-center justify-end gap-1 h-[72px] pb-2 rounded-[20px] text-white active:opacity-85" style={CASTANHO}>
-                <img src={img === "carrinho" ? "/carrinho/carrinho.webp" : icone(img)} alt="" className="h-9 w-auto" />
-                <span className="text-[12px] font-bold">{nome}</span>
+              <button key={nome} type="button" onClick={() => ir(para)} className="flex flex-col items-center gap-1.5 active:opacity-70">
+                <span className="h-9 flex items-center"><img src={icone(img)} alt="" className="max-h-9 w-auto" /></span>
+                <span className="text-[12px] font-medium text-[#2B1206]">{nome}</span>
               </button>
             ))}
           </div>
 
           <Seccao nome="Explorar" marca="explorar">
-            <div className="rounded-[22px] px-1 py-1.5 text-white" style={CASTANHO}>
-              <div className="flex flex-wrap items-center gap-x-1 gap-y-1">
-                {explorar.map(({ nome, para, img, Icone, cor }) => (
-                  <button key={nome} type="button" onClick={() => ir(para)} className="flex-shrink-0 flex items-center gap-1 h-9 active:opacity-80">
-                    {img ? <img src={icone(img)} alt="" className="h-[29px] w-auto" />
-                      : Icone && <span className="w-8 h-8 rounded-[10px] flex items-center justify-center" style={{ background: cor }}><Icone className="w-4 h-4" /></span>}
-                    <span className="text-[11.5px] font-bold">{nome}</span>
-                    <ChevronRight className="w-3 h-3" strokeWidth={3} />
+            {[explorar.slice(0, 3), explorar.slice(3)].map((fila, i) => (
+              <div key={i} className={`flex gap-1.5 ${i ? "mt-1.5" : ""}`}>
+                {fila.map(({ nome, para, img, Icone, cor }) => (
+                  <button key={nome} type="button" onClick={() => ir(para)}
+                    className={`${i ? "flex-1" : "flex-auto"} h-10 flex items-center justify-center gap-1.5 px-1.5 rounded-full text-[#2B1206] active:opacity-75`} style={CREME}>
+                    {img ? <img src={icone(img)} alt="" className="h-[25px] w-auto" />
+                      : Icone && <span className="w-[25px] h-[25px] rounded-full flex items-center justify-center text-white" style={{ background: cor }}><Icone className="w-3.5 h-3.5" /></span>}
+                    <span className="text-[12px] font-medium whitespace-nowrap">{nome}</span>
                   </button>
                 ))}
               </div>
-            </div>
+            ))}
           </Seccao>
 
           <Seccao nome="Departamentos" marca="departamentos"><Departamentos ir={ir} /></Seccao>
 
-          <div className="mt-2.5 flex items-center gap-2 p-2 rounded-[22px] text-white" style={CASTANHO}>
-            <button type="button" onClick={() => ir("/ajuda")} className="flex-1 flex items-center gap-2 text-left">
-              <img src={icone("ajuda")} alt="" className="h-7 w-auto" />
-              <span>
-                <span className="block text-[12px] font-bold leading-tight whitespace-nowrap">Precisa de ajuda?</span>
-                <span className="block text-[11px] text-white/85">Fale connosco</span>
-              </span>
+          <div className="mt-2.5 h-[54px] flex items-center gap-1 pl-2 pr-1.5 rounded-full text-white" style={CASTANHO}>
+            <button type="button" onClick={() => ir("/ajuda")} className="flex-1 h-full flex items-center gap-1.5 text-left">
+              <img src={icone("ajuda")} alt="" className="h-[25px] w-auto" />
+              <span className="text-[11px] font-medium whitespace-nowrap">Precisa de ajuda?</span>
             </button>
-            <span aria-hidden className="w-[2px] h-8 bg-[#F97316]" />
+            <span aria-hidden className="w-[2px] h-7 bg-[#FB7A1C]" />
             <a href={redes.social_whatsapp_url || CONTACTOS.whatsappLink} target="_blank" rel="noopener noreferrer"
-              className="min-w-0 flex items-center gap-1.5 h-11 px-2 rounded-[18px] text-[11px] font-bold leading-tight" style={{ background: "linear-gradient(180deg,#14C455,#00A53C)" }}>
-              <img src={icone("whatsapp")} alt="" className="h-5 w-auto" />
+              className="flex items-center gap-1 h-[42px] px-2 rounded-full text-[11px] font-medium whitespace-nowrap" style={{ background: "linear-gradient(180deg,#0CB929,#039A1F)" }}>
+              <img src={icone("whatsapp")} alt="" className="h-[19px] w-auto" />
               Pedir no WhatsApp
             </a>
           </div>
 
-          <div className="mt-2 flex items-center gap-2.5 p-1.5 pr-3 rounded-[22px] text-white" style={CASTANHO}>
+          <div className="mt-2 h-[52px] flex items-center px-3 rounded-full text-white" style={CASTANHO}>
             {sociais.map((s) => (
-              <button key={s.nome} type="button" aria-label={s.nome} onClick={() => abrirRede(s.nome, s.chave)} className="active:opacity-80">
-                <img src={icone(s.img)} alt="" className="h-10 w-10 object-contain" />
+              <button key={s.nome} type="button" aria-label={s.nome} onClick={() => abrirRede(s.nome, s.chave)} className="w-11 h-11 flex items-center justify-center active:opacity-70">
+                <img src={icone(s.img)} alt="" className="h-[19px] w-auto" />
               </button>
             ))}
-            <span aria-hidden className="w-[2px] h-8 mx-1 bg-[#F97316]" />
-            <span className="flex items-center gap-1.5 text-[13px] font-bold whitespace-nowrap"><MapPin className="w-4 h-4 fill-white text-[#431402]" />Luanda – Viana</span>
+            <span aria-hidden className="w-[2px] h-7 mx-2.5 bg-[#FB7A1C]" />
+            <span className="flex items-center gap-1.5 text-[12.5px] whitespace-nowrap"><img src={icone("local")} alt="" className="h-[19px] w-auto" />Luanda – Viana</span>
           </div>
 
           {/* O que não está no desenho, para não se perder */}
-          <ul className="mt-5 space-y-2">
+          <ul className="mt-5 space-y-1.5">
             {user && <Linha Icone={User} nome="Minha conta" onClick={() => ir("/conta")} />}
             <Linha Icone={Store} nome="Começar a vender" onClick={() => ir("/vender")} />
             {!afiliado && <Linha Icone={ShoppingBag} nome="Criar loja de revenda" onClick={() => ir("/criar-loja")} />}
