@@ -17,9 +17,9 @@ const useProdutosVendidos = () =>
     queryFn: async (): Promise<Linha[]> => {
       const { data, error } = await (supabase as any).from("products")
         .select("id,title,price,image_url,sales_count,rating,product_media(url,is_cover)")
-        .eq("is_active", true).order("sales_count", { ascending: false }).limit(30);
+        .eq("is_active", true).order("sales_count", { ascending: false, nullsFirst: false }).limit(30);
       if (error) throw error;
-      return (data || []).map((p: any) => ({
+      return [...(data || [])].sort((a: any, b: any) => Number(b.sales_count || 0) - Number(a.sales_count || 0)).map((p: any) => ({
         id: p.id, nome: semExemplo(p.title), img: (p.product_media?.find((m: any) => m.is_cover) || p.product_media?.[0])?.url || p.image_url,
         vendas: Number(p.sales_count || 0), nota: Number(p.rating || 0), detalhe: kz(p.price), para: `/produto/${p.id}`,
       }));
@@ -38,13 +38,13 @@ const Ranking = () => {
   const linhas: Linha[] = aba === "produtos" ? produtos.data || [] : (lojas.data || [])
     .filter((l) => l.tipo === aba)
     .sort((a, b) => b.vendas - a.vendas || b.nota - a.nota)
-    .map((l) => ({ id: l.id, nome: semExemplo(l.nome), img: l.logo, vendas: l.vendas, nota: l.nota, detalhe: `${l.total} produtos`, para: linkLoja(l), verificada: l.verificada }));
+    .map((l) => ({ id: l.id, nome: semExemplo(l.nome), img: l.logo, vendas: l.vendas, nota: l.opinioes > 0 ? l.nota : 0, detalhe: `${l.total} produtos`, para: linkLoja(l), verificada: l.verificada }));
 
   const posicoes = new Map(linhas.map((l, i) => [l.id, i + 1]));
   const q = procura.trim().toLowerCase();
   const podio = q ? [] : linhas.slice(0, 3);
   const resto = q ? linhas.filter((l) => l.nome.toLowerCase().includes(q)) : linhas.slice(3);
-  const maximo = Math.max(1, linhas[0]?.vendas || 1);
+  const maximo = Math.max(1, ...linhas.map((l) => l.vendas));
 
   return (
     <div className="pdp-body mx-auto max-w-[900px] px-3 md:px-6 pt-1 pb-10">

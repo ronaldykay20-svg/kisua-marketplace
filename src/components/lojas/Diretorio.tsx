@@ -27,24 +27,30 @@ export const useDiretorio = () =>
     staleTime: 1000 * 60 * 2,
     queryFn: async (): Promise<LojaCompleta[]> => {
       const bd = supabase as any;
-      const [v, e, p, fv, fe] = await Promise.all([
+      const [v, e, p, fv, fe, rv, re] = await Promise.all([
         bd.from("sellers").select("*").eq("is_active", true).order("featured_order"),
         bd.from("companies").select("*").eq("is_active", true),
         bd.from("products").select("id,title,price,image_url,sales_count,rating,total_reviews,seller_id,company_id,product_media(url,is_cover)").eq("is_active", true).order("sales_count", { ascending: false }).limit(1000),
         bd.from("seller_follows").select("seller_id"),
         bd.from("company_follows").select("company_id"),
+        bd.from("seller_reviews").select("seller_id,rating"),
+        bd.from("company_reviews").select("company_id,rating"),
       ]);
       if (v.error) throw v.error;
       const produtos: any[] = p.data || [];
       const seg = { vendedor: contarPor(fv.data, "seller_id"), empresa: contarPor(fe.data, "company_id") };
+      const daLoja = { vendedor: rv.data || [], empresa: re.data || [] };
       const montar = (l: any, tipo: "vendedor" | "empresa"): LojaCompleta => {
-        const meus = produtos.filter((x) => (tipo === "empresa" ? x.company_id === l.id : x.seller_id === l.id && !x.company_id));
-        const opinioes = meus.reduce((s, x) => s + Number(x.total_reviews || 0), 0);
-        const media = opinioes ? meus.reduce((s, x) => s + Number(x.rating || 0) * Number(x.total_reviews || 0), 0) / opinioes : 0;
+        const meus = produtos.filter((x) => (tipo === "empresa" ? x.company_id === l.id : x.seller_id === l.id));
+        const notas: number[] = (daLoja[tipo] as any[]).filter((r) => r[tipo === "empresa" ? "company_id" : "seller_id"] === l.id).map((r) => Number(r.rating));
+        const nosProdutos = meus.reduce((s, x) => s + Number(x.total_reviews || 0), 0);
+        const opinioes = notas.length || nosProdutos;
+        const media = notas.length ? notas.reduce((s, n) => s + n, 0) / notas.length
+          : nosProdutos ? meus.reduce((s, x) => s + Number(x.rating || 0) * Number(x.total_reviews || 0), 0) / nosProdutos : 0;
         return {
           id: l.id, tipo, chave: `${tipo}:${l.id}`, nome: l.name || "Loja", frase: l.description || l.bio || "",
           zona: l.province || l.city || "", logo: l.logo_url || l.avatar_url || null, capa: l.banner_url || l.cover_url || null,
-          verificada: !!l.is_verified, nota: Number(l.rating) || Math.round(media * 10) / 10, opinioes: Number(l.total_reviews) || opinioes,
+          verificada: !!l.is_verified, nota: Math.round(media * 10) / 10, opinioes,
           seguidores: seg[tipo][l.id] || 0,
           vendas: Math.max(Number(l.total_sales) || 0, meus.reduce((s, x) => s + Number(x.sales_count || 0), 0)),
           total: meus.length, desde: l.created_at || "",
@@ -123,7 +129,7 @@ export const CartaoLoja = ({ l }: { l: LojaCompleta }) => {
           {l.frase && <p className="text-[12.5px] leading-snug text-gray-500 line-clamp-2">{semExemplo(l.frase).replace(/\s*Loja de exemplo do site de teste\./i, "")}</p>}
         </Link>
         <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px] text-[#5b5047]">
-          {l.nota > 0 && <span className="flex items-center gap-0.5 font-extrabold text-[#14100c]"><Star className="w-3.5 h-3.5 text-[#F5A623] fill-[#F5A623]" /> {l.nota.toFixed(1)}<span className="font-normal text-gray-500">({l.opinioes})</span></span>}
+          {l.nota > 0 && l.opinioes > 0 && <span className="flex items-center gap-0.5 font-extrabold text-[#14100c]"><Star className="w-3.5 h-3.5 text-[#F5A623] fill-[#F5A623]" /> {l.nota.toFixed(1)}<span className="font-normal text-gray-500">({l.opinioes})</span></span>}
           <span><b>{l.total}</b> {l.total === 1 ? "produto" : "produtos"}</span>
           {l.vendas > 0 && <span><b>{l.vendas}</b> vendidos</span>}
           <span><b>{l.seguidores}</b> {l.seguidores === 1 ? "seguidor" : "seguidores"}</span>

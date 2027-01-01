@@ -94,6 +94,24 @@ export const useVitrine = () => {
   });
 };
 
+// Todos os produtos de uma loja, já prontos para os cartões.
+export const useProdutosDaLoja = (coluna: "seller_id" | "company_id", id: string) =>
+  useQuery({
+    queryKey: ["loja_produtos", coluna, id],
+    enabled: !!id,
+    staleTime: 1000 * 60 * 2,
+    queryFn: async () => {
+      const [p, pr, m] = await Promise.all([
+        supabase.from("products").select(COLUNAS).eq(coluna, id)
+          .eq("is_active", true).order("created_at", { ascending: false }).order("id").limit(1000),
+        (supabase as any).from("provinces").select("id,name"),
+        pedirMiniaturas(),
+      ]);
+      if (p.error) throw p.error;
+      return preparar((p.data || []) as any[], (pr.data || []) as any[], (m.data || []) as any[]);
+    },
+  });
+
 // Os produtos de uma ou várias categorias. Enquanto o site for pequeno já vêm
 // todos na vitrine; quando passar do limite dela, pede-os à base, para não
 // faltar nenhum.

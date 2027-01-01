@@ -24,11 +24,12 @@ const ReportarProblema = () => {
   const { user } = useAuth();
   const [tipo, setTipo] = useState(TIPOS.some((t) => t.value === sp.get("tipo")) ? sp.get("tipo")! : "");
   const [referencia, setReferencia] = useState(sp.get("ref") || "");
-  const [descricao, setDescricao] = useState("");
+  const prefixo = sp.get("loja") ? `Sobre a loja ${sp.get("loja")}: ` : "";
+  const [descricao, setDescricao] = useState(prefixo);
   const [contacto, setContacto] = useState(user?.email && !eContaTelefone(user.email) ? user.email : "");
   const [estado, setEstado] = useState<"escrever" | "enviar" | "enviado" | "falhou">("escrever");
 
-  const falta = !tipo ? "Escolhe o assunto." : descricao.trim().length < 10 ? "Conta-nos um pouco mais (pelo menos 10 letras)." : "";
+  const falta = !tipo ? "Escolhe o assunto." : descricao.replace(prefixo, "").trim().length < 10 ? "Conta-nos um pouco mais (pelo menos 10 letras)." : "";
   const resumo = `Problema (${TIPOS.find((t) => t.value === tipo)?.nome || "geral"})${referencia ? ` no pedido ${referencia}` : ""}: ${descricao.trim()}`;
   const whatsapp = `${CONTACTOS.whatsappLink}?text=${encodeURIComponent(resumo)}`;
 
