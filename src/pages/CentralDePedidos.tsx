@@ -245,7 +245,7 @@ const SellerOrCompanySection = ({ sellerId, sellerType, companyId, search }: { s
                   <BigImage url={item.product?.cover_url || null} alt={item.product?.title || "Produto"} />
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-semibold text-foreground line-clamp-1">{item.product?.title || "Produto"}</p>
-                    <p className="text-xs text-muted-foreground">Qtd: {item.quantity} • {formatKz(item.unit_price)}</p>
+                    <p className="text-xs text-muted-foreground">Qtd: {item.quantity} • {formatKz(item.unit_price ?? item.price)}</p>
                   </div>
                 </div>
               ))}

@@ -59,14 +59,14 @@ const TeamDashboardLayout = ({ roleLabel, roleIcon: RoleIcon, accent, accentBg, 
 
       {/* Sub-navegação própria deste painel */}
       {subTabs.length > 1 && (
-        <div className="px-4 -mt-2 mb-4">
+        <div className="px-4 mt-3 mb-4">
           <div className="flex gap-2 overflow-x-auto pb-1 bg-card rounded-2xl p-1.5 border border-border shadow-sm">
             {subTabs.map(t => (
               <button
                 key={t.key}
                 onClick={() => onSubTabChange(t.key)}
                 className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-colors flex-shrink-0"
-                style={activeSubTab === t.key ? { background: accentBg, color: accent } : { color: "#94a3b8" }}
+                style={activeSubTab === t.key ? { background: accentBg, color: accent } : { color: "#7A6A5C" }}
               >
                 <t.icon className="w-3.5 h-3.5" /> {t.label}
               </button>
@@ -75,7 +75,7 @@ const TeamDashboardLayout = ({ roleLabel, roleIcon: RoleIcon, accent, accentBg, 
         </div>
       )}
 
-      <div className="px-4">{children}</div>
+      <div className={`px-4 ${subTabs.length > 1 ? "" : "pt-3"}`}>{children}</div>
     </div>
   );
 };

@@ -55,10 +55,10 @@ export async function fetchCouponSettings(): Promise<CouponSettings> {
   const { data, error } = await supabase
     .from("coupon_settings")
     .select("min_seller_percent, max_seller_percent")
-    .eq("id", 1)
-    .single();
+    .limit(1)
+    .maybeSingle();
   if (error) throw error;
-  return data as CouponSettings;
+  return (data ?? { min_seller_percent: 1, max_seller_percent: 90 }) as CouponSettings;
 }
 
 // ─── Listar cupons de um dono específico (loja/empresa/store) ou da plataforma ─
