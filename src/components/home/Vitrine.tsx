@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { ChevronLeft, ChevronRight, Headphones, Plus, ShieldCheck, Truck, Wallet } from "lucide-react";
+import { ChevronLeft, ChevronRight, Headphones, Plus, ShieldCheck, ShoppingCart, Truck, Wallet } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAddToCart } from "@/hooks/useCartActions";
 import { useAuth } from "@/contexts/AuthContext";
 import { useDeviceLayout } from "@/hooks/useDeviceLayout";
+import megafoneImg from "@/assets/product-page/megafone.webp";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Vitrine da página inicial: destaque rotativo, categorias com imagem,
@@ -18,12 +19,15 @@ interface P {
   id: string; title: string; price: number; old_price: number | null;
   discount_percent: number | null; image_url: string | null;
   category_id: string | null; seller_id: string | null;
+  rating: number | null; total_reviews: number | null; free_shipping: boolean | null;
 }
 interface Cat { id: string; name: string; slug: string; image_url: string | null; color: string | null }
 interface Loja { id: string; name: string; slug: string; logo_url: string | null }
 
 const BROWN = "#4a2812";
 const FLAME = "#E8531F";
+const LINK = "#0053E2";
+const RED = "#E62E3C";
 const display = { fontFamily: "'Space Grotesk', sans-serif" };
 const kz = (n: number) => `${Number(n).toLocaleString("pt-PT", { useGrouping: "always" } as any).replace(/[.\u00a0\u202f]/g, " ")} Kz`;
 const recorte = (n: string) => `/teste/recortes/${n}.webp`;
@@ -36,7 +40,7 @@ const useVitrine = () =>
     queryFn: async () => {
       const [p, c, s] = await Promise.all([
         supabase.from("products")
-          .select("id,title,price,old_price,discount_percent,image_url,category_id,seller_id")
+          .select("id,title,price,old_price,discount_percent,image_url,category_id,seller_id,rating,total_reviews,free_shipping")
           .eq("is_active", true).order("created_at", { ascending: false }).order("id").limit(600),
         supabase.from("categories").select("id,name,slug,image_url,color")
           .eq("is_active", true).not("image_url", "is", null).order("sort_order"),
@@ -159,15 +163,15 @@ const HeroMovel = ({ lojas, products }: { lojas: Loja[]; products: P[] }) => {
                 ))}
               </button>
               <button onClick={abrir} className="absolute left-4 bottom-[52px] w-[44%] text-left">
-                <span className="inline-block px-2.5 py-1 rounded-md text-[12px] font-extrabold text-white" style={{ background: FLAME }}>{s.kicker}</span>
+                <span className="inline-block px-2.5 py-1 rounded-[3px] text-[12px] font-extrabold text-white" style={{ background: FLAME }}>{s.kicker}</span>
                 <span className="block text-white text-[22px] font-bold leading-[1.12] mt-2" style={display}>{s.title}</span>
-                <span className="inline-flex items-center gap-0.5 mt-2.5 h-9 px-4 rounded-full bg-white text-[13px] font-bold" style={{ color: BROWN }}>
+                <span className="inline-flex items-center gap-0.5 mt-2.5 h-9 px-4 rounded-[4px] bg-white text-[13px] font-bold" style={{ color: BROWN }}>
                   Ver agora <ChevronRight className="w-4 h-4" />
                 </span>
               </button>
               <div className="absolute right-3 bottom-[52px] w-[49%] grid grid-cols-2 gap-2">
                 {destaques.map((p) => (
-                  <button key={p.id} onClick={() => navigate(`/produto/${p.id}`)} aria-label={`${p.title}, ${kz(p.price)}`} className="relative rounded-lg bg-white p-1">
+                  <button key={p.id} onClick={() => navigate(`/produto/${p.id}`)} aria-label={`${p.title}, ${kz(p.price)}`} className="relative rounded-[4px] bg-white p-1">
                     <img src={p.image_url!} alt="" loading={n === 0 ? "eager" : "lazy"} className="w-full aspect-[3/4] object-contain" />
                     <span className="block text-center text-[12px] font-extrabold whitespace-nowrap" style={{ color: FLAME }}>{kz(p.price)}</span>
                   </button>
@@ -186,15 +190,14 @@ const HeroMovel = ({ lojas, products }: { lojas: Loja[]; products: P[] }) => {
   );
 };
 
-// ── Cabeçalho de secção ──────────────────────────────────────────────────
+// ── Cabeçalho de secção (o mesmo estilo da página do produto) ────────────
 const Titulo = ({ children, img, onMore, more = "Ver tudo" }: { children: React.ReactNode; img?: string | null; onMore?: () => void; more?: string }) => (
-  <div className="flex items-center justify-between gap-3 mb-3">
-    <div className="flex items-center gap-2.5 min-w-0">
-      {img && <img src={img} alt="" loading="lazy" className="w-10 h-10 rounded-xl object-cover flex-shrink-0" />}
-      <h2 className="text-[19px] md:text-[24px] font-bold leading-tight" style={{ ...display, color: BROWN }}>{children}</h2>
-    </div>
+  <div className="flex items-center gap-2 rounded-xl bg-[#FDF6E6] pl-1 pr-2.5 py-1 mb-3">
+    <img src={img || megafoneImg} alt="" loading="lazy" className="w-9 h-9 rounded-lg object-cover flex-shrink-0" />
+    <h2 className="min-w-0 text-[16px] md:text-[20px] font-extrabold leading-tight" style={{ ...display, color: "#2B1A10" }}>{children}</h2>
+    <span aria-hidden className="h-[3px] flex-1 min-w-[12px] rounded-full" style={{ background: "#F97316" }} />
     {onMore && (
-      <button onClick={onMore} className="flex items-center flex-shrink-0 h-11 text-[13px] font-bold" style={{ color: FLAME }}>
+      <button onClick={onMore} className="flex items-center flex-shrink-0 h-9 text-[13px] font-bold" style={{ color: LINK }}>
         {more}<ChevronRight className="w-4 h-4" />
       </button>
     )}
@@ -214,20 +217,27 @@ const Cartao = ({ p }: { p: P }) => {
   return (
     <div role="link" tabIndex={0} onClick={() => navigate(`/produto/${p.id}`)}
       onKeyDown={(e) => { if (e.key === "Enter" && e.target === e.currentTarget) navigate(`/produto/${p.id}`); }}
-      className="flex-shrink-0 w-[154px] md:w-[196px] snap-start cursor-pointer group">
-      <div className="relative aspect-square rounded-xl overflow-hidden bg-white border border-[#eee4d8]">
-        <img src={p.image_url || "/placeholder.svg"} alt={p.title} loading="lazy" className="w-full h-full object-contain transition-transform duration-300 md:group-hover:scale-105" />
-        {!!p.discount_percent && (
-          <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[12px] font-bold text-white" style={{ background: "#c8321a" }}>-{p.discount_percent}%</span>
-        )}
+      className="flex-shrink-0 w-[158px] md:w-[196px] snap-start cursor-pointer group flex flex-col">
+      <div className="relative aspect-square rounded-lg overflow-hidden bg-[#F5F5F5]">
+        <img src={p.image_url || "/placeholder.svg"} alt={p.title} loading="lazy" className="w-full h-full object-contain mix-blend-multiply transition-transform duration-300 md:group-hover:scale-105" />
         <button aria-label={`Pôr ${p.title} no carrinho`} onClick={comprar} disabled={add.isPending}
-          className="absolute bottom-1.5 right-1.5 w-10 h-10 rounded-full flex items-center justify-center text-white active:scale-90 transition-transform" style={{ background: BROWN }}>
-          <Plus className="w-5 h-5" />
+          className="absolute bottom-2 right-2 w-9 h-9 rounded-full bg-white shadow-md border flex items-center justify-center active:scale-90 transition-transform" style={{ borderColor: LINK }}>
+          <ShoppingCart className="w-4 h-4" style={{ color: LINK }} />
         </button>
       </div>
-      <p className="text-[16px] font-extrabold mt-2 leading-none" style={{ color: p.old_price ? "#c8321a" : "#1f1611" }}>{kz(p.price)}</p>
-      {p.old_price && <p className="text-[12px] text-[#75665a] line-through mt-1 leading-none">{kz(p.old_price)}</p>}
-      <h3 className="text-[13px] md:text-[14px] text-[#3b2d24] leading-snug line-clamp-2 mt-1.5">{p.title}</h3>
+      <h3 className="mt-1.5 text-[13px] md:text-[14px] leading-snug text-gray-800 line-clamp-2 min-h-[36px]">{p.title}</h3>
+      <p className="mt-1 flex items-baseline gap-x-1.5 gap-y-1 flex-wrap">
+        <span className="text-[17px] font-extrabold leading-none whitespace-nowrap" style={{ color: RED }}>{kz(p.price)}</span>
+        {!!p.discount_percent && <span className="text-[11px] font-bold leading-none px-1 py-0.5 rounded" style={{ color: RED, background: "#FDECEE" }}>-{p.discount_percent}%</span>}
+        {p.old_price && <span className="text-[11px] leading-none text-gray-400 line-through whitespace-nowrap">{kz(p.old_price)}</span>}
+      </p>
+      <p className="mt-1.5 flex items-center gap-1.5 flex-wrap text-[11px] leading-none text-gray-500">
+        {!!p.total_reviews && !!p.rating && (
+          <span><span style={{ color: "#F5A623" }}>★</span> {Number(p.rating).toFixed(1)} <span style={{ color: LINK }}>({p.total_reviews})</span></span>
+        )}
+        <span className="px-1 py-0.5 rounded font-semibold" style={{ background: "#FFF3C4", color: "#6B4E00" }}>Pague na entrega</span>
+        {p.free_shipping && <span className="font-semibold" style={{ color: "#1F8A4C" }}>Frete grátis</span>}
+      </p>
     </div>
   );
 };
@@ -240,10 +250,10 @@ const Fila = ({ items }: { items: P[] }) => (
 
 // ── Cartões por tema (4 fotos cada) ──────────────────────────────────────
 const TEMAS = [
-  { titulo: "Monta o teu canto gaming", cat: "gaming", bg: "#ece8fb" },
-  { titulo: "Equipa a tua casa", cat: "electrodomesticos", bg: "#fbe9dd" },
-  { titulo: "Renova o guarda-roupa", cat: "casacos-hoodies", bg: "#fbe6ea" },
-  { titulo: "Som para qualquer momento", cat: "audio", bg: "#e2eff5" },
+  { titulo: "Canto gaming", cat: "gaming" },
+  { titulo: "Equipa a casa", cat: "electrodomesticos" },
+  { titulo: "Guarda-roupa", cat: "casacos-hoodies" },
+  { titulo: "Som e música", cat: "audio" },
 ];
 
 const Vitrine = () => {
@@ -284,8 +294,8 @@ const Vitrine = () => {
     {movel && (
       <>
         <HeroMovel lojas={lojas} products={products} />
-        <div className="relative z-10 -mt-5 rounded-t-3xl bg-background px-3 pt-3">
-          <div className="grid grid-cols-2 rounded-xl bg-[#fdf3e3] divide-x divide-[#ead9bd] py-2.5">
+        <div className="pdp-body relative z-10 -mt-4 rounded-t-lg bg-background px-3 pt-3">
+          <div className="grid grid-cols-2 rounded-lg border border-[#ead9bd] bg-[#FDF6E6] divide-x divide-[#ead9bd] py-2.5">
             {[[Truck, "Entrega em todo o país", "Frete calculado no pedido"], [Wallet, "Pague na entrega", "Ou por telemóvel"]].map(([Icon, t, sub]: any) => (
               <div key={t} className="px-3 min-w-0">
                 <span className="flex items-center gap-1.5 text-[12.5px] font-bold leading-tight" style={{ color: BROWN }}><Icon className="w-4 h-4 flex-shrink-0" style={{ color: FLAME }} />{t}</span>
@@ -296,21 +306,22 @@ const Vitrine = () => {
         </div>
       </>
     )}
-    <div className="px-3 md:px-0 pt-2 md:pt-4">
+    <div className="pdp-body px-3 md:px-0 pt-2 md:pt-4">
       <p className="text-center text-[12px] text-[#6b4a32] bg-[#fdf3e3] rounded-lg py-1.5 px-3 mb-2.5">Site de teste: lojas, fotos e preços de exemplo</p>
 
       {!movel && <Destaque lojas={lojas} />}
 
-      <section className="mt-3 md:mt-6" aria-label="Categorias">
-        <div className="grid grid-rows-2 grid-flow-col auto-cols-[92px] md:grid-rows-none md:grid-flow-row md:grid-cols-8 md:auto-cols-auto gap-x-2.5 gap-y-3 md:gap-4 overflow-x-auto scrollbar-hide -mx-3 px-3 md:mx-0 md:px-0">
+      <section className="mt-4 md:mt-6" aria-label="Categorias">
+        <Titulo more="Ver todas" onMore={() => navigate("/categorias")}>Categorias</Titulo>
+        <div className="grid grid-rows-2 grid-flow-col auto-cols-[104px] md:grid-rows-none md:grid-flow-row md:grid-cols-8 md:auto-cols-auto gap-2 md:gap-3 overflow-x-auto scrollbar-hide snap-x -mx-3 px-3 scroll-px-3 md:mx-0 md:px-0">
           {(cats.length ? cats : Array.from({ length: 10 }, () => null)).map((c, n) => c ? (
-            <button key={c.id} onClick={() => navigate(`/categoria/${encodeURIComponent(c.name)}`)} className="flex flex-col items-center group">
-              <span className="relative block w-full aspect-square rounded-2xl" style={{ background: `${c.color || "#8B6343"}1f` }}>
-                <img src={c.image_url!} alt="" loading="lazy" className="absolute left-[12%] top-[12%] w-[76%] h-[76%] object-contain transition-transform duration-300 md:group-hover:scale-110" />
+            <button key={c.id} onClick={() => navigate(`/categoria/${encodeURIComponent(c.name)}`)} className="snap-start flex flex-col rounded-lg overflow-hidden border border-gray-200 bg-white group active:scale-[0.97] transition-transform">
+              <span className="relative block w-full aspect-square bg-[#F5F5F5]">
+                <img src={c.image_url!} alt="" loading="lazy" className="absolute left-[8%] top-[8%] w-[84%] h-[84%] object-contain mix-blend-multiply transition-transform duration-300 md:group-hover:scale-110" />
               </span>
-              <span className="text-[12px] md:text-[13px] font-semibold text-center leading-tight mt-1.5 min-h-[30px] text-[#3b2d24]">{c.name}</span>
+              <span className="flex flex-1 items-center justify-center w-full min-h-[38px] px-1 text-[12px] md:text-[13px] font-semibold text-center leading-tight text-gray-800">{c.name}</span>
             </button>
-          ) : <span key={n} className="block aspect-square rounded-2xl bg-[#f4ede4] mb-9" />)}
+          ) : <span key={n} className="block h-[142px] rounded-lg bg-[#f4ede4]" />)}
         </div>
       </section>
 
@@ -334,13 +345,16 @@ const Vitrine = () => {
       {v.temas.length > 0 && (
         <section className="mt-7 md:mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
           {v.temas.map((t) => (
-            <div key={t.cat} className="rounded-2xl p-3.5" style={{ background: t.bg }}>
+            <div key={t.cat} className="rounded-lg border border-gray-200 bg-white p-2">
               <Titulo more="Ver" onMore={() => navigate(`/categoria/${encodeURIComponent(t.c!.name)}`)}>{t.titulo}</Titulo>
-              <div className="grid grid-cols-4 sm:grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2">
                 {t.items.slice(0, 4).map((p) => (
                   <button key={p.id} onClick={() => navigate(`/produto/${p.id}`)} aria-label={`${p.title}, ${kz(p.price)}`} className="text-left min-w-0">
-                    <img src={p.image_url || "/placeholder.svg"} alt="" loading="lazy" className="w-full aspect-square object-contain rounded-xl bg-white" />
-                    <span className="block text-[12px] md:text-[13px] font-bold text-[#1f1611] mt-1 truncate">{kz(p.price)}</span>
+                    <span className="block w-full aspect-square rounded-lg overflow-hidden bg-[#F5F5F5]">
+                      <img src={p.image_url || "/placeholder.svg"} alt="" loading="lazy" className="w-full h-full object-contain mix-blend-multiply" />
+                    </span>
+                    <span className="block mt-1 text-[12px] leading-tight text-gray-800 truncate">{p.title}</span>
+                    <span className="block mt-0.5 text-[15px] font-extrabold leading-tight" style={{ color: RED }}>{kz(p.price)}</span>
                   </button>
                 ))}
               </div>

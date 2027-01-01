@@ -32,7 +32,7 @@ const HomeHeaderMovel = ({ logo, unread, cartCount, onMenu, onBell, onSearch }: 
   const [q, setQ] = useState("");
 
   useEffect(() => {
-    const h = () => setSolid(window.scrollY > 260);
+    const h = () => setSolid(window.scrollY > 360);
     h();
     window.addEventListener("scroll", h, { passive: true });
     return () => window.removeEventListener("scroll", h);
@@ -61,7 +61,7 @@ const HomeHeaderMovel = ({ logo, unread, cartCount, onMenu, onBell, onSearch }: 
   );
   const enviar = (e: React.FormEvent) => { e.preventDefault(); if (q.trim()) onSearch(q.trim()); };
   const campo = (foco: boolean) => (
-    <form onSubmit={enviar} className="flex-1 min-w-0 flex items-center gap-2 h-10 rounded-full bg-white border px-3" style={{ borderColor: "#E8D9C4" }}>
+    <form onSubmit={enviar} className="flex-1 min-w-0 flex items-center gap-2 h-10 rounded-[4px] bg-white border px-3" style={{ borderColor: "#E8D9C4" }}>
       <Search className="w-4 h-4 flex-shrink-0" style={{ color: "#E8531F" }} />
       <input type="search" autoFocus={foco} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Pesquisar no Zangu"
         aria-label="Pesquisar no Zangu" className="flex-1 min-w-0 bg-transparent outline-none text-[16px]" style={{ color: BROWN }} />
