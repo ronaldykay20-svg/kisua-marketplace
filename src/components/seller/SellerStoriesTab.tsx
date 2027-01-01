@@ -224,7 +224,7 @@ const SellerStoriesTab = ({ sellerId }: Props) => {
             <p className="text-sm font-bold text-foreground">Publicar Story em Vídeo</p>
             <p className="text-[10px] text-muted-foreground">MP4, MOV, WebM · máx. 50MB · máx. 2 minutos</p>
           </div>
-          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${atLimit ? "bg-destructive/10 text-destructive" : "bg-muted text-muted-foreground"}`}>
+          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-[4px] ${atLimit ? "bg-destructive/10 text-destructive" : "bg-muted text-muted-foreground"}`}>
             {totalStoriesCount}/{MAX_STORIES}
           </span>
         </div>
@@ -375,11 +375,11 @@ const SellerStoriesTab = ({ sellerId }: Props) => {
                       <Video className="w-8 h-8 text-muted-foreground" />
                     </div>
                   )}
-                  <span className={`absolute top-1.5 left-1.5 text-[8px] font-bold px-1.5 py-0.5 rounded-full ${active ? "bg-green-500 text-white" : "bg-zinc-600/90 text-white"}`}>
+                  <span className={`absolute top-1.5 left-1.5 text-[8px] font-bold px-1.5 py-0.5 rounded-[3px] ${active ? "bg-green-500 text-white" : "bg-zinc-600/90 text-white"}`}>
                     {active ? "Activo" : "Expirado"}
                   </span>
                   {active && hoursLeft > 0 && (
-                    <span className="absolute bottom-1.5 right-1.5 flex items-center gap-0.5 bg-black/60 text-white text-[8px] font-bold px-1.5 py-0.5 rounded-full">
+                    <span className="absolute bottom-1.5 right-1.5 flex items-center gap-0.5 bg-black/60 text-white text-[8px] font-bold px-1.5 py-0.5 rounded-[3px]">
                       <Clock className="w-2.5 h-2.5" /> {Math.ceil(hoursLeft)}h
                     </span>
                   )}

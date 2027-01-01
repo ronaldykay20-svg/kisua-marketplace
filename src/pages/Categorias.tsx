@@ -85,17 +85,17 @@ const Categorias = () => {
     <div className="pdp-body mx-auto max-w-[2400px] px-3 md:px-6 pt-2 pb-10">
       <h1 className="text-[25px] md:text-[34px] font-extrabold leading-tight text-[#2B1A10]" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>Categorias</h1>
 
-      <form onSubmit={procurar} role="search" className="md:hidden mt-2 flex items-center gap-2 h-11 px-3.5 rounded-full bg-[#F6F2EC]">
+      <form onSubmit={procurar} role="search" className="md:hidden mt-2 flex items-center gap-2 h-11 px-3.5 rounded-[4px] bg-[#F6F2EC]">
         <Search className="w-4 h-4 text-[#8a6a4a]" />
         <input value={procura} onChange={(e) => setProcura(e.target.value)} placeholder="O que procuras?" aria-label="Pesquisar" enterKeyHint="search"
           className="flex-1 min-w-0 bg-transparent text-[16px] text-[#2B1A10] focus:outline-none" />
       </form>
 
-      {isLoading && <div className="h-[420px] mt-3 rounded-[14px] bg-[#f4ede4]" />}
+      {isLoading && <div className="h-[420px] mt-3 rounded-[6px] bg-[#f4ede4]" />}
       {isError && !data && (
         <div className="py-10 text-center">
           <p className="text-[14px]">Não conseguimos carregar. Verifica a ligação à internet.</p>
-          <button onClick={() => refetch()} className="mt-3 h-11 px-5 rounded-full bg-[#F97316] text-white font-bold">Tentar de novo</button>
+          <button onClick={() => refetch()} className="mt-3 h-11 px-5 rounded-[4px] bg-[#F97316] text-white font-bold">Tentar de novo</button>
         </div>
       )}
 
@@ -118,7 +118,7 @@ const Categorias = () => {
           </div>
 
           <div role="tabpanel" aria-label={escolhida.m.name} className="flex-1 min-w-0 p-2.5">
-            <Link to={escolhida.para} className="relative block h-[84px] overflow-hidden rounded-[14px] text-white p-3" style={{ background: escolhida.dep?.fundo || FUNDO }}>
+            <Link to={escolhida.para} className="relative block h-[84px] overflow-hidden rounded-[6px] text-white p-3" style={{ background: escolhida.dep?.fundo || FUNDO }}>
               <span className="relative z-10 block text-[17px] font-extrabold leading-tight max-w-[62%]">{escolhida.m.name}</span>
               <span className="relative z-10 mt-1 flex items-center text-[12px] font-bold text-white/90">Ver tudo ({escolhida.produtos.length}) <ChevronRight className="w-3.5 h-3.5" /></span>
               {escolhida.dep && <img src={recorte(escolhida.dep.imgs[0])} alt="" className="absolute right-1 bottom-0 h-[80px] w-[38%] object-contain object-bottom" />}
@@ -177,7 +177,7 @@ const Categorias = () => {
         <>
           <div id="todos" className="mt-6 mb-1 flex items-center justify-between gap-3 scroll-mt-28">
             <h2 className="text-[19px] md:text-[23px] font-extrabold text-[#2B1A10]">Todos os produtos</h2>
-            <Link to="/ranking" className="flex items-center gap-1.5 h-9 px-3 rounded-full bg-[#FFF1E6] text-[#B4530A] text-[12.5px] font-extrabold whitespace-nowrap">
+            <Link to="/ranking" className="flex items-center gap-1.5 h-9 px-3 rounded-[4px] bg-[#FFF1E6] text-[#B4530A] text-[12.5px] font-extrabold whitespace-nowrap">
               <Trophy className="w-4 h-4" /> Campeões
             </Link>
           </div>

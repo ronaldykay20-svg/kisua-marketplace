@@ -248,7 +248,7 @@ export default function CatalogoFornecedores() {
               <h1 className="font-bold text-base text-foreground">Catálogo de Fornecedores</h1>
               <p className="text-[10px] text-muted-foreground">Escolhe produtos para a tua loja</p>
             </div>
-            <span className="bg-primary text-primary-foreground text-xs px-3 py-1 rounded-full font-bold">
+            <span className="bg-primary text-primary-foreground text-xs px-3 py-1 rounded-[4px] font-bold">
               {myStore.store_name}
             </span>
           </div>
@@ -283,7 +283,7 @@ export default function CatalogoFornecedores() {
                 <button
                   key={cat}
                   onClick={() => setCategory(cat === "Todos" ? "" : cat)}
-                  className={`px-3 py-1.5 rounded-full text-xs whitespace-nowrap border transition-colors ${
+                  className={`px-3 py-1.5 rounded-[4px] text-xs whitespace-nowrap border transition-colors ${
                     (category === cat) || (cat === "Todos" && !category)
                       ? "bg-primary text-primary-foreground border-primary"
                       : "bg-card text-foreground border-border"
@@ -344,19 +344,19 @@ export default function CatalogoFornecedores() {
 
                   <div className="absolute top-2 left-2 flex flex-col gap-1">
                     {isAdded && (
-                      <span className="bg-green-500 text-white text-[10px] px-2 py-0.5 rounded-full flex items-center gap-1">
+                      <span className="bg-green-500 text-white text-[10px] px-2 py-0.5 rounded-[4px] flex items-center gap-1">
                         <Check className="w-3 h-3" /> Na loja
                       </span>
                     )}
                     {p.total_sold > 10 && (
-                      <span className="bg-primary text-primary-foreground text-[10px] px-2 py-0.5 rounded-full">
+                      <span className="bg-primary text-primary-foreground text-[10px] px-2 py-0.5 rounded-[4px]">
                         🔥 Popular
                       </span>
                     )}
                   </div>
 
                   {margin && (
-                    <span className="absolute top-2 right-2 bg-green-500 text-white text-[10px] px-2 py-0.5 rounded-full">
+                    <span className="absolute top-2 right-2 bg-green-500 text-white text-[10px] px-2 py-0.5 rounded-[4px]">
                       +{margin}%
                     </span>
                   )}

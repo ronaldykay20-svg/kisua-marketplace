@@ -329,7 +329,7 @@ const NormalOrdersSection = () => {
                 <p className="text-sm font-bold text-foreground">#{o.order_number || o.id.slice(0, 8)}</p>
                 <p className="text-[10px] text-muted-foreground">{new Date(o.created_at).toLocaleString("pt-AO")}</p>
               </div>
-              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full flex-shrink-0 ${statusColor(o.status)}`}>
+              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-[4px] flex-shrink-0 ${statusColor(o.status)}`}>
                 {ORDER_STATUS_LABELS[o.status] || o.status}
               </span>
             </div>
@@ -549,7 +549,7 @@ const DropshipOrdersSection = () => {
                 <p className="text-sm font-bold text-foreground">#{o.id.slice(0, 8)}</p>
                 <p className="text-[10px] text-muted-foreground">{new Date(o.created_at).toLocaleString("pt-AO")}</p>
               </div>
-              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full flex-shrink-0 ${statusColor(o.status)}`}>
+              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-[4px] flex-shrink-0 ${statusColor(o.status)}`}>
                 {ORDER_STATUS_LABELS[o.status] || o.status}
               </span>
             </div>
@@ -575,22 +575,22 @@ const DropshipOrdersSection = () => {
                         <p className="text-xs font-semibold text-foreground line-clamp-1">{item.supplierProduct?.name || "Produto"}</p>
                         <p className="text-[10px] text-muted-foreground">Qtd: {item.quantity} • {formatPrice(item.price)}</p>
                       </div>
-                      <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full flex-shrink-0 ${statusColor(item.supplier_status)}`}>
+                      <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-[3px] flex-shrink-0 ${statusColor(item.supplier_status)}`}>
                         {SUPPLIER_STATUS_LABELS[item.supplier_status] || item.supplier_status}
                       </span>
                     </div>
 
                     {/* Rota ilustrativa */}
                     <div className="flex items-center gap-1.5 flex-wrap text-[10px] font-bold">
-                      <span className="flex items-center gap-1 px-2 py-1 rounded-full bg-purple-500/10 text-purple-600">
+                      <span className="flex items-center gap-1 px-2 py-1 rounded-[4px] bg-purple-500/10 text-purple-600">
                         <Boxes className="w-3 h-3" /> {item.supplier?.name || "Fornecedor"}
                       </span>
                       <ArrowRight className="w-3 h-3 text-muted-foreground" />
-                      <span className="flex items-center gap-1 px-2 py-1 rounded-full bg-blue-500/10 text-blue-600">
+                      <span className="flex items-center gap-1 px-2 py-1 rounded-[4px] bg-blue-500/10 text-blue-600">
                         <Store className="w-3 h-3" /> {o.store?.store_name || "Loja"}
                       </span>
                       <ArrowRight className="w-3 h-3 text-muted-foreground" />
-                      <span className="flex items-center gap-1 px-2 py-1 rounded-full bg-green-500/10 text-green-600">
+                      <span className="flex items-center gap-1 px-2 py-1 rounded-[4px] bg-green-500/10 text-green-600">
                         <User className="w-3 h-3" /> Cliente
                       </span>
                     </div>

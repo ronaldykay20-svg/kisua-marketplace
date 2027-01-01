@@ -457,11 +457,11 @@ function SellerFreightRow({
         </div>
       ) : (
         <div className="space-y-2">
-          <div className="inline-flex items-center rounded-full bg-muted p-0.5 text-xs font-medium">
+          <div className="inline-flex items-center rounded-[4px] bg-muted p-0.5 text-xs font-medium">
             <button
               onClick={() => handleTypeChange("standard")}
               className={cn(
-                "flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-all",
+                "flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] transition-all",
                 deliveryType === "standard"
                   ? "bg-background text-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground"
@@ -474,7 +474,7 @@ function SellerFreightRow({
               <button
                 onClick={() => handleTypeChange("express")}
                 className={cn(
-                  "flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-all",
+                  "flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] transition-all",
                   deliveryType === "express"
                     ? "bg-background text-amber-500 shadow-sm"
                     : "text-muted-foreground hover:text-foreground"
@@ -659,11 +659,11 @@ function MergedShipmentRow({
       )}
 
       <div className="pl-9 space-y-2">
-        <div className="inline-flex items-center rounded-full bg-muted p-0.5 text-xs font-medium">
+        <div className="inline-flex items-center rounded-[4px] bg-muted p-0.5 text-xs font-medium">
           <button
             onClick={() => setDeliveryType("standard")}
             className={cn(
-              "flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-all",
+              "flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] transition-all",
               deliveryType === "standard"
                 ? "bg-background text-foreground shadow-sm"
                 : "text-muted-foreground hover:text-foreground"
@@ -676,7 +676,7 @@ function MergedShipmentRow({
             <button
               onClick={() => setDeliveryType("express")}
               className={cn(
-                "flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-all",
+                "flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] transition-all",
                 deliveryType === "express"
                   ? "bg-background text-amber-500 shadow-sm"
                   : "text-muted-foreground hover:text-foreground"

@@ -33,7 +33,7 @@ const InfoPill = ({ type, children }: { type: string; children: React.ReactNode 
     trending:  "bg-rose-100 text-rose-600",
   };
   return (
-    <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-semibold ${styles[type] || styles.secure}`}>
+    <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[3px] text-[9px] font-semibold ${styles[type] || styles.secure}`}>
       {children}
     </span>
   );

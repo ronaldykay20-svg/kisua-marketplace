@@ -85,7 +85,7 @@ const Cupoes = () => {
                   {c.expires_at ? ` · válido até ${ate(c.expires_at)}` : ""}
                 </p>
                 <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                  <button onClick={() => copiar(c.code)} aria-label={`Copiar o código ${c.code}`} className="h-9 px-2.5 rounded-[8px] border border-dashed border-[#F97316] bg-[#FFF8F1] flex items-center gap-1.5 text-[13px] font-extrabold tracking-wide text-[#2B1A10]">
+                  <button onClick={() => copiar(c.code)} aria-label={`Copiar o código ${c.code}`} className="h-9 px-2.5 rounded-[6px] border border-dashed border-[#F97316] bg-[#FFF8F1] flex items-center gap-1.5 text-[13px] font-extrabold tracking-wide text-[#2B1A10]">
                     {c.code} {copiado === c.code ? <Check className="w-3.5 h-3.5 text-[#158A4A]" /> : <Copy className="w-3.5 h-3.5 text-[#0053E2]" />}
                   </button>
                   {guardado ? (

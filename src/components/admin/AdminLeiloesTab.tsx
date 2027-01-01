@@ -347,7 +347,7 @@ const AdminLeiloesTab = () => {
                 <p className="text-[10px] text-muted-foreground">{p.auctions?.title || "—"}</p>
               </div>
               <span
-                className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                className={`text-[10px] font-bold px-2 py-0.5 rounded-[4px] ${
                   p.status === "pending"
                     ? "bg-amber-500/10 text-amber-500"
                     : p.status === "approved"

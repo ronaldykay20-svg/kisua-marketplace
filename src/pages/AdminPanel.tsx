@@ -355,7 +355,7 @@ const AdminPanel = () => {
                               <div className="flex items-center gap-1 mt-1 flex-wrap">
                                 <span className="text-[9px] text-muted-foreground">também:</span>
                                 {otherRoles.map((or: any) => (
-                                  <span key={or.id} className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full border ${roleBadge[or.role].color}`}>
+                                  <span key={or.id} className={`text-[9px] font-bold px-1.5 py-0.5 rounded-[3px] border ${roleBadge[or.role].color}`}>
                                     {roleBadge[or.role].label}
                                   </span>
                                 ))}

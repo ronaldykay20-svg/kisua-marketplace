@@ -1201,7 +1201,7 @@ const ProductsOverlay = ({
         <div className="flex items-center gap-2">
           <ShoppingBag className="w-5 h-5" style={{ color: sand }} />
           <span className="text-sm font-black text-white">Produtos em destaque</span>
-          <span className="text-[11px] px-2 py-0.5 rounded-full font-bold"
+          <span className="text-[11px] px-2 py-0.5 rounded-[4px] font-bold"
             style={{ background: "rgba(212,184,150,0.15)", color: sand }}>
             {products.length}
           </span>
@@ -1438,7 +1438,7 @@ const CommentsPanel = ({
             autoComplete="off"
             autoCorrect="off"
             spellCheck={false}
-            className="flex-1 px-3 py-2 rounded-full text-xs focus:outline-none"
+            className="flex-1 px-3 py-2 rounded-[4px] text-xs focus:outline-none"
             style={{
               background: "rgba(212,184,150,0.08)",
               border: "1px solid rgba(212,184,150,0.18)",
@@ -1560,7 +1560,7 @@ const CommentsPanel = ({
                 placeholder={userId ? "Adiciona um comentário…" : "Faz login para comentar"}
                 disabled={!userId || sendingComment}
                 autoComplete="off" autoCorrect="off" spellCheck={false}
-                className="flex-1 px-3 py-2 rounded-full text-xs focus:outline-none"
+                className="flex-1 px-3 py-2 rounded-[4px] text-xs focus:outline-none"
                 style={{ background: "rgba(212,184,150,0.08)", border: "1px solid rgba(212,184,150,0.18)", color: "white" }}
               />
               <button onClick={handleSend} disabled={!localComment.trim() || sendingComment || !userId}
@@ -1651,7 +1651,7 @@ const CommentsPanel = ({
             placeholder={userId ? "Adiciona um comentário…" : "Faz login para comentar"}
             disabled={!userId || sendingComment}
             autoComplete="off" autoCorrect="off" spellCheck={false}
-            className="flex-1 px-3 py-2 rounded-full text-xs focus:outline-none"
+            className="flex-1 px-3 py-2 rounded-[4px] text-xs focus:outline-none"
             style={{ background: "rgba(212,184,150,0.08)", border: "1px solid rgba(212,184,150,0.18)", color: "white" }}
           />
           <button onClick={handleSend} disabled={!localComment.trim() || sendingComment || !userId}
@@ -1946,7 +1946,7 @@ const WatchModal = ({
 
       <div className="flex items-center gap-2 flex-wrap">
         {release.video_duration_s && (
-          <span className="text-[10px] font-bold px-2.5 py-1 rounded-full"
+          <span className="text-[10px] font-bold px-2.5 py-1 rounded-[4px]"
             style={{ background: "rgba(0,0,0,0.65)", color: sand }}>
             {fmtDuration(release.video_duration_s)}
           </span>
@@ -1954,7 +1954,7 @@ const WatchModal = ({
         {release.linked_products?.length > 0 && (
           <button
             onClick={() => setShowProducts(true)}
-            className="flex items-center gap-1.5 text-[12px] font-bold px-3.5 py-2 rounded-full transition active:scale-95"
+            className="flex items-center gap-1.5 text-[12px] font-bold px-3.5 py-2 rounded-[4px] transition active:scale-95"
             style={{ background: `linear-gradient(135deg, ${sandDark}, ${brown})`, color: "#fff" }}
           >
             <ShoppingCart className="w-3.5 h-3.5" />
@@ -2204,7 +2204,7 @@ const WatchModal = ({
           {/* Info de duração no canto inferior esquerdo */}
           {release.video_duration_s && !showProducts && (
             <div className="absolute bottom-4 left-4 z-20">
-              <span className="text-[10px] font-bold px-2.5 py-1 rounded-full"
+              <span className="text-[10px] font-bold px-2.5 py-1 rounded-[4px]"
                 style={{ background: "rgba(0,0,0,0.65)", color: sand }}>
                 {fmtDuration(release.video_duration_s)}
               </span>
@@ -2267,7 +2267,7 @@ const WatchModal = ({
             {release.linked_products?.length > 0 && (
               <button
                 onClick={() => setShowProducts(true)}
-                className="flex items-center gap-1.5 text-[12px] font-bold px-3.5 py-2 rounded-full transition active:scale-95"
+                className="flex items-center gap-1.5 text-[12px] font-bold px-3.5 py-2 rounded-[4px] transition active:scale-95"
                 style={{ background: `linear-gradient(135deg, ${sandDark}, ${brown})`, color: "#fff" }}
               >
                 <ShoppingCart className="w-3.5 h-3.5" />
@@ -2321,7 +2321,7 @@ const ReleaseCard = ({
 
   return (
     <div onClick={onClick}
-      className="group relative rounded-[14px] border border-[#EFE7DC] bg-white overflow-hidden cursor-pointer hover:shadow-lg transition-shadow">
+      className="group relative rounded-[6px] border border-[#EFE7DC] bg-white overflow-hidden cursor-pointer hover:shadow-lg transition-shadow">
       <div className="relative aspect-video overflow-hidden bg-gray-900">
         {release.thumbnail_url
           ? <img src={release.thumbnail_url} alt={release.title}
@@ -2504,13 +2504,13 @@ const Lancamentos = () => {
       `}</style>
 
       <div className="max-w-screen-xl mx-auto px-3 md:px-6 pt-1">
-        <header className="relative overflow-hidden rounded-[16px] text-white p-4 md:p-7" style={{ background: "linear-gradient(120deg,#1a0a02,#6e2718)" }}>
+        <header className="relative overflow-hidden rounded-[6px] text-white p-4 md:p-7" style={{ background: "linear-gradient(120deg,#1a0a02,#6e2718)" }}>
           <Film aria-hidden className="absolute -right-4 -bottom-5 w-32 h-32 text-white/10" strokeWidth={1.4} />
           <h1 className="relative text-[27px] md:text-[38px] font-extrabold leading-tight" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>Lançamentos</h1>
           <p className="relative text-[13.5px] text-white/85">Vídeos das lojas, com os produtos à mão para comprar.</p>
           {canPublish && (
             <button onClick={() => setShowCreate(true)} disabled={myCount >= MAX_RELEASES}
-              className="relative mt-3 h-10 px-4 inline-flex items-center gap-1.5 rounded-full bg-[#F97316] text-white text-[13px] font-extrabold disabled:opacity-50">
+              className="relative mt-3 h-10 px-4 inline-flex items-center gap-1.5 rounded-[4px] bg-[#F97316] text-white text-[13px] font-extrabold disabled:opacity-50">
               <Plus className="w-4 h-4" /> Criar lançamento{myCount > 0 ? ` (${myCount}/${MAX_RELEASES})` : ""}
             </button>
           )}
@@ -2523,7 +2523,7 @@ const Lancamentos = () => {
             { key: "ended",    label: "Já passaram",   count: ended.length    },
           ].map(f => (
             <button key={f.key} aria-pressed={filter === f.key} onClick={() => setFilter(f.key as any)}
-              className={`flex-shrink-0 h-9 px-3.5 flex items-center gap-1.5 rounded-full border text-[13px] whitespace-nowrap ${filter === f.key ? "bg-[#2B1A10] border-[#2B1A10] text-white font-extrabold" : "bg-white border-[#E5DACB] text-[#3D1C08] font-semibold"}`}>
+              className={`flex-shrink-0 h-9 px-3.5 flex items-center gap-1.5 rounded-[4px] border text-[13px] whitespace-nowrap ${filter === f.key ? "bg-[#2B1A10] border-[#2B1A10] text-white font-extrabold" : "bg-white border-[#E5DACB] text-[#3D1C08] font-semibold"}`}>
               {f.key === "live" && f.count > 0 && <PulseDot color={filter === f.key ? "#fff" : "#E53935"} />}
               {f.label}
               {f.count > 0 && <span className="opacity-60">{f.count}</span>}
@@ -2538,7 +2538,7 @@ const Lancamentos = () => {
         {!isLoading && (
           <>
             {canPublish && myCount >= MAX_RELEASES && (
-              <p className="mb-4 rounded-[12px] border border-[#F6D3B5] bg-[#FFF8F1] p-3 text-[13px] text-[#3D1C08]">Chegaste ao limite de {MAX_RELEASES} lançamentos. Elimina um para publicar outro.</p>
+              <p className="mb-4 rounded-[6px] border border-[#F6D3B5] bg-[#FFF8F1] p-3 text-[13px] text-[#3D1C08]">Chegaste ao limite de {MAX_RELEASES} lançamentos. Elimina um para publicar outro.</p>
             )}
 
             {filter === "all" && liveNow.length > 0 && (
@@ -2549,7 +2549,7 @@ const Lancamentos = () => {
                     <span className="relative inline-flex rounded-full h-3 w-3" style={{ background: "#E53935" }} />
                   </span>
                   <h2 className="text-base font-black" style={{ color: brown }}>Ao vivo agora</h2>
-                  <span className="text-xs font-bold px-2 py-0.5 rounded-full" style={{ background: "rgba(229,57,53,0.10)", color: "#E53935" }}>{liveNow.length}</span>
+                  <span className="text-xs font-bold px-2 py-0.5 rounded-[4px]" style={{ background: "rgba(229,57,53,0.10)", color: "#E53935" }}>{liveNow.length}</span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   {liveNow.map((r: any) => (
@@ -2561,14 +2561,14 @@ const Lancamentos = () => {
             )}
 
             {filtered.length === 0 ? (
-              <div className="rounded-[14px] border border-[#EFE7DC] py-12 px-4 text-center">
+              <div className="rounded-[6px] border border-[#EFE7DC] py-12 px-4 text-center">
                 <Film className="w-10 h-10 mx-auto text-[#E8531F]" />
                 <p className="mt-2 text-[15px] font-extrabold text-[#2B1A10]">
                   {filter === "live" ? "Nada ao vivo agora" : filter === "upcoming" ? "Nada marcado" : filter === "ended" ? "Ainda nada passou" : "Ainda não há lançamentos"}
                 </p>
                 <div className="mt-3 flex justify-center gap-2">
-                  {filter !== "all" && releases.length > 0 && <button onClick={() => setFilter("all")} className="h-10 px-5 rounded-full bg-[#F97316] text-white text-[13px] font-extrabold">Ver todos</button>}
-                  <button onClick={() => navigate("/vendedores")} className="h-10 px-5 rounded-full border border-[#E5DACB] text-[13px] font-extrabold text-[#3D1C08]">Ver lojas</button>
+                  {filter !== "all" && releases.length > 0 && <button onClick={() => setFilter("all")} className="h-10 px-5 rounded-[4px] bg-[#F97316] text-white text-[13px] font-extrabold">Ver todos</button>}
+                  <button onClick={() => navigate("/vendedores")} className="h-10 px-5 rounded-[4px] border border-[#E5DACB] text-[13px] font-extrabold text-[#3D1C08]">Ver lojas</button>
                 </div>
               </div>
             ) : (

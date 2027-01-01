@@ -106,18 +106,18 @@ export const CartaoLoja = ({ l }: { l: LojaCompleta }) => {
   const { segue, alternar } = useSeguir();
   const sim = segue(l.chave);
   return (
-    <article className="rounded-[14px] border border-[#EFE7DC] bg-white overflow-hidden flex flex-col">
+    <article className="rounded-[6px] border border-[#EFE7DC] bg-white overflow-hidden flex flex-col">
       <Link to={linkLoja(l)} className="block relative h-[92px] md:h-[110px]" aria-label={`Visitar ${l.nome}`}>
         {l.capa
           ? <img src={l.capa} alt="" loading="lazy" className="w-full h-full object-cover" />
           : <span className="block w-full h-full" style={{ background: "linear-gradient(120deg,#6e2718,#cf7436)" }} />}
-        {l.tipo === "empresa" && <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-[#2B1A10] text-white text-[10.5px] font-extrabold">Empresa</span>}
+        {l.tipo === "empresa" && <span className="absolute top-2 left-2 px-2 py-0.5 rounded-[4px] bg-[#2B1A10] text-white text-[10.5px] font-extrabold">Empresa</span>}
       </Link>
       <div className="px-3 pb-3 flex-1 flex flex-col">
         <div className="flex items-end gap-2.5 -mt-6">
           <Logo l={l} className="relative w-16 h-16 rounded-[12px] border-[3px] border-white shadow text-[24px]" />
           <button onClick={() => alternar(l)} aria-pressed={sim}
-            className={`ml-auto relative h-8 px-3.5 rounded-full text-[12.5px] font-extrabold flex items-center gap-1 border ${sim ? "bg-[#E2F4E9] border-[#CDEBD9] text-[#0F5C34]" : "bg-white border-[#0053E2] text-[#0053E2]"}`}>
+            className={`ml-auto relative h-8 px-3.5 rounded-[4px] text-[12.5px] font-extrabold flex items-center gap-1 border ${sim ? "bg-[#E2F4E9] border-[#CDEBD9] text-[#0F5C34]" : "bg-white border-[#0053E2] text-[#0053E2]"}`}>
             {sim ? <><Check className="w-3.5 h-3.5" /> A seguir</> : <><Plus className="w-3.5 h-3.5" /> Seguir</>}
           </button>
         </div>
@@ -181,16 +181,16 @@ export const Diretorio = ({ titulo, resumo, Icone, filtro, tipos, vazio, rodape 
       && (!zona || l.zona === zona) && (!tipo || l.tipo === tipo) && (ordem !== "sigo" || segue(l.chave)))
     .sort((a, b) => ordem === "nota" ? b.nota - a.nota || b.opinioes - a.opinioes : ordem === "vendas" ? b.vendas - a.vendas
       : ordem === "seguidores" ? b.seguidores - a.seguidores : ordem === "produtos" ? b.total - a.total : 0);
-  const chip = (activo: boolean) => `flex-shrink-0 h-9 px-3.5 rounded-full border text-[13px] whitespace-nowrap ${activo ? "bg-[#2B1A10] border-[#2B1A10] text-white font-extrabold" : "bg-white border-[#E5DACB] text-[#3D1C08] font-semibold"}`;
+  const chip = (activo: boolean) => `flex-shrink-0 h-9 px-3.5 rounded-[4px] border text-[13px] whitespace-nowrap ${activo ? "bg-[#2B1A10] border-[#2B1A10] text-white font-extrabold" : "bg-white border-[#E5DACB] text-[#3D1C08] font-semibold"}`;
   const limpar = () => { setProcura(""); setZona(""); setTipo(""); setOrdem("destaque"); };
 
   return (
     <div className="pdp-body mx-auto max-w-[2400px] px-3 md:px-6 pt-1 pb-10">
-      <header className="relative overflow-hidden rounded-[16px] text-white p-4 md:p-7" style={{ background: "linear-gradient(120deg,#6e2718,#cf7436)" }}>
+      <header className="relative overflow-hidden rounded-[6px] text-white p-4 md:p-7" style={{ background: "linear-gradient(120deg,#6e2718,#cf7436)" }}>
         <Icone aria-hidden className="absolute -right-5 -bottom-6 w-32 h-32 md:w-48 md:h-48 text-white/15" strokeWidth={1.4} />
         <h1 className="relative text-[25px] md:text-[36px] font-extrabold leading-tight" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>{titulo}</h1>
         <p className="relative mt-0.5 text-[13.5px] md:text-[15.5px] text-white/90">{resumo}</p>
-        <label className="relative mt-3 flex items-center gap-2 h-12 px-4 rounded-full bg-white text-[#2B1A10] max-w-xl">
+        <label className="relative mt-3 flex items-center gap-2 h-12 px-4 rounded-[4px] bg-white text-[#2B1A10] max-w-xl">
           <Search className="w-4 h-4 flex-shrink-0 text-[#8a6a4a]" />
           <input value={procura} onChange={(e) => setProcura(e.target.value)} placeholder="Nome da loja ou produto" aria-label="Procurar loja" enterKeyHint="search" className="flex-1 min-w-0 bg-transparent text-[16px] focus:outline-none" />
           {procura && <button onClick={() => setProcura("")} aria-label="Limpar" className="w-8 h-8 -mr-2 flex items-center justify-center"><X className="w-4 h-4" /></button>}
@@ -211,17 +211,17 @@ export const Diretorio = ({ titulo, resumo, Icone, filtro, tipos, vazio, rodape 
       </div>
 
       {isLoading ? (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 animate-pulse">{[0, 1, 2, 3].map((i) => <div key={i} className="h-72 rounded-[14px] bg-[#F6F2EC]" />)}</div>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 animate-pulse">{[0, 1, 2, 3].map((i) => <div key={i} className="h-72 rounded-[6px] bg-[#F6F2EC]" />)}</div>
       ) : isError ? (
         <p className="py-10 text-center text-[14px]">Não conseguimos carregar as lojas. <button onClick={() => refetch()} className="font-extrabold text-[#0053E2]">Tentar de novo</button></p>
       ) : !lista.length ? (
-        <div className="rounded-[14px] border border-[#EFE7DC] bg-white px-4 py-10 text-center">
+        <div className="rounded-[6px] border border-[#EFE7DC] bg-white px-4 py-10 text-center">
           <Store className="w-10 h-10 mx-auto text-[#E8531F]" />
           <p className="mt-2 text-[15px] font-extrabold text-[#2B1A10]">{todas.length ? (ordem === "sigo" ? "Ainda não segues nenhuma destas lojas" : "Nenhuma loja com esses filtros") : vazio}</p>
           <div className="mt-3 flex flex-wrap justify-center gap-2">
             {todas.length
-              ? <button onClick={limpar} className="h-10 px-5 rounded-full border border-[#E5DACB] text-[13px] font-extrabold text-[#3D1C08]">Ver todas</button>
-              : <Link to="/vendedores" className="h-10 px-5 rounded-full bg-[#F97316] text-white text-[13px] font-extrabold flex items-center">Ver vendedores</Link>}
+              ? <button onClick={limpar} className="h-10 px-5 rounded-[4px] border border-[#E5DACB] text-[13px] font-extrabold text-[#3D1C08]">Ver todas</button>
+              : <Link to="/vendedores" className="h-10 px-5 rounded-[4px] bg-[#F97316] text-white text-[13px] font-extrabold flex items-center">Ver vendedores</Link>}
           </div>
         </div>
       ) : (

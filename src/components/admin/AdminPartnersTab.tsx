@@ -261,7 +261,7 @@ const AdminPartnersTab = () => {
                   <p className="text-sm font-bold text-foreground">{a.name}</p>
                   <p className="text-[10px] text-muted-foreground">{(a.profiles as any)?.full_name} • {a.province || "—"}</p>
                 </div>
-                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${a.status === "pending" ? "bg-amber-500/10 text-amber-500" : a.status === "approved" ? "bg-green-500/10 text-green-500" : "bg-red-500/10 text-red-500"}`}>
+                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-[4px] ${a.status === "pending" ? "bg-amber-500/10 text-amber-500" : a.status === "approved" ? "bg-green-500/10 text-green-500" : "bg-red-500/10 text-red-500"}`}>
                   {a.status === "pending" ? "Pendente" : a.status === "approved" ? "Aprovado" : "Rejeitado"}
                 </span>
               </div>

@@ -8,7 +8,7 @@ import { Conta, Esqueleto, Vazio } from "@/components/conta/Conta";
 
 const TIPOS = [{ id: "Casa", Icone: Home }, { id: "Trabalho", Icone: Briefcase }, { id: "Outro", Icone: MapPin }];
 const VAZIO = { id: "", label: "Casa", name: "", phone: "", province_id: "", municipality_code: "", street: "" };
-const campo = "w-full h-12 px-3 rounded-[12px] border border-[#E5DACB] bg-white text-[16px] md:text-[14px] text-[#2B1A10] focus:outline-none focus:border-[#F97316] disabled:opacity-50";
+const campo = "w-full h-12 px-3 rounded-[6px] border border-[#E5DACB] bg-white text-[16px] md:text-[14px] text-[#2B1A10] focus:outline-none focus:border-[#F97316] disabled:opacity-50";
 
 const Enderecos = () => {
   const { lista, carregar, guardar, apagar, tornarPrincipal } = useEnderecos();
@@ -48,12 +48,12 @@ const Enderecos = () => {
       ) : undefined}>
 
       {form && (
-        <form onSubmit={enviar} noValidate className="mb-3 rounded-[14px] border border-[#F6D3B5] bg-[#FFF8F1] p-3.5 space-y-2.5">
+        <form onSubmit={enviar} noValidate className="mb-3 rounded-[6px] border border-[#F6D3B5] bg-[#FFF8F1] p-3.5 space-y-2.5">
           <p className="text-[15px] font-extrabold text-[#2B1A10]">{form.id ? "Editar endereço" : "Novo endereço"}</p>
           <div className="grid grid-cols-3 gap-2">
             {TIPOS.map(({ id, Icone }) => (
               <button type="button" key={id} aria-pressed={form.label === id} onClick={() => setForm({ ...form, label: id })}
-                className={`h-11 rounded-[12px] border text-[13px] font-bold flex items-center justify-center gap-1.5 ${form.label === id ? "bg-[#2B1A10] border-[#2B1A10] text-white" : "bg-white border-[#E5DACB] text-[#3D1C08]"}`}>
+                className={`h-11 rounded-[6px] border text-[13px] font-bold flex items-center justify-center gap-1.5 ${form.label === id ? "bg-[#2B1A10] border-[#2B1A10] text-white" : "bg-white border-[#E5DACB] text-[#3D1C08]"}`}>
                 <Icone className="w-4 h-4" /> {id}
               </button>
             ))}
@@ -82,26 +82,26 @@ const Enderecos = () => {
 
       {carregar ? <Esqueleto linhas={2} /> : !lista.length ? (!form && (
         <Vazio Icone={MapPin} titulo="Nenhum endereço guardado" texto="Guarda um e não voltas a escrevê-lo a cada compra.">
-          <button onClick={() => setForm({ ...VAZIO })} className="h-11 px-6 rounded-full bg-[#F97316] text-white text-[14px] font-extrabold">Adicionar endereço</button>
+          <button onClick={() => setForm({ ...VAZIO })} className="h-11 px-6 rounded-[4px] bg-[#F97316] text-white text-[14px] font-extrabold">Adicionar endereço</button>
         </Vazio>
       )) : (
         <div className="grid gap-2.5 md:grid-cols-2">
           {lista.map((e) => {
             const Icone = TIPOS.find((t) => t.id === e.label)?.Icone || MapPin;
             return (
-              <article key={e.id} className={`rounded-[14px] border bg-white p-3.5 ${e.is_default ? "border-[#F97316]" : "border-[#EFE7DC]"}`}>
+              <article key={e.id} className={`rounded-[6px] border bg-white p-3.5 ${e.is_default ? "border-[#F97316]" : "border-[#EFE7DC]"}`}>
                 <div className="flex items-center gap-2">
                   <span className="w-9 h-9 rounded-full bg-[#FFF1E6] flex items-center justify-center text-[#E8531F]"><Icone className="w-[18px] h-[18px]" /></span>
                   <p className="text-[14px] font-extrabold text-[#2B1A10]">{e.label}</p>
-                  {e.is_default && <span className="px-2 py-0.5 rounded-full bg-[#E2F4E9] text-[#0F5C34] text-[11px] font-extrabold">Principal</span>}
+                  {e.is_default && <span className="px-2 py-0.5 rounded-[4px] bg-[#E2F4E9] text-[#0F5C34] text-[11px] font-extrabold">Principal</span>}
                 </div>
                 <p className="mt-2 text-[14px] font-bold text-[#2B1A10]">{e.name} · {e.phone}</p>
                 <p className="text-[13px] text-[#5b5047]">{[e.street, e.municipality_name, e.province_name].filter(Boolean).join(", ")}</p>
                 {aApagar === e.id ? (
                   <div className="mt-2.5 flex items-center gap-2 text-[13px]">
                     <span className="flex-1 font-bold text-[#A5121F]">Apagar este endereço?</span>
-                    <button onClick={() => setAApagar("")} className="h-9 px-3.5 rounded-full border border-[#E5DACB] font-extrabold text-[#3D1C08]">Não</button>
-                    <button onClick={() => apagar.mutate(e.id, { onSuccess: () => { setAApagar(""); toast.success("Endereço apagado."); }, onError: () => toast.error("Não deu para apagar.") })} className="h-9 px-3.5 rounded-full bg-[#C81E2C] text-white font-extrabold">Sim</button>
+                    <button onClick={() => setAApagar("")} className="h-9 px-3.5 rounded-[4px] border border-[#E5DACB] font-extrabold text-[#3D1C08]">Não</button>
+                    <button onClick={() => apagar.mutate(e.id, { onSuccess: () => { setAApagar(""); toast.success("Endereço apagado."); }, onError: () => toast.error("Não deu para apagar.") })} className="h-9 px-3.5 rounded-[4px] bg-[#C81E2C] text-white font-extrabold">Sim</button>
                   </div>
                 ) : (
                   <div className="mt-2.5 flex items-center gap-2">

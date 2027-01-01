@@ -1,37 +1,7 @@
 // Movimento do site: leve, sem bibliotecas, e desligado para quem pede
 // menos animações no telefone.
-import { useLayoutEffect, useRef } from "react";
-
 export const semMovimento = () =>
   typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-// Um só observador para a página toda
-let observador: IntersectionObserver | null = null;
-const observar = () =>
-  (observador ||= new IntersectionObserver((entradas) => {
-    // Os que aparecem ao mesmo tempo entram um a seguir ao outro
-    entradas.filter((e) => e.isIntersecting).forEach((e, i) => {
-      const el = e.target as HTMLElement;
-      el.style.animationDelay = `${Math.min(i, 5) * 60}ms`;
-      el.dataset.rev = "visto";
-      observador!.unobserve(el);
-    });
-  }, { rootMargin: "0px 0px -32px 0px" }));
-
-// Faz o elemento entrar a subir quando chega ao ecrã. O que já está visível
-// ao abrir a página não se mexe, para nada piscar.
-export function useRevelar<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el || semMovimento() || !("IntersectionObserver" in window)) return;
-    if (el.getBoundingClientRect().top < window.innerHeight) return;
-    el.dataset.rev = "oculto";
-    observar().observe(el);
-    return () => { observador?.unobserve(el); delete el.dataset.rev; };
-  }, []);
-  return ref;
-}
 
 // A foto do produto "voa" até ao carrinho visível no ecrã
 export function voarParaCarrinho(origem: HTMLImageElement | null | undefined) {

@@ -48,7 +48,7 @@ const Ranking = () => {
 
   return (
     <div className="pdp-body mx-auto max-w-[900px] px-3 md:px-6 pt-1 pb-10">
-      <header className="relative overflow-hidden rounded-[16px] text-white p-4 md:p-6" style={{ background: "linear-gradient(120deg,#2B1A10,#8a3d16)" }}>
+      <header className="relative overflow-hidden rounded-[6px] text-white p-4 md:p-6" style={{ background: "linear-gradient(120deg,#2B1A10,#8a3d16)" }}>
         <Trophy aria-hidden className="absolute -right-4 -bottom-5 w-32 h-32 text-white/15" strokeWidth={1.4} />
         <h1 className="relative text-[25px] md:text-[34px] font-extrabold leading-tight" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>Os mais vendidos</h1>
         <p className="relative text-[13.5px] text-white/85">O que Angola está a comprar no Zangu.</p>
@@ -62,12 +62,12 @@ const Ranking = () => {
       </div>
 
       {carregar ? (
-        <div className="mt-3 space-y-2 animate-pulse">{[0, 1, 2, 3, 4].map((i) => <div key={i} className="h-16 rounded-[12px] bg-[#F6F2EC]" />)}</div>
+        <div className="mt-3 space-y-2 animate-pulse">{[0, 1, 2, 3, 4].map((i) => <div key={i} className="h-16 rounded-[6px] bg-[#F6F2EC]" />)}</div>
       ) : !linhas.length ? (
-        <div className="mt-3 rounded-[14px] border border-[#EFE7DC] bg-white py-10 px-4 text-center">
+        <div className="mt-3 rounded-[6px] border border-[#EFE7DC] bg-white py-10 px-4 text-center">
           <Trophy className="w-10 h-10 mx-auto text-[#E8531F]" />
           <p className="mt-2 text-[15px] font-extrabold text-[#2B1A10]">Ainda não há classificação aqui</p>
-          <Link to="/vendedores" className="mt-3 inline-flex h-10 px-5 items-center rounded-full bg-[#F97316] text-white text-[13px] font-extrabold">Ver vendedores</Link>
+          <Link to="/vendedores" className="mt-3 inline-flex h-10 px-5 items-center rounded-[4px] bg-[#F97316] text-white text-[13px] font-extrabold">Ver vendedores</Link>
         </div>
       ) : (
         <>
@@ -77,7 +77,7 @@ const Ranking = () => {
                 const l = podio[i];
                 if (!l) return <span key={i} />;
                 return (
-                  <Link key={l.id} to={l.para} className={`relative rounded-[14px] border bg-white px-1.5 pb-2.5 pt-5 text-center ${i === 0 ? "border-[#E8A400] shadow-md -translate-y-3" : "border-[#EFE7DC]"}`}>
+                  <Link key={l.id} to={l.para} className={`relative rounded-[6px] border bg-white px-1.5 pb-2.5 pt-5 text-center ${i === 0 ? "border-[#E8A400] shadow-md -translate-y-3" : "border-[#EFE7DC]"}`}>
                     <span className="absolute -top-3 left-1/2 -translate-x-1/2 w-7 h-7 rounded-full text-white text-[13px] font-extrabold flex items-center justify-center" style={{ background: MEDALHAS[i] }}>
                       {i === 0 ? <Crown className="w-4 h-4" /> : i + 1}
                     </span>
@@ -90,12 +90,12 @@ const Ranking = () => {
             </div>
           )}
 
-          <label className="mt-2 flex items-center gap-2 h-11 px-3.5 rounded-full border border-[#E5DACB] bg-white">
+          <label className="mt-2 flex items-center gap-2 h-11 px-3.5 rounded-[4px] border border-[#E5DACB] bg-white">
             <Search className="w-4 h-4 text-[#8a6a4a]" />
             <input value={procura} onChange={(e) => setProcura(e.target.value)} placeholder="Procurar na classificação" aria-label="Procurar na classificação" className="flex-1 min-w-0 bg-transparent text-[16px] md:text-[14px] focus:outline-none" />
           </label>
 
-          <ol className="mt-2 rounded-[14px] border border-[#EFE7DC] bg-white divide-y divide-[#F0E8DD]">
+          <ol className="mt-2 rounded-[6px] border border-[#EFE7DC] bg-white divide-y divide-[#F0E8DD]">
             {resto.map((l) => (
               <li key={l.id}>
                 <Link to={l.para} className="flex items-center gap-2.5 p-2.5">

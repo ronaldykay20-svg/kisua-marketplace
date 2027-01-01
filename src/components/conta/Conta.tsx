@@ -34,10 +34,10 @@ export const Conta = ({ titulo, subtitulo, accao, children, voltar = "/conta", e
 
   return (
     <div className="pdp-body mx-auto max-w-[1240px] px-3 md:px-6 pt-1 pb-10 lg:flex lg:gap-6 lg:pt-4">
-      <nav aria-label="A minha conta" className="hidden lg:flex flex-col gap-0.5 w-[220px] flex-shrink-0 self-start sticky top-[120px] rounded-[14px] border border-[#EFE7DC] bg-white p-2">
+      <nav aria-label="A minha conta" className="hidden lg:flex flex-col gap-0.5 w-[220px] flex-shrink-0 self-start sticky top-[120px] rounded-[6px] border border-[#EFE7DC] bg-white p-2">
         {LIGACOES.map(({ para, nome, Icone }) => (
           <Link key={para} to={para} aria-current={pathname === para ? "page" : undefined}
-            className={`h-10 px-3 rounded-[10px] flex items-center gap-2 text-[13.5px] ${pathname === para ? "bg-[#2B1A10] text-white font-extrabold" : "text-[#3D1C08] font-semibold hover:bg-[#FFF1E6]"}`}>
+            className={`h-10 px-3 rounded-[6px] flex items-center gap-2 text-[13.5px] ${pathname === para ? "bg-[#2B1A10] text-white font-extrabold" : "text-[#3D1C08] font-semibold hover:bg-[#FFF1E6]"}`}>
             <Icone className="w-4 h-4" /> {nome}
           </Link>
         ))}
@@ -60,7 +60,7 @@ export const Conta = ({ titulo, subtitulo, accao, children, voltar = "/conta", e
         )}
         {exigeSessao && loading ? <Esqueleto /> : exigeSessao && !user ? (
           <Vazio Icone={convite?.Icone || Package} titulo="Entra na tua conta" texto={convite?.texto || "Para veres esta página precisas de iniciar sessão."}>
-            <Link to="/auth" className="h-11 px-7 rounded-full bg-[#F97316] text-white text-[14px] font-extrabold flex items-center">Entrar ou criar conta</Link>
+            <Link to="/auth" className="h-11 px-7 rounded-[4px] bg-[#F97316] text-white text-[14px] font-extrabold flex items-center">Entrar ou criar conta</Link>
           </Vazio>
         ) : children}
       </main>
@@ -70,12 +70,12 @@ export const Conta = ({ titulo, subtitulo, accao, children, voltar = "/conta", e
 
 export const Esqueleto = ({ linhas = 3 }: { linhas?: number }) => (
   <div className="space-y-2.5 animate-pulse" aria-label="A carregar">
-    {Array.from({ length: linhas }).map((_, i) => <div key={i} className="h-24 rounded-[14px] bg-[#F6F2EC]" />)}
+    {Array.from({ length: linhas }).map((_, i) => <div key={i} className="h-24 rounded-[6px] bg-[#F6F2EC]" />)}
   </div>
 );
 
 export const Vazio = ({ Icone, titulo, texto, children }: { Icone: LucideIcon; titulo: string; texto: string; children?: ReactNode }) => (
-  <div className="rounded-[14px] border border-[#EFE7DC] bg-white px-4 py-10 flex flex-col items-center text-center">
+  <div className="rounded-[6px] border border-[#EFE7DC] bg-white px-4 py-10 flex flex-col items-center text-center">
     <span className="w-16 h-16 rounded-full bg-[#FFF1E6] flex items-center justify-center text-[#E8531F]"><Icone className="w-7 h-7" /></span>
     <p className="mt-3 text-[16px] font-extrabold text-[#2B1A10]">{titulo}</p>
     <p className="mt-1 max-w-[40ch] text-[13px] text-gray-500">{texto}</p>
@@ -89,7 +89,7 @@ export const Filtros = <T extends string>({ opcoes, valor, mudar, rotulo }: {
   <div role="tablist" aria-label={rotulo} className="flex gap-1.5 overflow-x-auto scrollbar-hide -mx-3 px-3 md:mx-0 md:px-0 py-1.5 mb-2">
     {opcoes.map((o) => (
       <button key={o.id} role="tab" aria-selected={valor === o.id} onClick={() => mudar(o.id)}
-        className={`flex-shrink-0 h-9 px-3.5 rounded-full border text-[13px] whitespace-nowrap ${valor === o.id ? "bg-[#2B1A10] border-[#2B1A10] text-white font-extrabold" : "bg-white border-[#E5DACB] text-[#3D1C08] font-semibold"}`}>
+        className={`flex-shrink-0 h-9 px-3.5 rounded-[4px] border text-[13px] whitespace-nowrap ${valor === o.id ? "bg-[#2B1A10] border-[#2B1A10] text-white font-extrabold" : "bg-white border-[#E5DACB] text-[#3D1C08] font-semibold"}`}>
         {o.nome}{o.n !== undefined && <span className={`ml-1.5 tabular-nums ${valor === o.id ? "text-[#F9A05A]" : "text-gray-400"}`}>{o.n}</span>}
       </button>
     ))}
@@ -127,7 +127,7 @@ export const estado = (s?: string | null) => ESTADOS[s || "pending"] || ESTADOS.
 
 export const Selo = ({ s }: { s?: string | null }) => {
   const e = estado(s);
-  return <span className="px-2.5 py-1 rounded-full text-[11.5px] font-extrabold whitespace-nowrap" style={{ color: e.cor, background: e.fundo }}>{e.nome}</span>;
+  return <span className="px-2.5 py-1 rounded-[4px] text-[11.5px] font-extrabold whitespace-nowrap" style={{ color: e.cor, background: e.fundo }}>{e.nome}</span>;
 };
 
 // Barra de quatro passos.

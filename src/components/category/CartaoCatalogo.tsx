@@ -2,7 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { Banknote, Check, Flame, Plus, ShoppingCart, Star, Truck } from "lucide-react";
 import Coracao from "@/components/home/Coracao";
 import { useComprar } from "@/components/home/Cartao";
-import { useRevelar, voarParaCarrinho } from "@/lib/movimento";
+import { voarParaCarrinho } from "@/lib/movimento";
 import { kz, semExemplo, type P } from "@/components/home/dados";
 
 // Cartões das páginas de categoria: um para a grelha e outro, mais
@@ -82,19 +82,18 @@ export const CartaoGrade = ({ p, descricao }: { p: P; descricao?: string | null 
   const navigate = useNavigate();
   const { comprar, ocupado, feito } = useComprar(p.id);
   const abrir = () => navigate(`/produto/${p.id}`);
-  const entrada = useRevelar<HTMLDivElement>();
   const menos = desconto(p);
   const restam = poucos(p);
   const poupa = menos > 0 && p.old_price && p.old_price > p.price ? p.old_price - p.price : 0;
   const resumo = resumir(p.title, descricao);
   return (
-    <div ref={entrada} data-produto role="link" tabIndex={0} onClick={abrir} onKeyDown={abrirComTecla(abrir)} className="zg-toque group min-w-0 cursor-pointer flex flex-col">
+    <div data-produto role="link" tabIndex={0} onClick={abrir} onKeyDown={abrirComTecla(abrir)} className="group min-w-0 cursor-pointer flex flex-col">
       <div className="relative aspect-square rounded-[4px] overflow-hidden bg-white">
         <img src={p.image_url || "/placeholder.svg"} alt={p.title} loading="lazy" decoding="async" className="w-full h-full object-contain mix-blend-multiply transition-transform duration-300 md:group-hover:scale-105" />
         {menos > 0 && <span className="zg-brilho absolute left-0 top-2 pl-1.5 pr-2 py-0.5 rounded-r-full bg-[#E62E3C] text-white text-[12px] font-extrabold">-{menos}%</span>}
         <Coracao id={p.id} titulo={p.title} className="top-1 right-1" />
         {restam > 0
-          ? <span className="absolute left-0 bottom-1 px-2 py-0.5 rounded-r-full bg-[#FFF1E6] text-[10.5px] font-extrabold text-[#C2410C]">{restam === 1 ? "Só resta 1" : `Restam ${restam}`}</span>
+          ? <span className="absolute left-0 bottom-1 px-2 py-0.5 rounded-r-[4px] bg-[#FFF1E6] text-[10.5px] font-extrabold text-[#C2410C]">{restam === 1 ? "Só resta 1" : `Restam ${restam}`}</span>
           : (p.sales_count || 0) >= 300 && <span className="absolute left-0 bottom-1 flex items-center gap-1 pl-1.5 pr-2 py-0.5 rounded-r-full bg-[#2B1A10] text-[10.5px] font-extrabold text-[#FFD08A]"><Flame className="w-3 h-3" />Muito vendido</span>}
       </div>
 
@@ -133,11 +132,10 @@ export const CartaoLista = ({ p, loja, descricao }: { p: P; loja?: string; descr
   const navigate = useNavigate();
   const { comprar, ocupado, feito } = useComprar(p.id);
   const abrir = () => navigate(`/produto/${p.id}`);
-  const entrada = useRevelar<HTMLDivElement>();
   const menos = desconto(p);
   const restam = poucos(p);
   return (
-    <div ref={entrada} data-produto role="link" tabIndex={0} onClick={abrir} onKeyDown={abrirComTecla(abrir)}
+    <div data-produto role="link" tabIndex={0} onClick={abrir} onKeyDown={abrirComTecla(abrir)}
       className="group flex gap-3 py-2 rounded-[4px] bg-white cursor-pointer">
       <div className="relative w-[128px] h-[128px] md:w-[180px] md:h-[180px] flex-shrink-0 rounded-[4px] overflow-hidden bg-white">
         <img src={p.image_url || "/placeholder.svg"} alt={p.title} loading="lazy" decoding="async" className="w-full h-full object-contain p-2 mix-blend-multiply" />
@@ -157,7 +155,7 @@ export const CartaoLista = ({ p, loja, descricao }: { p: P; loja?: string; descr
         <div className="mt-auto pt-1.5 flex items-end justify-between gap-2">
           <span className="min-w-0 truncate text-[11.5px] text-gray-500">{loja ? `Vendido por ${semExemplo(loja)}` : ""}</span>
           <button onClick={comprar} disabled={ocupado} aria-label={`Pôr ${p.title} no carrinho`}
-            className="flex-shrink-0 h-9 px-3.5 rounded-full flex items-center gap-1.5 text-[13px] font-extrabold text-white active:scale-95 transition-transform"
+            className="flex-shrink-0 h-9 px-3.5 rounded-[4px] flex items-center gap-1.5 text-[13px] font-extrabold text-white active:scale-95 transition-transform"
             style={{ background: feito ? "#158A4A" : "#F97316" }}>
             {feito ? <Check className="w-4 h-4" /> : <ShoppingCart className="w-4 h-4" />}
             {feito ? "No carrinho" : "Levar"}

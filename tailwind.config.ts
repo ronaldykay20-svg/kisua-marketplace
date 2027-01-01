@@ -18,6 +18,10 @@ export default {
       },
       borderRadius: {
         card: "6px",
+        // cantos quase rectos em todo o site
+        xl: "6px",
+        "2xl": "6px",
+        "3xl": "10px",
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",

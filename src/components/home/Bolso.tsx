@@ -97,7 +97,7 @@ const Bolso = ({ products, cats }: { products: P[]; cats: Cat[] }) => {
           <div className="flex gap-2 overflow-x-auto scrollbar-hide md:flex-wrap">
             {CONJUNTOS.map((c, k) => (
               <button key={c.id} onClick={() => { setTema(k); limpar(); }} aria-pressed={tema === k}
-                className="flex-shrink-0 h-9 px-3.5 rounded-full text-[13px] font-bold border whitespace-nowrap"
+                className="flex-shrink-0 h-9 px-3.5 rounded-[4px] text-[13px] font-bold border whitespace-nowrap"
                 style={tema === k ? { background: "#fff", color: "#2B1A10", borderColor: "#fff" } : { borderColor: "rgba(255,255,255,0.4)" }}>{c.nome}</button>
             ))}
           </div>
@@ -128,10 +128,10 @@ const Bolso = ({ products, cats }: { products: P[]; cats: Cat[] }) => {
               <span className={cabe ? "text-[#86EFAC]" : "text-[#FFC24B]"}>{cabe ? `sobram ${kz(valor - total)}` : `faltam ${kz(total - valor)}`}</span>
             </p>
             <div className="mt-2.5 flex gap-2">
-              <button onClick={levar} disabled={add.isPending} className="flex-1 h-11 rounded-full bg-[#F97316] font-extrabold text-[14.5px] flex items-center justify-center gap-2 active:scale-[0.98] transition-transform">
+              <button onClick={levar} disabled={add.isPending} className="flex-1 h-11 rounded-[4px] bg-[#F97316] font-extrabold text-[14.5px] flex items-center justify-center gap-2 active:scale-[0.98] transition-transform">
                 <ShoppingCart className="w-4 h-4" />Levar os {conjunto.length}
               </button>
-              <button onClick={() => { setVolta(volta + 1); limpar(); }} className="h-11 px-4 rounded-full border border-white/50 font-bold text-[14px] flex items-center gap-2">
+              <button onClick={() => { setVolta(volta + 1); limpar(); }} className="h-11 px-4 rounded-[4px] border border-white/50 font-bold text-[14px] flex items-center gap-2">
                 <Shuffle className="w-4 h-4" />Baralhar
               </button>
             </div>

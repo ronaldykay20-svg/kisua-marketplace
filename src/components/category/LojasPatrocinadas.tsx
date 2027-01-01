@@ -93,7 +93,7 @@ const LojasPatrocinadas = () => {
   return (
     <div aria-label="Patrocinados" className="mt-3 flex gap-2.5 overflow-x-auto scrollbar-hide -mx-3 px-3 md:mx-0 md:px-0">
       {entidades.map((e: any) => (
-        <button key={`${e.kind}-${e.id}`} onClick={() => navigate(e.link)} className="flex-shrink-0 w-[190px] flex items-center gap-2.5 p-2 rounded-[12px] border border-[#EDE3D6] bg-white text-left">
+        <button key={`${e.kind}-${e.id}`} onClick={() => navigate(e.link)} className="flex-shrink-0 w-[190px] flex items-center gap-2.5 p-2 rounded-[6px] border border-[#EDE3D6] bg-white text-left">
           <img src={e.image || "/placeholder.svg"} alt="" loading="lazy" className="w-10 h-10 rounded-full object-cover flex-shrink-0" />
           <span className="min-w-0">
             <span className="flex items-center gap-1 text-[12.5px] font-extrabold text-[#2B1A10]"><span className="truncate">{e.name}</span>{e.verified && <BadgeCheck className="w-3.5 h-3.5 flex-shrink-0 text-[#0053E2]" />}</span>

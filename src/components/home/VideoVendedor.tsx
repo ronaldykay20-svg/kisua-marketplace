@@ -100,8 +100,8 @@ const Bloco = ({ h }: { h: Historia }) => {
   return (
     <div className="md:grid md:grid-cols-[420px_1fr] md:gap-8 md:items-center">
       {/* Moldura */}
-      <div className="rounded-[14px] p-2 bg-white border border-[#F1E3CF] shadow-[0_20px_44px_-22px_rgba(74,40,18,0.55)]">
-        <div className="rounded-[9px] p-[2px]" style={{ background: "linear-gradient(150deg,#F7B267,#F97316 45%,#F7D79B)" }}>
+      <div className="rounded-[6px] p-2 bg-white border border-[#F1E3CF] shadow-[0_20px_44px_-22px_rgba(74,40,18,0.55)]">
+        <div className="rounded-[6px] p-[2px]" style={{ background: "linear-gradient(150deg,#F7B267,#F97316 45%,#F7D79B)" }}>
           <div ref={caixa} className="relative w-full aspect-[9/16] rounded-[7px] overflow-hidden bg-[#EFE7DC]">
             <video ref={video} loop playsInline muted preload="none"
               src={perto ? h.image_url : undefined} poster={perto ? h.thumbnail_url || undefined : undefined}
@@ -125,7 +125,7 @@ const Bloco = ({ h }: { h: Historia }) => {
                   </span>
                   <span className="block text-[12px] text-white/80">Vídeo do vendedor</span>
                 </span>
-                <button onClick={som} aria-label={mudo ? "Ligar o som" : "Desligar o som"} className="pointer-events-auto flex-shrink-0 h-10 px-3 rounded-full bg-black/45 text-white flex items-center gap-1.5 text-[12px] font-bold">
+                <button onClick={som} aria-label={mudo ? "Ligar o som" : "Desligar o som"} className="pointer-events-auto flex-shrink-0 h-10 px-3 rounded-[4px] bg-black/45 text-white flex items-center gap-1.5 text-[12px] font-bold">
                   {mudo ? <><VolumeX className="w-4 h-4" /> Ligar som</> : <><Volume2 className="w-4 h-4" /> Com som</>}
                 </button>
               </div>
@@ -137,7 +137,7 @@ const Bloco = ({ h }: { h: Historia }) => {
 
       {/* O produto que aparece no vídeo */}
       <div className="relative z-10 mt-2.5 md:m-0">
-        <div className="rounded-[12px] bg-[#FBF6EF] p-3 md:p-6">
+        <div className="rounded-[6px] bg-[#FBF6EF] p-3 md:p-6">
           <div className="flex gap-3 md:gap-5 items-center">
             <button onClick={verProduto} className="flex-shrink-0 w-[72px] h-[72px] md:w-[190px] md:h-[190px] rounded-[8px] overflow-hidden bg-white">
               <img src={p.image_url || "/placeholder.svg"} alt={p.title} loading="lazy" className="w-full h-full object-cover" />
@@ -152,8 +152,8 @@ const Bloco = ({ h }: { h: Historia }) => {
             </button>
           </div>
           <div className="mt-3 md:mt-6 grid grid-cols-[1.35fr_1fr] gap-2">
-            <button onClick={verProduto} className="h-12 rounded-[10px] bg-white border border-[#E5D5C0] text-[#4a2812] text-[15px] font-extrabold truncate px-2">Ver {p.title}</button>
-            <button onClick={comprar} disabled={ocupado} className="h-12 rounded-[10px] text-white text-[15px] font-extrabold flex items-center justify-center gap-1.5" style={{ background: feito ? "#158A4A" : "#F97316" }}>
+            <button onClick={verProduto} className="h-12 rounded-[6px] bg-white border border-[#E5D5C0] text-[#4a2812] text-[15px] font-extrabold truncate px-2">Ver {p.title}</button>
+            <button onClick={comprar} disabled={ocupado} className="h-12 rounded-[6px] text-white text-[15px] font-extrabold flex items-center justify-center gap-1.5" style={{ background: feito ? "#158A4A" : "#F97316" }}>
               {feito ? <><Check className="w-[18px] h-[18px]" /> No carrinho</> : <><ShoppingCart className="w-[18px] h-[18px]" /> Levar</>}
             </button>
           </div>

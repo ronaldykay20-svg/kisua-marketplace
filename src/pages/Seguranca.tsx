@@ -7,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { contacto, eContaTelefone } from "@/lib/telefone";
 import { Conta } from "@/components/conta/Conta";
 
-const campo = "w-full h-12 px-3 rounded-[12px] border border-[#E5DACB] bg-white text-[16px] md:text-[14px] text-[#2B1A10] focus:outline-none focus:border-[#F97316]";
+const campo = "w-full h-12 px-3 rounded-[6px] border border-[#E5DACB] bg-white text-[16px] md:text-[14px] text-[#2B1A10] focus:outline-none focus:border-[#F97316]";
 
 const Seguranca = () => {
   const navigate = useNavigate();
@@ -48,7 +48,7 @@ const Seguranca = () => {
 
   return (
     <Conta titulo="Segurança" subtitulo="A tua conta e quem entra nela." convite={{ Icone: Shield, texto: "Entra para gerires a segurança da conta." }}>
-      <div className="rounded-[14px] border border-[#EFE7DC] bg-white divide-y divide-[#F0E8DD]">
+      <div className="rounded-[6px] border border-[#EFE7DC] bg-white divide-y divide-[#F0E8DD]">
         <div className={linha}>
           <Marca>{telefone ? <Phone className="w-5 h-5" /> : <Mail className="w-5 h-5" />}</Marca>
           <span className="flex-1 min-w-0">
@@ -74,7 +74,7 @@ const Seguranca = () => {
             <ul className="space-y-1">
               {regras.map((r) => <li key={r.texto} className={`flex items-center gap-1.5 text-[12.5px] ${r.ok ? "text-[#0F5C34] font-bold" : "text-gray-500"}`}><CheckCircle2 className={`w-3.5 h-3.5 ${r.ok ? "" : "opacity-30"}`} />{r.texto}</li>)}
             </ul>
-            <button type="submit" disabled={ocupado || regras.some((r) => !r.ok)} className="w-full h-11 rounded-full bg-[#F97316] text-white text-[14px] font-extrabold flex items-center justify-center gap-2 disabled:opacity-50">
+            <button type="submit" disabled={ocupado || regras.some((r) => !r.ok)} className="w-full h-11 rounded-[4px] bg-[#F97316] text-white text-[14px] font-extrabold flex items-center justify-center gap-2 disabled:opacity-50">
               {ocupado && <Loader2 className="w-4 h-4 animate-spin" />} Guardar
             </button>
           </form>

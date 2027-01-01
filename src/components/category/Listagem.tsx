@@ -111,10 +111,10 @@ const alternar = (items: P[], lojaDe: (p: P) => string) => {
 };
 
 const chip = (sim: boolean) =>
-  `flex-shrink-0 h-9 px-3.5 rounded-full border text-[13px] font-bold whitespace-nowrap transition-colors ${sim ? "border-[#F97316] bg-[#FFF1E6] text-[#B4530A]" : "border-[#E5DACB] bg-white text-[#3D1C08]"}`;
+  `flex-shrink-0 h-9 px-3.5 rounded-[4px] border text-[13px] font-bold whitespace-nowrap transition-colors ${sim ? "border-[#F97316] bg-[#FFF1E6] text-[#B4530A]" : "border-[#E5DACB] bg-white text-[#3D1C08]"}`;
 
 const chipRapido = (sim: boolean) =>
-  `flex-shrink-0 h-7 px-2.5 rounded-full border text-[12px] font-semibold whitespace-nowrap transition-colors ${sim ? "border-[#F97316] bg-[#FFF1E6] text-[#B4530A]" : "border-[#E5DACB] bg-white text-[#3D1C08]"}`;
+  `flex-shrink-0 h-7 px-2.5 rounded-[4px] border text-[12px] font-semibold whitespace-nowrap transition-colors ${sim ? "border-[#F97316] bg-[#FFF1E6] text-[#B4530A]" : "border-[#E5DACB] bg-white text-[#3D1C08]"}`;
 
 const Seccao = ({ titulo, aberta = true, children }: { titulo: string; aberta?: boolean; children: React.ReactNode }) => (
   <details open={aberta} className="group border-b border-[#F0E8DD] py-1">
@@ -379,11 +379,11 @@ const Listagem = ({ products, lojas = [], grupos = [], rotuloGrupo = "Tipo" }: {
         {/* Barra de filtros e ordenação */}
         <div className="sticky top-0 md:top-[104px] z-30 -mx-3 px-3 lg:mx-0 lg:px-0 bg-white/95 backdrop-blur border-b border-[#F0E8DD]">
           <div className="flex items-center gap-1.5 pt-1.5 pb-1">
-            <button onClick={() => setAberto(true)} className="lg:hidden flex-shrink-0 h-8 px-2.5 rounded-full border border-[#E5DACB] bg-white flex items-center gap-1 text-[12px] font-bold text-[#2B1A10]">
+            <button onClick={() => setAberto(true)} className="lg:hidden flex-shrink-0 h-8 px-2.5 rounded-[4px] border border-[#E5DACB] bg-white flex items-center gap-1 text-[12px] font-bold text-[#2B1A10]">
               <SlidersHorizontal className="w-3.5 h-3.5" /> Filtros
               {activos.length > 0 && <span className="min-w-[16px] h-4 px-1 rounded-full bg-[#F97316] text-white text-[10px] flex items-center justify-center">{activos.length}</span>}
             </button>
-            <label className="relative min-w-0 h-8 rounded-full border border-[#E5DACB] bg-white flex items-center gap-1 px-2.5 focus-within:border-[#F97316]">
+            <label className="relative min-w-0 h-8 rounded-[4px] border border-[#E5DACB] bg-white flex items-center gap-1 px-2.5 focus-within:border-[#F97316]">
               <ArrowUpDown className="w-3.5 h-3.5 flex-shrink-0 text-[#2B1A10]" />
               <span aria-hidden className="text-[12px] font-bold text-[#2B1A10] truncate">{ORDENS.find(([k]) => k === ordem)![1]}</span>
               <ChevronDown className="w-3.5 h-3.5 flex-shrink-0 text-gray-400" />
@@ -393,10 +393,10 @@ const Listagem = ({ products, lojas = [], grupos = [], rotuloGrupo = "Tipo" }: {
               </select>
             </label>
             <span className="flex-1" />
-            <div role="group" aria-label="Vista" className="flex-shrink-0 flex h-8 rounded-full border border-[#E5DACB] bg-white p-0.5">
+            <div role="group" aria-label="Vista" className="flex-shrink-0 flex h-8 rounded-[4px] border border-[#E5DACB] bg-white p-0.5">
               {[{ l: false, I: LayoutGrid, nome: "Ver em grelha" }, { l: true, I: List, nome: "Ver em lista" }].map((v) => (
                 <button key={v.nome} aria-label={v.nome} aria-pressed={emLista === v.l} onClick={() => gravar({ vista: v.l ? "lista" : null })}
-                  className={`w-7 rounded-full flex items-center justify-center ${emLista === v.l ? "bg-[#FFF1E6] text-[#E8531F]" : "text-gray-400"}`}>
+                  className={`w-7 rounded-[3px] flex items-center justify-center ${emLista === v.l ? "bg-[#FFF1E6] text-[#E8531F]" : "text-gray-400"}`}>
                   <v.I className="w-4 h-4" />
                 </button>
               ))}
@@ -410,7 +410,7 @@ const Listagem = ({ products, lojas = [], grupos = [], rotuloGrupo = "Tipo" }: {
         <div className="flex flex-wrap items-center gap-1.5 py-2">
           <span className="mr-1 text-[13px] text-gray-500" aria-live="polite">{resultado.length} {resultado.length === 1 ? "produto" : "produtos"}</span>
           {activos.map((a, i) => (
-            <button key={`${a.nome}${i}`} onClick={a.tirar} aria-label={`Tirar o filtro ${a.nome}`} className="h-7 pl-2.5 pr-1.5 rounded-full bg-[#FFF1E6] text-[#B4530A] text-[12px] font-bold flex items-center gap-1">
+            <button key={`${a.nome}${i}`} onClick={a.tirar} aria-label={`Tirar o filtro ${a.nome}`} className="h-7 pl-2.5 pr-1.5 rounded-[4px] bg-[#FFF1E6] text-[#B4530A] text-[12px] font-bold flex items-center gap-1">
               {a.nome} <X className="w-3.5 h-3.5" />
             </button>
           ))}
@@ -420,7 +420,7 @@ const Listagem = ({ products, lojas = [], grupos = [], rotuloGrupo = "Tipo" }: {
         {!resultado.length && (
           <div className="py-14 text-center">
             <p className="text-[15px] font-bold text-[#2B1A10]">Nenhum produto com estes filtros</p>
-            <button onClick={limpar} className="mt-3 h-11 px-5 rounded-full bg-[#F97316] text-white text-[14px] font-extrabold">Limpar filtros</button>
+            <button onClick={limpar} className="mt-3 h-11 px-5 rounded-[4px] bg-[#F97316] text-white text-[14px] font-extrabold">Limpar filtros</button>
           </div>
         )}
 
@@ -439,15 +439,15 @@ const Listagem = ({ products, lojas = [], grupos = [], rotuloGrupo = "Tipo" }: {
       {aberto && createPortal(
         <div className="pdp-body lg:hidden fixed inset-0 z-[80]" role="dialog" aria-modal="true" aria-label="Filtros">
           <button aria-label="Fechar filtros" onClick={() => setAberto(false)} className="absolute inset-0 w-full bg-black/40" />
-          <div className="absolute inset-x-0 bottom-0 max-h-[86vh] flex flex-col rounded-t-[20px] bg-white">
+          <div className="absolute inset-x-0 bottom-0 max-h-[86vh] flex flex-col rounded-t-[6px] bg-white">
             <div className="flex items-center justify-between px-4 h-14 border-b border-[#F0E8DD]">
               <span className="text-[17px] font-extrabold text-[#2B1A10]">Filtros</span>
               <button onClick={() => setAberto(false)} aria-label="Fechar" className="w-9 h-9 rounded-full bg-[#F6F2EC] flex items-center justify-center"><X className="w-4 h-4" /></button>
             </div>
             <div className="flex-1 overflow-y-auto overscroll-contain px-4">{painel}</div>
             <div className="flex gap-2 p-3 border-t border-[#F0E8DD]" style={{ paddingBottom: "max(12px, env(safe-area-inset-bottom))" }}>
-              <button onClick={limpar} disabled={!activos.length} className="h-12 px-5 rounded-full border border-[#E5DACB] text-[14px] font-extrabold text-[#2B1A10] disabled:opacity-40">Limpar</button>
-              <button onClick={() => setAberto(false)} className="flex-1 h-12 rounded-full bg-[#F97316] text-white text-[14.5px] font-extrabold">
+              <button onClick={limpar} disabled={!activos.length} className="h-12 px-5 rounded-[4px] border border-[#E5DACB] text-[14px] font-extrabold text-[#2B1A10] disabled:opacity-40">Limpar</button>
+              <button onClick={() => setAberto(false)} className="flex-1 h-12 rounded-[4px] bg-[#F97316] text-white text-[14.5px] font-extrabold">
                 Ver {resultado.length} {resultado.length === 1 ? "produto" : "produtos"}
               </button>
             </div>

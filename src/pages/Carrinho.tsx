@@ -137,13 +137,13 @@ const Carrinho = () => {
   useEffect(() => { window.scrollTo(0, 0); }, []);
 
   const Vazio = ({ t, x, botao, para }: { t: string; x: string; botao: string; para: string }) => (
-    <div className="rounded-[16px] border border-[#EFE7DC] bg-white px-4 py-10 text-center">
+    <div className="rounded-[6px] border border-[#EFE7DC] bg-white px-4 py-10 text-center">
       <span className="mx-auto w-20 h-20 rounded-full bg-[#FFF1E6] flex items-center justify-center"><ShoppingCart className="w-9 h-9 text-[#E8531F]" /></span>
       <h2 className="mt-3 text-[18px] font-extrabold text-[#2B1A10]">{t}</h2>
       <p className="text-[13.5px] text-gray-500">{x}</p>
       <div className="mt-4 flex justify-center gap-2">
-        <Link to={para} className="h-11 px-6 inline-flex items-center rounded-full bg-[#F97316] text-white text-[14px] font-extrabold">{botao}</Link>
-        <Link to="/promocoes" className="h-11 px-5 inline-flex items-center rounded-full border border-[#E5DACB] text-[14px] font-extrabold text-[#3D1C08]">Promoções</Link>
+        <Link to={para} className="h-11 px-6 inline-flex items-center rounded-[4px] bg-[#F97316] text-white text-[14px] font-extrabold">{botao}</Link>
+        <Link to="/promocoes" className="h-11 px-5 inline-flex items-center rounded-[4px] border border-[#E5DACB] text-[14px] font-extrabold text-[#3D1C08]">Promoções</Link>
       </div>
     </div>
   );
@@ -162,7 +162,7 @@ const Carrinho = () => {
         {!user ? (
           <Vazio t="Entra para ver o teu carrinho" x="Com a tua conta, o carrinho fica guardado." botao="Entrar" para="/auth" />
         ) : isLoading ? (
-          <div className="space-y-2.5 animate-pulse">{[0, 1, 2].map((i) => <div key={i} className="h-28 rounded-[14px] bg-[#F6F2EC]" />)}</div>
+          <div className="space-y-2.5 animate-pulse">{[0, 1, 2].map((i) => <div key={i} className="h-28 rounded-[6px] bg-[#F6F2EC]" />)}</div>
         ) : isError ? (
           <p className="py-10 text-center text-[14px]">Não conseguimos carregar o carrinho. <button onClick={() => refetch()} className="font-extrabold text-[#0053E2]">Tentar de novo</button></p>
         ) : !linhas.length ? (
@@ -180,7 +180,7 @@ const Carrinho = () => {
                 const dela = l.itens.filter((i) => editar || disponivel(i));
                 const todos = dela.length > 0 && dela.every(marcado);
                 return (
-                  <section key={l.chave} className="rounded-[14px] border border-[#EFE7DC] bg-white overflow-hidden">
+                  <section key={l.chave} className="rounded-[6px] border border-[#EFE7DC] bg-white overflow-hidden">
                     <div className="flex items-center gap-2.5 px-3 py-2.5 bg-[#FFF8F1] border-b border-[#F0E8DD]">
                       <Caixa sim={todos} mudar={() => alternar(dela.map((i) => i.id), !todos)} nome={`Marcar tudo de ${l.nome}`} desligada={!dela.length} />
                       {l.logo ? <img src={l.logo} alt="" className="w-7 h-7 rounded-full object-cover border border-[#F0E8DD]" /> : <Store className="w-4 h-4 text-[#8a6a4a]" />}
@@ -233,7 +233,7 @@ const Carrinho = () => {
             </div>
 
             <aside className="mt-2.5 md:mt-0 md:sticky md:top-16 space-y-2.5">
-              <div className="rounded-[14px] border border-[#EFE7DC] bg-white p-3.5">
+              <div className="rounded-[6px] border border-[#EFE7DC] bg-white p-3.5">
                 <h2 className="text-[15px] font-extrabold text-[#2B1A10]">Resumo</h2>
                 <dl className="mt-1.5 space-y-1 text-[13.5px]">
                   <div className="flex justify-between"><dt className="text-gray-500">Produtos ({unidades})</dt><dd className="font-bold">{kz(antes)}</dd></div>
@@ -242,12 +242,12 @@ const Carrinho = () => {
                   <div className="flex justify-between border-t border-[#F0E8DD] pt-2 text-[16px]"><dt className="font-extrabold">Subtotal</dt><dd className="font-extrabold">{kz(subtotal)}</dd></div>
                 </dl>
               </div>
-              <Link to="/cupoes" className="flex items-center gap-2.5 rounded-[14px] border border-dashed border-[#F2A66B] bg-[#FFF8F1] p-3">
+              <Link to="/cupoes" className="flex items-center gap-2.5 rounded-[6px] border border-dashed border-[#F2A66B] bg-[#FFF8F1] p-3">
                 <Ticket className="w-5 h-5 text-[#E8531F]" />
                 <span className="flex-1 text-[13px] text-[#3D1C08]"><b>Tens um cupão?</b> Escreve-o no passo do pagamento.</span>
                 <span className="text-[13px] font-extrabold text-[#0053E2]">Ver</span>
               </Link>
-              <div className="rounded-[14px] border border-[#EFE7DC] bg-white divide-y divide-[#F0E8DD] text-[13px] text-[#3D1C08]">
+              <div className="rounded-[6px] border border-[#EFE7DC] bg-white divide-y divide-[#F0E8DD] text-[13px] text-[#3D1C08]">
                 {prazo && <p className="flex items-center gap-2.5 p-3"><Truck className="w-4 h-4 text-[#E8531F]" /> Em Luanda, entrega em {prazo.min === prazo.max ? prazo.min : `${prazo.min} a ${prazo.max}`} dias úteis</p>}
                 <Link to="/devolucoes" className="flex items-center gap-2.5 p-3"><RotateCcw className="w-4 h-4 text-[#E8531F]" /> <span className="flex-1">Troca em 3 dias se vier com defeito</span><span className="text-[#8a6a4a]">›</span></Link>
               </div>
@@ -270,8 +270,8 @@ const Carrinho = () => {
           <div className="mx-auto max-w-[1100px] flex items-center gap-3">
             {editar ? (
               <>
-                <button onClick={() => tirar(escolhidos, true)} disabled={!escolhidos.length || ocupado} className="flex-1 h-12 rounded-full border border-[#E5DACB] text-[13.5px] font-extrabold text-[#3D1C08] disabled:opacity-40">Guardar ({escolhidos.length})</button>
-                <button onClick={() => tirar(escolhidos)} disabled={!escolhidos.length || ocupado} className="flex-1 h-12 rounded-full bg-[#C62828] text-white text-[13.5px] font-extrabold disabled:opacity-40">Remover ({escolhidos.length})</button>
+                <button onClick={() => tirar(escolhidos, true)} disabled={!escolhidos.length || ocupado} className="flex-1 h-12 rounded-[4px] border border-[#E5DACB] text-[13.5px] font-extrabold text-[#3D1C08] disabled:opacity-40">Guardar ({escolhidos.length})</button>
+                <button onClick={() => tirar(escolhidos)} disabled={!escolhidos.length || ocupado} className="flex-1 h-12 rounded-[4px] bg-[#C62828] text-white text-[13.5px] font-extrabold disabled:opacity-40">Remover ({escolhidos.length})</button>
               </>
             ) : (
               <>
@@ -280,7 +280,7 @@ const Carrinho = () => {
                   <p className="text-[18px] font-extrabold text-[#14100c] leading-tight">{kz(subtotal)}</p>
                 </div>
                 <button onClick={() => navigate("/checkout", { state: { selectedCartItems: escolhidos } })} disabled={!escolhidos.length}
-                  className="flex-1 h-12 rounded-full bg-[#F97316] text-white text-[14.5px] font-extrabold disabled:opacity-40">
+                  className="flex-1 h-12 rounded-[4px] bg-[#F97316] text-white text-[14.5px] font-extrabold disabled:opacity-40">
                   {escolhidos.length ? `Finalizar compra (${unidades})` : "Marca o que queres levar"}
                 </button>
               </>

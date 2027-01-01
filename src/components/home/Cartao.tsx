@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { Banknote, Check, Flame, Plus, ShoppingCart, Sparkles, Star, Truck } from "lucide-react";
 import { useAddToCart } from "@/hooks/useCartActions";
-import { useRevelar, voarParaCarrinho } from "@/lib/movimento";
+import { voarParaCarrinho } from "@/lib/movimento";
 import { useAuth } from "@/contexts/AuthContext";
 import Coracao from "@/components/home/Coracao";
 import { kz, type P } from "@/components/home/dados";
@@ -42,10 +42,9 @@ const CartaoFila = ({ p, branco }: PropsCartao) => {
   const abrir = () => navigate(`/produto/${p.id}`);
   const antes = p.old_price && p.old_price > p.price ? p.old_price : null;
   const desconto = antes ? Math.round((1 - p.price / antes) * 100) : 0;
-  const entrada = useRevelar<HTMLDivElement>();
   return (
-    <div ref={entrada} data-produto role="link" tabIndex={0} onClick={abrir} onKeyDown={abrirComTecla(abrir)}
-      className="zg-toque group flex-shrink-0 w-[156px] md:w-[198px] snap-start cursor-pointer">
+    <div data-produto role="link" tabIndex={0} onClick={abrir} onKeyDown={abrirComTecla(abrir)}
+      className="group flex-shrink-0 w-[156px] md:w-[198px] snap-start cursor-pointer">
       <div className={`relative aspect-square rounded-[4px] overflow-hidden ${branco ? "bg-white" : "bg-[#F6F2EC]"}`}>
         <img src={p.image_url || "/placeholder.svg"} alt={p.title} loading="lazy" decoding="async" draggable={false} className="w-full h-full object-contain p-2.5 mix-blend-multiply transition-transform duration-300 md:group-hover:scale-105" />
         {desconto > 0 && <span className="zg-brilho absolute left-0 top-2.5 pl-1.5 pr-2 py-0.5 rounded-r-full bg-[#E62E3C] text-white text-[11px] font-extrabold">-{desconto}%</span>}
@@ -89,9 +88,8 @@ const CartaoGrelha = ({ p }: { p: P }) => {
   const s = selo(p);
   const restam = p.stock != null && p.stock > 0 && p.stock <= 5 ? p.stock : null;
   const vendidos = p.sales_count || 0;
-  const entrada = useRevelar<HTMLDivElement>();
   return (
-    <div ref={entrada} data-produto role="link" tabIndex={0} onClick={abrir} onKeyDown={abrirComTecla(abrir)} className="zg-toque w-full min-w-0 cursor-pointer group flex flex-col">
+    <div data-produto role="link" tabIndex={0} onClick={abrir} onKeyDown={abrirComTecla(abrir)} className="w-full min-w-0 cursor-pointer group flex flex-col">
       <div className="relative aspect-square rounded-[4px] overflow-hidden bg-[#F5F5F5]">
         <img src={p.image_url || "/placeholder.svg"} alt={p.title} loading="lazy" decoding="async" className="w-full h-full object-contain mix-blend-multiply transition-transform duration-300 md:group-hover:scale-105" />
         <Coracao id={p.id} titulo={p.title} className="top-1.5 right-1.5" />

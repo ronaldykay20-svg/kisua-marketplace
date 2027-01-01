@@ -479,7 +479,7 @@ const CarouselCard = ({ product, onOpen, onAdd, liked, onLike, bestSeller, showC
         </div>
       )}
       <button onClick={opt?.hasOptions ? onOpen : onAdd}
-        className="self-start mt-2 h-10 px-4 rounded-full text-[14px] font-bold flex items-center gap-1.5 text-white active:scale-[0.96] transition" style={{ background: "#4a2812" }}>
+        className="self-start mt-2 h-10 px-4 rounded-[4px] text-[14px] font-bold flex items-center gap-1.5 text-white active:scale-[0.96] transition" style={{ background: "#4a2812" }}>
         {opt?.hasOptions ? "Ver opções" : <><Plus className="w-[18px] h-[18px]" /> Adicionar</>}
       </button>
       <button onClick={onOpen} className="text-left mt-2.5">
@@ -628,7 +628,7 @@ const CompareTable = ({ ad, items, onOpen, onAdd }: { ad?: any; items: CompareIt
         <div className="grid grid-cols-2 gap-3 mt-3">
           {pair.map(c => (
             <button key={c.id} onClick={() => (c.hasOptions && !c.isCurrent ? onOpen(c) : onAdd(c))} disabled={c.stock === 0}
-              className="h-12 rounded-full flex items-center justify-center gap-1.5 px-2 text-white text-[12.5px] font-bold whitespace-nowrap active:scale-[0.97] transition disabled:opacity-50"
+              className="h-12 rounded-[4px] flex items-center justify-center gap-1.5 px-2 text-white text-[12.5px] font-bold whitespace-nowrap active:scale-[0.97] transition disabled:opacity-50"
               style={{ background: c.isCurrent ? DARK : "linear-gradient(180deg,#FF7A00,#F25200)", boxShadow: "0 3px 10px rgba(61,28,8,0.22)" }}>
               <ShoppingCart className="w-4 h-4 flex-shrink-0" />{c.hasOptions && !c.isCurrent ? "Ver opções" : "Adicionar ao carrinho"}
             </button>
@@ -1836,7 +1836,7 @@ const ProductDetail = () => {
               )}
               {videoIndex >= 0 && videoIndex !== selectedImage && (
                 <button onClick={() => scrollGalleryTo(videoIndex)}
-                  className="absolute right-3 bottom-3 flex items-center gap-1 px-2.5 h-7 rounded-full text-[11px] font-bold text-white" style={{ background: "rgba(0,0,0,0.55)" }}>
+                  className="absolute right-3 bottom-3 flex items-center gap-1 px-2.5 h-7 rounded-[4px] text-[11px] font-bold text-white" style={{ background: "rgba(0,0,0,0.55)" }}>
                   <Play className="w-3 h-3 fill-white" /> Vídeo
                 </button>
               )}
@@ -1916,7 +1916,7 @@ const ProductDetail = () => {
                         const isActiveTab = currentTabKey === entry.key;
                         return (
                           <button key={entry.key} onClick={() => setActiveVariantTab(entry.key)}
-                            className="flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border transition-all"
+                            className="flex-shrink-0 px-3 py-1.5 rounded-[4px] text-xs font-bold border transition-all"
                             style={{ background: isActiveTab ? N.ink : "#fff", color: isActiveTab ? "#fff" : "#374151", borderColor: isActiveTab ? N.ink : "#D1D5DB" }}>
                             {entry.label}{selName && <span className="font-normal opacity-80">: {selName}</span>}
                           </button>
@@ -2328,7 +2328,7 @@ const ProductDetail = () => {
                   <div onClick={() => { trackEvent(id!, "card_tap", { tapped_product_id: p.id, section: "promotions" }); navigate(`/produto/${p.id}`); }} className="relative w-full cursor-pointer" style={{ aspectRatio: "1/1", background: "#f5f5f5" }}>
                     <img src={p.image} alt={p.title} className="w-full h-full object-cover" />
                     {p.discountPercent > 0 && (
-                      <span className="absolute top-1.5 left-1.5 text-[10px] font-black text-white px-1.5 py-0.5 rounded-full" style={{ background: N.accent }}>-{p.discountPercent}%</span>
+                      <span className="absolute top-1.5 left-1.5 text-[10px] font-black text-white px-1.5 py-0.5 rounded-[3px]" style={{ background: N.accent }}>-{p.discountPercent}%</span>
                     )}
                     <button
                       onClick={(e) => { e.stopPropagation(); addToCart.mutate({ productId: p.id, quantity: 1 }); }}
@@ -2388,12 +2388,12 @@ const ProductDetail = () => {
                     <div className="relative">
                       {ad.media_type === "video" ? <video src={ad.media_url} className="w-full object-cover max-h-36" autoPlay muted loop playsInline /> : <img src={ad.media_url} alt={ad.title || ""} className="w-full object-cover max-h-36" />}
                       {ad.title && <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/60 to-transparent px-3 py-2"><p className="text-white text-xs font-bold truncate">{ad.title}</p></div>}
-                      <span className="absolute top-2 right-2 text-[10px] font-bold text-white/80 bg-black/40 px-1.5 py-0.5 rounded-full">Patrocinado</span>
+                      <span className="absolute top-2 right-2 text-[10px] font-bold text-white/80 bg-black/40 px-1.5 py-0.5 rounded-[3px]">Patrocinado</span>
                     </div>
                   ) : (
                     <div className="px-4 py-3 flex items-center justify-between gap-3 bg-gray-50">
                       <p className="text-sm font-bold truncate text-gray-800">{ad.title}</p>
-                      <span className="text-[10px] font-bold border rounded-full px-2 py-0.5 text-gray-600 border-gray-300">Ver mais</span>
+                      <span className="text-[10px] font-bold border rounded-[4px] px-2 py-0.5 text-gray-600 border-gray-300">Ver mais</span>
                     </div>
                   )}
                 </div>
@@ -2479,7 +2479,7 @@ const ProductDetail = () => {
               {!moreProductsLoading && moreProductsError && (
                 <>
                   <p className="text-xs text-gray-400">Não foi possível carregar mais produtos.</p>
-                  <button onClick={() => loadMoreProducts()} className="text-xs font-bold px-4 py-2 rounded-full text-white" style={{ background: N.ink }}>
+                  <button onClick={() => loadMoreProducts()} className="text-xs font-bold px-4 py-2 rounded-[4px] text-white" style={{ background: N.ink }}>
                     Tentar novamente
                   </button>
                 </>

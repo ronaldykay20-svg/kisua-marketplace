@@ -149,7 +149,7 @@ const SellerOrdersTab = ({ sellerId }: Props) => {
           <button
             key={t.key}
             onClick={() => setFilter(t.key)}
-            className={`flex-shrink-0 px-3 py-1.5 rounded-full text-[11px] font-medium border transition ${
+            className={`flex-shrink-0 px-3 py-1.5 rounded-[4px] text-[11px] font-medium border transition ${
               filter === t.key ? "bg-primary text-primary-foreground border-primary" : "border-border text-foreground"
             } ${t.key === "pending" && pendingCount > 0 && filter !== "pending" ? "border-amber-500 text-amber-600" : ""}`}
           >

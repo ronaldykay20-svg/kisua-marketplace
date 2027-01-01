@@ -80,7 +80,7 @@ const MinhaConta = () => {
 
   return (
     <Conta exigeSessao={false}>
-      <div className="rounded-[16px] text-white p-4 md:p-6" style={{ background: "linear-gradient(120deg,#6e2718,#cf7436)" }}>
+      <div className="rounded-[6px] text-white p-4 md:p-6" style={{ background: "linear-gradient(120deg,#6e2718,#cf7436)" }}>
         <div className="flex items-center gap-3">
           <span className="w-14 h-14 flex-shrink-0 rounded-full bg-white text-[#B4530A] flex items-center justify-center text-[24px] font-extrabold">
             {user ? userDisplayName.charAt(0).toUpperCase() : <User className="w-7 h-7" />}
@@ -90,13 +90,13 @@ const MinhaConta = () => {
             <p className="text-[12.5px] text-white/85 truncate">{user ? contacto(user.email) : "Entra para veres os teus pedidos e favoritos."}</p>
           </div>
           {user
-            ? <Link to="/definicoes" className="h-9 px-3.5 rounded-full bg-white/15 text-[12.5px] font-extrabold flex items-center">Editar</Link>
-            : <Link to="/auth" className="h-10 px-5 rounded-full bg-white text-[#B4530A] text-[13px] font-extrabold flex items-center">Entrar</Link>}
+            ? <Link to="/definicoes" className="h-9 px-3.5 rounded-[4px] bg-white/15 text-[12.5px] font-extrabold flex items-center">Editar</Link>
+            : <Link to="/auth" className="h-10 px-5 rounded-[4px] bg-white text-[#B4530A] text-[13px] font-extrabold flex items-center">Entrar</Link>}
         </div>
         {user && (
           <div className="mt-3 grid grid-cols-3 gap-2">
             {numeros.map(({ n, nome, para, Icone }) => (
-              <Link key={nome} to={para} className="rounded-[12px] bg-white/10 py-2.5 flex flex-col items-center active:bg-white/25 md:hover:bg-white/20">
+              <Link key={nome} to={para} className="rounded-[6px] bg-white/10 py-2.5 flex flex-col items-center active:bg-white/25 md:hover:bg-white/20">
                 <span className="text-[22px] font-extrabold leading-none tabular-nums">{n ?? "…"}</span>
                 <span className="mt-1 flex items-center gap-1 text-[11.5px] font-bold text-white/85"><Icone className="w-3.5 h-3.5" /> {nome}</span>
               </Link>
@@ -106,7 +106,7 @@ const MinhaConta = () => {
       </div>
 
       {user && porLer > 0 && (
-        <Link to="/notificacoes" className="mt-2.5 flex items-center gap-3 rounded-[14px] border border-[#F6D3B5] bg-[#FFF8F1] p-3">
+        <Link to="/notificacoes" className="mt-2.5 flex items-center gap-3 rounded-[6px] border border-[#F6D3B5] bg-[#FFF8F1] p-3">
           <Bell className="w-5 h-5 text-[#E8531F]" />
           <span className="flex-1 text-[13.5px] font-bold text-[#2B1A10]">Tens {porLer} {porLer === 1 ? "aviso por ler" : "avisos por ler"}</span>
           <ChevronRight className="w-4 h-4 text-[#0053E2]" />
@@ -114,7 +114,7 @@ const MinhaConta = () => {
       )}
 
       {emCurso && (
-        <Link to={`/pedido/${emCurso.id}`} className="mt-2.5 block rounded-[14px] border border-[#EFE7DC] bg-white p-3.5">
+        <Link to={`/pedido/${emCurso.id}`} className="mt-2.5 block rounded-[6px] border border-[#EFE7DC] bg-white p-3.5">
           <div className="flex items-center justify-between gap-2">
             <p className="text-[14px] font-extrabold text-[#2B1A10]">Pedido em curso</p>
             <Selo s={emCurso.status} />
@@ -131,13 +131,13 @@ const MinhaConta = () => {
         </Link>
       )}
 
-      {user && rolesLoading && <div className="mt-2.5 h-24 rounded-[14px] bg-[#F6F2EC] animate-pulse" />}
+      {user && rolesLoading && <div className="mt-2.5 h-24 rounded-[6px] bg-[#F6F2EC] animate-pulse" />}
       {user && !rolesLoading && paineis.length > 0 && (
         <section aria-label="Gestão" className="mt-5">
           <h2 className="mb-2 text-[17px] font-extrabold text-[#2B1A10]" style={TITULO}>Gestão</h2>
           <div className="grid grid-cols-2 xl:grid-cols-3 gap-2">
             {paineis.map(({ para, nome, desc, Icone }) => (
-              <Link key={para} to={para} className="rounded-[14px] bg-[#2B1A10] text-white p-3.5 active:opacity-90">
+              <Link key={para} to={para} className="rounded-[6px] bg-[#2B1A10] text-white p-3.5 active:opacity-90">
                 <Icone className="w-6 h-6 text-[#F9A05A]" />
                 <p className="mt-2 text-[13.5px] font-extrabold leading-tight">{nome}</p>
                 <p className="text-[11.5px] text-[#d9bfa5]">{desc}</p>
@@ -151,7 +151,7 @@ const MinhaConta = () => {
         <h2 className="mb-2 text-[17px] font-extrabold text-[#2B1A10]" style={TITULO}>A minha conta</h2>
         <div className="grid grid-cols-2 xl:grid-cols-3 gap-2">
           {ATALHOS.map(({ para, nome, desc, Icone }) => (
-            <Link key={para} to={para} className="rounded-[14px] border border-[#EFE7DC] bg-white p-3.5 active:bg-[#FFF8F1] md:hover:border-[#F97316]">
+            <Link key={para} to={para} className="rounded-[6px] border border-[#EFE7DC] bg-white p-3.5 active:bg-[#FFF8F1] md:hover:border-[#F97316]">
               <span className="w-10 h-10 rounded-full bg-[#FFF1E6] flex items-center justify-center text-[#E8531F]"><Icone className="w-5 h-5" /></span>
               <p className="mt-2 text-[14px] font-extrabold leading-tight text-[#2B1A10]">{nome}</p>
               <p className="text-[12px] text-gray-500">{desc}</p>
@@ -161,7 +161,7 @@ const MinhaConta = () => {
       </section>
 
       {(!user || (roles && !roles.seller && !roles.company)) && (
-        <Link to="/criar-loja" className="mt-3 flex items-center gap-3 rounded-[14px] border border-dashed border-[#F97316] bg-[#FFF8F1] p-3.5">
+        <Link to="/criar-loja" className="mt-3 flex items-center gap-3 rounded-[6px] border border-dashed border-[#F97316] bg-[#FFF8F1] p-3.5">
           <Store className="w-7 h-7 text-[#E8531F]" />
           <span className="flex-1"><span className="block text-[14px] font-extrabold text-[#2B1A10]">Começa a vender no Zangu</span><span className="block text-[12px] text-gray-500">Abre a tua loja; publicar é grátis.</span></span>
           <ChevronRight className="w-4 h-4 text-[#0053E2]" />
@@ -169,7 +169,7 @@ const MinhaConta = () => {
       )}
 
       {user && (
-        <button onClick={sair} className="mt-4 w-full h-12 rounded-full border border-[#F5CFD2] bg-white text-[#A5121F] text-[14px] font-extrabold flex items-center justify-center gap-2">
+        <button onClick={sair} className="mt-4 w-full h-12 rounded-[4px] border border-[#F5CFD2] bg-white text-[#A5121F] text-[14px] font-extrabold flex items-center justify-center gap-2">
           <LogOut className="w-4 h-4" /> Sair da conta
         </button>
       )}

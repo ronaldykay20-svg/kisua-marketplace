@@ -36,11 +36,11 @@ const CategoriaDetalhe = () => {
   if (cat && eDepartamento(cat)) return <Navigate to={`/departamento/${cat.slug}`} replace />;
 
   if (!cat) {
-    if (isLoading) return <div className="px-3 py-4"><div className="h-[110px] rounded-[14px] bg-[#f4ede4]" /><div className="h-[320px] mt-3 rounded-[14px] bg-[#f4ede4]" /></div>;
+    if (isLoading) return <div className="px-3 py-4"><div className="h-[110px] rounded-[6px] bg-[#f4ede4]" /><div className="h-[320px] mt-3 rounded-[6px] bg-[#f4ede4]" /></div>;
     return (
       <div className="px-4 py-16 text-center">
         <p className="text-[15px]">{isError ? "Não conseguimos carregar. Verifica a ligação à internet." : "Não encontrámos esta categoria."}</p>
-        <button onClick={() => (isError ? refetch() : navigate("/categorias"))} className="mt-3 h-11 px-5 rounded-full bg-[#F97316] text-white font-bold">
+        <button onClick={() => (isError ? refetch() : navigate("/categorias"))} className="mt-3 h-11 px-5 rounded-[4px] bg-[#F97316] text-white font-bold">
           {isError ? "Tentar de novo" : "Ver categorias"}
         </button>
       </div>

@@ -406,7 +406,7 @@ const AdminAdsTab = () => {
               <div className="p-3">
                 <div className="flex items-start justify-between gap-2 mb-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-bold ${colorClass}`}>
+                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] border text-[10px] font-bold ${colorClass}`}>
                       <Icon className="w-3 h-3" />
                       {typeInfo.label}
                     </span>

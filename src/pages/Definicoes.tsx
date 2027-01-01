@@ -9,7 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { soNumero } from "@/lib/telefone";
 import { Conta } from "@/components/conta/Conta";
 
-const campo = "w-full h-12 px-3 rounded-[12px] border border-[#E5DACB] bg-white text-[16px] md:text-[14px] text-[#2B1A10] focus:outline-none focus:border-[#F97316]";
+const campo = "w-full h-12 px-3 rounded-[6px] border border-[#E5DACB] bg-white text-[16px] md:text-[14px] text-[#2B1A10] focus:outline-none focus:border-[#F97316]";
 
 const Linha = ({ Icone, nome, texto, para, onClick }: { Icone: LucideIcon; nome: string; texto: string; para?: string; onClick?: () => void }) => {
   const dentro = (
@@ -72,7 +72,7 @@ const Definicoes = () => {
 
   return (
     <Conta titulo="Definições" subtitulo="Os teus dados e as preferências." convite={{ Icone: Settings, texto: "Entra para mudares os teus dados." }}>
-      <form onSubmit={guardar} className="rounded-[14px] border border-[#EFE7DC] bg-white p-3.5 space-y-2.5">
+      <form onSubmit={guardar} className="rounded-[6px] border border-[#EFE7DC] bg-white p-3.5 space-y-2.5">
         <p className="text-[15px] font-extrabold text-[#2B1A10]">Os meus dados</p>
         <div className="grid gap-2.5 sm:grid-cols-2">
           <label className="block"><span className="text-[12.5px] font-bold text-[#5b5047]">Nome</span>
@@ -80,12 +80,12 @@ const Definicoes = () => {
           <label className="block"><span className="text-[12.5px] font-bold text-[#5b5047]">Telemóvel de contacto</span>
             <input className={campo} value={telefone} onChange={(e) => setTelefone(e.target.value)} placeholder="923 000 000" inputMode="tel" autoComplete="tel" /></label>
         </div>
-        <button type="submit" disabled={ocupado} className="w-full sm:w-auto h-11 px-8 rounded-full bg-[#F97316] text-white text-[14px] font-extrabold flex items-center justify-center gap-2">
+        <button type="submit" disabled={ocupado} className="w-full sm:w-auto h-11 px-8 rounded-[4px] bg-[#F97316] text-white text-[14px] font-extrabold flex items-center justify-center gap-2">
           {ocupado && <Loader2 className="w-4 h-4 animate-spin" />} Guardar
         </button>
       </form>
 
-      <div className="mt-3 rounded-[14px] border border-[#EFE7DC] bg-white divide-y divide-[#F0E8DD]">
+      <div className="mt-3 rounded-[6px] border border-[#EFE7DC] bg-white divide-y divide-[#F0E8DD]">
         <Linha Icone={MapPin} nome="Endereços" texto="Onde entregamos" para="/enderecos" />
         <Linha Icone={Bell} nome="Notificações" texto="Os avisos dos teus pedidos" para="/notificacoes" />
         <Linha Icone={Shield} nome="Segurança" texto="Palavra-passe e sessões" para="/seguranca" />
@@ -98,7 +98,7 @@ const Definicoes = () => {
       </div>
 
       {gestao && (
-        <div className="mt-3 rounded-[14px] border border-[#EFE7DC] bg-white divide-y divide-[#F0E8DD]">
+        <div className="mt-3 rounded-[6px] border border-[#EFE7DC] bg-white divide-y divide-[#F0E8DD]">
           <Linha Icone={Banknote} nome="Contas de pagamento" texto="Gestão" para="/admin/contas-pagamento" />
           <Linha Icone={Truck} nome="Pedidos completos" texto="Gestão" para="/admin/encomendas" />
         </div>

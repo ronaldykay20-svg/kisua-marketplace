@@ -68,7 +68,7 @@ const AdSlide = ({ ad, navigate }: { ad: any; navigate: any }) => {
           )}
           {ad.title && <p className="text-xs text-muted-foreground mt-2 line-clamp-2">{ad.title}</p>}
           <div className="mt-auto pt-2 w-full">
-            <div className="py-1.5 px-3 rounded-full border border-primary text-primary text-xs font-bold text-center hover:bg-primary/5 transition">
+            <div className="py-1.5 px-3 rounded-[4px] border border-primary text-primary text-xs font-bold text-center hover:bg-primary/5 transition">
               Ver loja →
             </div>
           </div>
@@ -100,7 +100,7 @@ const AdSlide = ({ ad, navigate }: { ad: any; navigate: any }) => {
           <p className="text-sm font-black text-foreground">{ad.company_name || "Empresa"}</p>
           {ad.title && <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{ad.title}</p>}
           <div className="mt-auto pt-2 w-full">
-            <div className="py-1.5 px-3 rounded-full border border-amber-500 text-amber-600 text-xs font-bold text-center hover:bg-amber-500/5 transition">
+            <div className="py-1.5 px-3 rounded-[4px] border border-amber-500 text-amber-600 text-xs font-bold text-center hover:bg-amber-500/5 transition">
               Ver empresa →
             </div>
           </div>
@@ -130,7 +130,7 @@ const AdSlide = ({ ad, navigate }: { ad: any; navigate: any }) => {
                 {Number(ad.product_price).toLocaleString("pt-AO")} Kz
               </p>
             )}
-            <div className="mt-2 py-1.5 px-3 rounded-full bg-primary text-primary-foreground text-[10px] font-bold text-center inline-block">
+            <div className="mt-2 py-1.5 px-3 rounded-[4px] bg-primary text-primary-foreground text-[10px] font-bold text-center inline-block">
               Ver produto →
             </div>
           </div>
@@ -157,7 +157,7 @@ const AdSlide = ({ ad, navigate }: { ad: any; navigate: any }) => {
             Lance actual: <span className="font-black text-foreground">{Number(ad.auction_current_bid).toLocaleString("pt-AO")} Kz</span>
           </p>
         )}
-        <div className="mt-3 py-1.5 px-4 rounded-full bg-red-500 text-white text-xs font-bold">
+        <div className="mt-3 py-1.5 px-4 rounded-[4px] bg-red-500 text-white text-xs font-bold">
           Participar →
         </div>
       </div>
@@ -174,7 +174,7 @@ const AdSlide = ({ ad, navigate }: { ad: any; navigate: any }) => {
         {ad.description && <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{ad.description}</p>}
         <p className="text-[10px] text-slate-400 mt-2 italic">Não perdas o próximo!</p>
         <div onClick={() => navigate("/leilao")}
-          className="mt-3 py-1.5 px-4 rounded-full border border-slate-400 text-slate-400 text-xs font-bold cursor-pointer hover:bg-slate-400/10 transition">
+          className="mt-3 py-1.5 px-4 rounded-[4px] border border-slate-400 text-slate-400 text-xs font-bold cursor-pointer hover:bg-slate-400/10 transition">
           Ver leilões →
         </div>
       </div>

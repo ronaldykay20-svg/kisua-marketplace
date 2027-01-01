@@ -144,7 +144,7 @@ const WelcomeCouponPopup = () => {
           <button
             onClick={handleCollectAll}
             disabled={collecting}
-            className="w-full py-3 rounded-full font-extrabold text-sm text-white disabled:opacity-60"
+            className="w-full py-3 rounded-[4px] font-extrabold text-sm text-white disabled:opacity-60"
             style={{ background: "#1a0f07" }}
           >
             {collecting ? "A resgatar..." : "Resgatar Todos"}

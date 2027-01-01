@@ -263,7 +263,7 @@ const HomeBannerManager = () => {
                 {/* Info */}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] font-black px-1.5 py-0.5 rounded-full"
+                    <span className="text-[10px] font-black px-1.5 py-0.5 rounded-[3px]"
                       style={{ background: brownLight, color: brown }}>
                       Slot {b.slot}
                     </span>

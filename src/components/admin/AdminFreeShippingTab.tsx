@@ -151,7 +151,7 @@ const AdminFreeShippingTab = () => {
               <p className="text-xs text-muted-foreground">{Number(p.price).toLocaleString("pt-AO")} Kz</p>
             </div>
             {p.free_shipping_scope && p.free_shipping_scope !== "nenhum" && (
-              <span className="flex items-center gap-1 text-[10px] font-semibold text-green-600 bg-green-50 px-2 py-1 rounded-full border border-green-200 whitespace-nowrap">
+              <span className="flex items-center gap-1 text-[10px] font-semibold text-green-600 bg-green-50 px-2 py-1 rounded-[4px] border border-green-200 whitespace-nowrap">
                 <Check className="w-3 h-3" /> Frete grátis activo
               </span>
             )}

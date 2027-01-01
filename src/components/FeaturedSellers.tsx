@@ -322,13 +322,13 @@ const FeaturedSellers = ({ layout = "mobile" }: FeaturedSellersProps) => {
           <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
 
           {/* Selo tipo (Empresa/Vendedor) */}
-          <div className="absolute top-3 left-3 flex items-center gap-1 px-2.5 py-1 rounded-full text-white text-[11px] font-bold" style={{ background: badge.bg }}>
+          <div className="absolute top-3 left-3 flex items-center gap-1 px-2.5 py-1 rounded-[4px] text-white text-[11px] font-bold" style={{ background: badge.bg }}>
             <badge.Icon className="w-3 h-3" /> {badge.label}
           </div>
 
           {/* Selo "vendas" para dar credibilidade */}
           {e.total_sales > 0 && (
-            <div className="absolute top-3 right-3 flex items-center gap-1 px-2.5 py-1 rounded-full text-white text-[11px] font-bold bg-black/40 backdrop-blur-sm">
+            <div className="absolute top-3 right-3 flex items-center gap-1 px-2.5 py-1 rounded-[4px] text-white text-[11px] font-bold bg-black/40 backdrop-blur-sm">
               <TrendingUp className="w-3 h-3" /> {e.total_sales}+ vendas
             </div>
           )}
@@ -355,7 +355,7 @@ const FeaturedSellers = ({ layout = "mobile" }: FeaturedSellersProps) => {
             </div>
             <button
               onClick={() => navigate(e.route)}
-              className="flex-shrink-0 px-3.5 py-2 rounded-full text-white text-[12px] font-bold hover:opacity-90 transition"
+              className="flex-shrink-0 px-3.5 py-2 rounded-[4px] text-white text-[12px] font-bold hover:opacity-90 transition"
               style={{ background: K.flame, boxShadow: "0 4px 14px rgba(232,83,31,0.4)" }}
             >
               {e.kind === "company" ? "Ver empresa" : "Ver loja"}
@@ -546,7 +546,7 @@ const FeaturedSellers = ({ layout = "mobile" }: FeaturedSellersProps) => {
                 <div className="h-full min-h-[122px] bg-muted relative">
                   {e.cover_url ? <img src={e.cover_url} alt="" className="w-full h-full object-cover opacity-85 group-hover:opacity-100 transition" /> : <div className="w-full h-full" style={{ background: K.inkLight }} />}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
-                  <div className="absolute top-2 left-2 flex items-center gap-1 px-2 py-0.5 rounded-full text-white text-[9px] font-bold" style={{ background: badge.bg }}>
+                  <div className="absolute top-2 left-2 flex items-center gap-1 px-2 py-0.5 rounded-[4px] text-white text-[9px] font-bold" style={{ background: badge.bg }}>
                     <badge.Icon className="w-2.5 h-2.5" /> {badge.label}
                   </div>
                   <div className="absolute bottom-2 left-2 right-2 flex items-center gap-1.5">

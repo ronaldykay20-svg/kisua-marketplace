@@ -320,7 +320,7 @@ export default function DropshipDashboard() {
             <p className="text-[10px] text-muted-foreground">Painel do Afiliado</p>
             <h1 className="text-lg font-bold text-foreground leading-tight truncate">{store.store_name}</h1>
           </div>
-          <span className={`text-xs px-2 py-1 rounded-full font-bold flex-shrink-0 ${
+          <span className={`text-xs px-2 py-1 rounded-[4px] font-bold flex-shrink-0 ${
             store.status === "active" ? "bg-green-500/10 text-green-500" : store.status === "pending" ? "bg-amber-500/10 text-amber-500" : "bg-destructive/10 text-destructive"
           }`}>
             {store.status === "active" ? "Activa" : store.status === "pending" ? "Pendente" : "Suspensa"}
@@ -588,7 +588,7 @@ export default function DropshipDashboard() {
                           {items.length} {items.length === 1 ? "item" : "itens"}
                         </p>
                       </div>
-                      <span className={`text-[10px] px-2 py-1 rounded-full font-bold ${statusColor[order.status] || "bg-muted text-muted-foreground"}`}>
+                      <span className={`text-[10px] px-2 py-1 rounded-[4px] font-bold ${statusColor[order.status] || "bg-muted text-muted-foreground"}`}>
                         {statusLabel[order.status] || order.status}
                       </span>
                     </div>
@@ -683,7 +683,7 @@ export default function DropshipDashboard() {
                           {new Date(p.requested_at).toLocaleDateString("pt-AO")}
                         </p>
                       </div>
-                      <span className={`text-[10px] font-bold px-2 py-1 rounded-full ${payoutStatusColor[p.status]}`}>
+                      <span className={`text-[10px] font-bold px-2 py-1 rounded-[4px] ${payoutStatusColor[p.status]}`}>
                         {payoutStatusLabel[p.status]}
                       </span>
                     </div>

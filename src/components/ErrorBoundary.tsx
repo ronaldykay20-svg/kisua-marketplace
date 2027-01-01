@@ -50,7 +50,7 @@ class ErrorBoundary extends Component<Props, State> {
           <div className="flex gap-3">
             <button
               onClick={this.handleReload}
-              className="flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold text-white"
+              className="flex items-center gap-2 rounded-[4px] px-5 py-2.5 text-sm font-semibold text-white"
               style={{ background: "#6b3a1f" }}
             >
               <RefreshCw size={16} />
@@ -58,7 +58,7 @@ class ErrorBoundary extends Component<Props, State> {
             </button>
             <button
               onClick={this.handleGoHome}
-              className="flex items-center gap-2 rounded-full border px-5 py-2.5 text-sm font-semibold text-[#6b3a1f]"
+              className="flex items-center gap-2 rounded-[4px] border px-5 py-2.5 text-sm font-semibold text-[#6b3a1f]"
               style={{ borderColor: "#6b3a1f" }}
             >
               <Home size={16} />

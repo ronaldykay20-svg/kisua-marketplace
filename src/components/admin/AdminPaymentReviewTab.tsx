@@ -257,7 +257,7 @@ const AdminPaymentReviewTab = () => {
                 </p>
               </div>
               <span
-                className={`text-[10px] font-bold px-2 py-0.5 rounded-full flex-shrink-0 ${
+                className={`text-[10px] font-bold px-2 py-0.5 rounded-[4px] flex-shrink-0 ${
                   o.payment_verified
                     ? "bg-green-500/10 text-green-600"
                     : o.payment_rejection_reason

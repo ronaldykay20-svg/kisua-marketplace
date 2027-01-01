@@ -121,7 +121,7 @@ const EmpresaAd = ({ refId, title, destinationUrl }: { refId: string; title?: st
           </div>
           {empresa.city && <p className="text-[10px] text-muted-foreground">{empresa.city}</p>}
         </div>
-        <button className="ml-auto px-2.5 py-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex-shrink-0">
+        <button className="ml-auto px-2.5 py-1 rounded-[4px] bg-primary text-primary-foreground text-[10px] font-bold flex-shrink-0">
           Ver
         </button>
       </div>
@@ -177,7 +177,7 @@ const VendedorAd = ({ refId }: { refId: string }) => {
               {vendedor.total_sales != null && <span>{vendedor.total_sales} vendas</span>}
             </div>
           </div>
-          <button className="ml-auto px-2.5 py-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex-shrink-0">
+          <button className="ml-auto px-2.5 py-1 rounded-[4px] bg-primary text-primary-foreground text-[10px] font-bold flex-shrink-0">
             Visitar
           </button>
         </div>
@@ -229,7 +229,7 @@ const ProdutoAd = ({ refId }: { refId: string }) => {
           {produto.discount_percent && (
             <span className="text-[10px] font-bold text-green-500">-{produto.discount_percent}%</span>
           )}
-          <button className="mt-2 w-full py-1.5 rounded-full bg-primary text-primary-foreground text-[10px] font-bold">
+          <button className="mt-2 w-full py-1.5 rounded-[4px] bg-primary text-primary-foreground text-[10px] font-bold">
             Ver produto
           </button>
         </div>
@@ -281,7 +281,7 @@ const LeilaoAd = ({ refId }: { refId: string }) => {
             <div className="flex items-center gap-1 mt-1 text-[10px] text-red-500 font-bold">
               <Clock className="w-3 h-3" />{countdown}
             </div>
-            <button className="mt-1.5 w-full py-1.5 rounded-full bg-red-500 text-white text-[10px] font-bold">
+            <button className="mt-1.5 w-full py-1.5 rounded-[4px] bg-red-500 text-white text-[10px] font-bold">
               Fazer lance
             </button>
           </div>

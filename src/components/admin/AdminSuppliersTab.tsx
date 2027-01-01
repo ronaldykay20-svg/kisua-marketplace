@@ -448,7 +448,7 @@ export default function AdminSuppliersTab() {
                       <div className="flex items-center gap-2">
                         <p className="font-bold text-sm text-foreground truncate">{s.company_name}</p>
                         {s.is_verified && (
-                          <span className="text-[10px] bg-blue-500/10 text-blue-500 px-1.5 py-0.5 rounded-full flex-shrink-0">✓</span>
+                          <span className="text-[10px] bg-blue-500/10 text-blue-500 px-1.5 py-0.5 rounded-[3px] flex-shrink-0">✓</span>
                         )}
                       </div>
                       {/* ✅ FIX 4: mostra quem submeteu (conta registada) */}
@@ -458,7 +458,7 @@ export default function AdminSuppliersTab() {
                         </p>
                       )}
                     </div>
-                    <span className={`text-[10px] px-2 py-1 rounded-full font-bold flex-shrink-0 ${sc.color}`}>
+                    <span className={`text-[10px] px-2 py-1 rounded-[4px] font-bold flex-shrink-0 ${sc.color}`}>
                       {sc.label}
                     </span>
                   </div>
@@ -626,7 +626,7 @@ export default function AdminSuppliersTab() {
                       </p>
                     )}
                   </div>
-                  <span className={`text-[10px] px-2 py-1 rounded-full font-bold flex-shrink-0 ${
+                  <span className={`text-[10px] px-2 py-1 rounded-[4px] font-bold flex-shrink-0 ${
                     store.status === "active"
                       ? "bg-green-500/10 text-green-500"
                       : store.status === "pending"

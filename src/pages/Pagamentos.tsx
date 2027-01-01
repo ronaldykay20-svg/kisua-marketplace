@@ -29,14 +29,14 @@ const Pagamentos = () => {
     <Conta titulo="Pagamentos" subtitulo="Como pagar e o que já pagaste." convite={{ Icone: CreditCard, texto: "Entra para veres os teus pagamentos." }}>
       <div className="grid gap-2 sm:grid-cols-2">
         {METODOS.map(({ Icone, nome, texto }) => (
-          <Link key={nome} to="/formas-pagamento" className="flex items-center gap-3 rounded-[14px] border border-[#EFE7DC] bg-white p-3.5">
+          <Link key={nome} to="/formas-pagamento" className="flex items-center gap-3 rounded-[6px] border border-[#EFE7DC] bg-white p-3.5">
             <span className="w-11 h-11 rounded-full bg-[#FFF1E6] flex items-center justify-center text-[#E8531F]"><Icone className="w-5 h-5" /></span>
             <span className="flex-1"><span className="block text-[14px] font-extrabold text-[#2B1A10]">{nome}</span><span className="block text-[12px] text-gray-500">{texto}</span></span>
             <ChevronRight className="w-4 h-4 text-[#0053E2]" />
           </Link>
         ))}
       </div>
-      <Link to="/cupoes" className="mt-2 flex items-center gap-3 rounded-[14px] border border-dashed border-[#F97316] bg-[#FFF8F1] p-3.5">
+      <Link to="/cupoes" className="mt-2 flex items-center gap-3 rounded-[6px] border border-dashed border-[#F97316] bg-[#FFF8F1] p-3.5">
         <Ticket className="w-6 h-6 text-[#E8531F]" />
         <span className="flex-1 text-[13.5px] font-bold text-[#2B1A10]">Os meus cupões</span>
         <ChevronRight className="w-4 h-4 text-[#0053E2]" />
@@ -47,7 +47,7 @@ const Pagamentos = () => {
       {isLoading ? <Esqueleto linhas={2} /> : !orders.length ? (
         <Vazio Icone={Receipt} titulo="Ainda sem pagamentos" texto="Cada compra aparece aqui com o estado do pagamento." />
       ) : (
-        <div className="rounded-[14px] border border-[#EFE7DC] bg-white divide-y divide-[#F0E8DD]">
+        <div className="rounded-[6px] border border-[#EFE7DC] bg-white divide-y divide-[#F0E8DD]">
           {orders.map((o: any) => {
             const s = situacao(o);
             return (
@@ -59,7 +59,7 @@ const Pagamentos = () => {
                 </span>
                 <span className="text-right">
                   <span className="block text-[14px] font-extrabold text-[#14100c]">{kz(Number(o.total || 0))}</span>
-                  <span className="inline-block px-2 py-0.5 rounded-full text-[10.5px] font-extrabold" style={{ color: s.cor, background: s.fundo }}>{s.nome}</span>
+                  <span className="inline-block px-2 py-0.5 rounded-[4px] text-[10.5px] font-extrabold" style={{ color: s.cor, background: s.fundo }}>{s.nome}</span>
                 </span>
               </Link>
             );

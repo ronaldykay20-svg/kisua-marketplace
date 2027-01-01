@@ -81,7 +81,7 @@ const HeroSection = ({
   }
 
   return (
-    <div className="relative overflow-hidden mx-3 md:mx-auto md:max-w-5xl mt-1 rounded-[16px]" style={{ minHeight: 260, maxHeight: 340 }}>
+    <div className="relative overflow-hidden mx-3 md:mx-auto md:max-w-5xl mt-1 rounded-[6px]" style={{ minHeight: 260, maxHeight: 340 }}>
       {auction.image_url ? (
         <img
           src={auction.image_url}
@@ -107,14 +107,14 @@ const HeroSection = ({
 
       {/* AO VIVO + nº de lances — prova social verdadeira, não encenada */}
       <div
-        className="absolute top-3 left-3 flex items-center gap-1.5 px-2.5 py-1 rounded-full"
+        className="absolute top-3 left-3 flex items-center gap-1.5 px-2.5 py-1 rounded-[4px]"
         style={{ background: "rgba(0,0,0,0.55)" }}
       >
         <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
         <span className="text-[10px] font-black text-white tracking-wide">AO VIVO</span>
       </div>
       <div
-        className="absolute top-3 right-3 flex items-center gap-1 px-2.5 py-1 rounded-full"
+        className="absolute top-3 right-3 flex items-center gap-1 px-2.5 py-1 rounded-[4px]"
         style={{ background: "rgba(0,0,0,0.55)" }}
       >
         <Users className="w-3 h-3 text-white" />
@@ -159,7 +159,7 @@ const HowItWorks = () => (
   <section className="container mx-auto px-3 mt-5">
     <div className="grid grid-cols-3 gap-2">
       {HOW_IT_WORKS.map((step, i) => (
-        <div key={step.title} className="rounded-[14px] p-3 text-center bg-card border border-[#EFE7DC]">
+        <div key={step.title} className="rounded-[6px] p-3 text-center bg-card border border-[#EFE7DC]">
           <div
             className="w-9 h-9 rounded-full flex items-center justify-center mx-auto mb-2"
             style={{ background: "#FFF1E6" }}
@@ -186,7 +186,7 @@ const TRUST_BADGES = [
 
 const TrustBadges = () => (
   <section className="container mx-auto px-3 mt-4">
-    <div className="flex items-center justify-between gap-2 rounded-[14px] px-3 py-3 bg-card border border-[#EFE7DC]">
+    <div className="flex items-center justify-between gap-2 rounded-[6px] px-3 py-3 bg-card border border-[#EFE7DC]">
       {TRUST_BADGES.map(b => (
         <div key={b.label} className="flex flex-col items-center flex-1 text-center gap-1">
           <b.icon className="w-4 h-4" style={{ color: "#E8531F" }} />
@@ -235,7 +235,7 @@ const BidModal = ({
       onClick={onClose}
     >
       <div
-        className="bg-card border border-[#EFE7DC] rounded-[14px] p-5 w-[90vw] max-w-sm shadow-xl"
+        className="bg-card border border-[#EFE7DC] rounded-[6px] p-5 w-[90vw] max-w-sm shadow-xl"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-3">
@@ -366,7 +366,7 @@ const ProofModal = ({
       onClick={onClose}
     >
       <div
-        className="bg-card border border-[#EFE7DC] rounded-[14px] p-5 w-[90vw] max-w-sm shadow-xl max-h-[90vh] overflow-y-auto"
+        className="bg-card border border-[#EFE7DC] rounded-[6px] p-5 w-[90vw] max-w-sm shadow-xl max-h-[90vh] overflow-y-auto"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-3">
@@ -633,7 +633,7 @@ const Leilao = () => {
       {displayed && (
         <div className="px-3 mt-3">
           <div
-            className="rounded-[14px] p-4 text-center shadow-sm"
+            className="rounded-[6px] p-4 text-center shadow-sm"
             style={{
               background: "#ffffff",
               border: "1px solid #e5e7eb",
@@ -689,7 +689,7 @@ const Leilao = () => {
 
       {displayed && (
         <section className="container mx-auto px-3 mt-4">
-          <div className="rounded-[14px] overflow-hidden shadow-lg border border-[#EFE7DC]">
+          <div className="rounded-[6px] overflow-hidden shadow-lg border border-[#EFE7DC]">
             <div className="relative aspect-video overflow-hidden bg-muted">
               {displayed.image_url ? (
                 <img
@@ -716,7 +716,7 @@ const Leilao = () => {
               >
                 <span className="text-white text-xs font-bold">{displayed.title}</span>
                 <span
-                  className="text-xs font-black px-2 py-0.5 rounded-full"
+                  className="text-xs font-black px-2 py-0.5 rounded-[4px]"
                   style={{ background: "#f5c842", color: "#1a0a00" }}
                 >
                   {bids.length} lances
@@ -808,7 +808,7 @@ const Leilao = () => {
             <button
               key={c.label}
               onClick={() => setActiveCategory(activeCategory === c.label ? null : c.label)}
-              className={`flex items-center gap-1.5 px-3 py-2 rounded-full border text-xs font-semibold whitespace-nowrap transition ${
+              className={`flex items-center gap-1.5 px-3 py-2 rounded-[4px] border text-xs font-semibold whitespace-nowrap transition ${
                 activeCategory === c.label
                   ? "text-white border-transparent"
                   : "bg-card text-foreground border-border"
@@ -838,7 +838,7 @@ const Leilao = () => {
               <div
                 key={a.id}
                 onClick={() => setSelectedAuction(a)}
-                className="rounded-[14px] overflow-hidden shadow-md border border-[#EFE7DC] cursor-pointer group active:scale-95 transition bg-card"
+                className="rounded-[6px] overflow-hidden shadow-md border border-[#EFE7DC] cursor-pointer group active:scale-95 transition bg-card"
               >
                 <div className="relative aspect-square overflow-hidden bg-muted">
                   {a.image_url ? (
@@ -852,7 +852,7 @@ const Leilao = () => {
                     <Gavel className="w-12 h-12 m-auto mt-8 text-muted-foreground" />
                   )}
                   <div
-                    className="absolute top-2 left-2 px-2 py-0.5 rounded-full flex items-center gap-1"
+                    className="absolute top-2 left-2 px-2 py-0.5 rounded-[4px] flex items-center gap-1"
                     style={{ background: "rgba(0,0,0,0.65)" }}
                   >
                     <Clock className="w-2.5 h-2.5 text-red-400" />
@@ -886,7 +886,7 @@ const Leilao = () => {
 
       <section className="container mx-auto px-3 mt-5 grid grid-cols-1 md:grid-cols-2 gap-3">
         <div
-          className="rounded-[14px] p-5 flex flex-col justify-center"
+          className="rounded-[6px] p-5 flex flex-col justify-center"
           style={{ background: "linear-gradient(135deg,#1e3a8a,#1e40af)" }}
         >
           <div className="flex items-center gap-2 mb-1">
@@ -903,7 +903,7 @@ const Leilao = () => {
           </button>
         </div>
         <div
-          className="rounded-[14px] p-5 flex flex-col justify-center"
+          className="rounded-[6px] p-5 flex flex-col justify-center"
           style={{ background: "linear-gradient(135deg,#14532d,#166534)" }}
         >
           <div className="flex items-center gap-2 mb-1">
@@ -923,7 +923,7 @@ const Leilao = () => {
             {finished.map((a: any) => (
               <div
                 key={a.id}
-                className="rounded-[14px] overflow-hidden border border-[#EFE7DC] opacity-80 bg-card"
+                className="rounded-[6px] overflow-hidden border border-[#EFE7DC] opacity-80 bg-card"
               >
                 <div className="relative aspect-square overflow-hidden bg-muted">
                   {a.image_url ? (

@@ -10,7 +10,6 @@ import Blocos from "@/components/home/Blocos";
 import { Banner } from "@/components/home/Cenas";
 import Bolso from "@/components/home/Bolso";
 import BotaoFoto from "@/components/BotaoFoto";
-import Revelar from "@/components/Revelar";
 import FaixaOfertas from "@/components/home/FaixaOfertas";
 import Historias from "@/components/home/Historias";
 import { DEPARTAMENTOS } from "@/lib/departamentos";
@@ -83,7 +82,7 @@ const Destaque = () => {
               <div className="relative z-10 p-5 md:py-10 md:pl-12 md:pr-4 md:w-[46%] md:h-full md:flex md:flex-col md:justify-center">
                 <span className="text-[13px] md:text-[15px] font-semibold text-white/80">{s.kicker}</span>
                 <h2 className="text-white text-[25px] md:text-[40px] font-bold leading-[1.08] mt-1 max-w-[300px] md:max-w-none" style={display}>{s.title}</h2>
-                <span className="inline-flex w-fit items-center gap-1 mt-3.5 md:mt-6 h-11 px-5 rounded-full bg-white text-[14px] font-bold" style={{ color: BROWN }}>
+                <span className="inline-flex w-fit items-center gap-1 mt-3.5 md:mt-6 h-11 px-5 rounded-[4px] bg-white text-[14px] font-bold" style={{ color: BROWN }}>
                   {s.cta} <ChevronRight className="w-4 h-4" />
                 </span>
               </div>
@@ -220,12 +219,12 @@ const Atalhos = ({ className = "" }: { className?: string }) => {
       <button onClick={() => navigate("/categorias")} aria-label="Todas as categorias" className="flex-shrink-0 w-11 h-11 rounded-full border border-[#E5DACB] bg-white flex items-center justify-center">
         <LayoutGrid className="w-5 h-5 text-[#2B1A10]" />
       </button>
-      <BotaoFoto className="flex-shrink-0 inline-flex items-center gap-2 h-11 pl-2 pr-4 rounded-full border border-[#2B1A10] bg-[#2B1A10] text-[13.5px] font-bold text-white active:scale-95 transition-transform">
+      <BotaoFoto className="flex-shrink-0 inline-flex items-center gap-2 h-11 pl-2 pr-4 rounded-[4px] border border-[#2B1A10] bg-[#2B1A10] text-[13.5px] font-bold text-white active:scale-95 transition-transform">
         <span className="w-7 h-7 rounded-full flex items-center justify-center bg-[#E8531F]"><Camera className="w-4 h-4 text-white" /></span>
         Procurar por foto
       </BotaoFoto>
       {fichas.map((f) => (
-        <button key={f.t} onClick={f.abrir} className="flex-shrink-0 inline-flex items-center gap-2 h-11 pl-2 pr-4 rounded-full border border-[#E5DACB] bg-white text-[13.5px] font-bold text-[#2B1A10] active:scale-95 transition-transform">
+        <button key={f.t} onClick={f.abrir} className="flex-shrink-0 inline-flex items-center gap-2 h-11 pl-2 pr-4 rounded-[4px] border border-[#E5DACB] bg-white text-[13.5px] font-bold text-[#2B1A10] active:scale-95 transition-transform">
           <span className="w-7 h-7 rounded-full flex items-center justify-center" style={{ background: f.cor }}><f.Icone className="w-4 h-4 text-white" /></span>
           {f.t}
         </button>
@@ -236,7 +235,7 @@ const Atalhos = ({ className = "" }: { className?: string }) => {
 
 // ── Cabeçalho de secção ──────────────────────────────────────────────────
 const Titulo = ({ children, sub, img, onMore, more = "Ver tudo" }: { children: React.ReactNode; sub?: string; img?: string | null; onMore?: () => void; more?: string }) => (
-  <Revelar className="flex items-start gap-2.5 mb-2.5">
+  <div className="flex items-start gap-2.5 mb-2.5">
     {img && <img src={img} alt="" loading="lazy" className="w-10 h-10 rounded-full object-cover flex-shrink-0 border border-[#E5DACB]" />}
     <div className="min-w-0 flex-1">
       <h2 className="text-[20px] md:text-[26px] font-extrabold leading-tight text-[#14100c]" style={display}>{children}</h2>
@@ -245,7 +244,7 @@ const Titulo = ({ children, sub, img, onMore, more = "Ver tudo" }: { children: R
     {onMore && (
       <button onClick={onMore} className="flex-shrink-0 h-8 text-[13.5px] font-semibold underline underline-offset-2 text-[#14100c]">{more}</button>
     )}
-  </Revelar>
+  </div>
 );
 
 // Ordem pela qual os tipos aparecem; os que faltam vêm depois, do maior para o menor
@@ -270,7 +269,7 @@ const Fila = ({ items, fim }: { items: P[]; fim?: { t: string; abrir: () => void
     <div ref={arrasto} className="flex items-start gap-3 md:gap-4 overflow-x-auto scrollbar-hide snap-x -mx-3 px-3 scroll-px-3 md:mx-0 md:px-0 md:scroll-px-0 pb-1">
       {items.map((p) => <Cartao key={p.id} p={p} />)}
       {fim && (
-        <button onClick={fim.abrir} className="flex-shrink-0 w-[120px] md:w-[150px] aspect-[3/4] snap-start rounded-[8px] bg-[#F6F2EC] flex flex-col items-center justify-center gap-2.5 px-2 text-center text-[13.5px] font-extrabold" style={{ color: BROWN }}>
+        <button onClick={fim.abrir} className="flex-shrink-0 w-[120px] md:w-[150px] aspect-[3/4] snap-start rounded-[6px] bg-[#F6F2EC] flex flex-col items-center justify-center gap-2.5 px-2 text-center text-[13.5px] font-extrabold" style={{ color: BROWN }}>
           <span className="w-10 h-10 rounded-full bg-white flex items-center justify-center"><ChevronRight className="w-5 h-5" /></span>
           {fim.t}
         </button>
@@ -346,7 +345,7 @@ const Vitrine = () => {
   if (isError) return (
     <div className="px-3 py-8 text-center">
       <p className="text-[14px] text-[#5d4c40]">Não conseguimos carregar os produtos. Verifica a ligação à internet.</p>
-      <button onClick={() => refetch()} className="mt-3 h-11 px-5 rounded-full text-white font-bold text-[14px]" style={{ background: BROWN }}>Tentar de novo</button>
+      <button onClick={() => refetch()} className="mt-3 h-11 px-5 rounded-[4px] text-white font-bold text-[14px]" style={{ background: BROWN }}>Tentar de novo</button>
     </div>
   );
 
@@ -362,7 +361,7 @@ const Vitrine = () => {
   const tema = (t: (typeof v.temas)[number]) => (
     <QuandoPerto key={t.id} id={`tema-${t.id}`} altura={640}>
       <section className="mt-6 md:mt-10">
-        <Revelar><Banner c={t} /></Revelar>
+        <Banner c={t} />
         <div className="mt-4">
           <Titulo sub={t.s} onMore={() => navigate(t.para)}>{t.h}</Titulo>
           {fila(t.itens)}
@@ -421,7 +420,7 @@ const Vitrine = () => {
 
       {!data && <div className="h-[260px] mt-6 rounded-lg bg-[#f4ede4]" />}
 
-      {blocos.length > 0 && <section className="mt-6 md:mt-10"><Revelar><Blocos blocos={blocos} /></Revelar></section>}
+      {blocos.length > 0 && <section className="mt-6 md:mt-10"><Blocos blocos={blocos} /></section>}
 
       {v.fio.length >= 3 && (
         <section className="mt-7 md:mt-10" aria-label="Roupas no fio">
@@ -448,7 +447,7 @@ const Vitrine = () => {
       {v.montras.length > 1 && (
         <section className="mt-7 md:mt-10">
           <Titulo sub="Quem vende no Zangu." onMore={() => navigate("/vendedores")}>Lojas e vendedores</Titulo>
-          <Revelar><Montras items={v.montras} /></Revelar>
+          <Montras items={v.montras} />
         </section>
       )}
 

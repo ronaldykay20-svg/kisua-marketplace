@@ -56,7 +56,7 @@ const Linha = ({ p }: { p: P }) => {
           {!!p.sales_count && <span>{p.sales_count} vendidos</span>}
           {!!p.total_reviews && !!p.rating && <span><span className="text-[#F5A623]">★</span> {Number(p.rating).toFixed(1)} ({p.total_reviews})</span>}
         </p>
-        <button onClick={comprar} disabled={ocupado} className="mt-1.5 inline-flex items-center gap-1 h-8 px-3.5 rounded-full border border-[#2b2b2b] text-[12.5px] font-bold">
+        <button onClick={comprar} disabled={ocupado} className="mt-1.5 inline-flex items-center gap-1 h-8 px-3.5 rounded-[4px] border border-[#2b2b2b] text-[12.5px] font-bold">
           <Plus className="w-3.5 h-3.5" />Adicionar
         </button>
       </div>
@@ -123,7 +123,7 @@ const FaixaLojas = ({ lojas, titulo }: { lojas: LojaAchada[]; titulo: string }) 
 };
 
 const Chip = ({ ligado, onClick, children }: { ligado?: boolean; onClick: () => void; children: React.ReactNode }) => (
-  <button onClick={onClick} aria-pressed={ligado} className="flex-shrink-0 inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full border text-[13px] font-bold whitespace-nowrap"
+  <button onClick={onClick} aria-pressed={ligado} className="flex-shrink-0 inline-flex items-center gap-1.5 h-9 px-3.5 rounded-[4px] border text-[13px] font-bold whitespace-nowrap"
     style={ligado ? { background: BROWN, borderColor: BROWN, color: "#fff" } : { background: "#fff", borderColor: "#E5DACB", color: "#2B1A10" }}>
     {children}
   </button>
@@ -296,7 +296,7 @@ const SearchResults = () => {
         {isError && (
           <div className="py-10 text-center">
             <p className="text-[14px] text-[#5d4c40]">Não conseguimos carregar os produtos. Verifica a ligação à internet.</p>
-            <button onClick={() => refetch()} className="mt-3 h-11 px-5 rounded-full text-white font-bold text-[14px]" style={{ background: BROWN }}>Tentar de novo</button>
+            <button onClick={() => refetch()} className="mt-3 h-11 px-5 rounded-[4px] text-white font-bold text-[14px]" style={{ background: BROWN }}>Tentar de novo</button>
           </div>
         )}
 
@@ -350,7 +350,7 @@ const SearchResults = () => {
                   </p>
                 </>
               )}
-              <BotaoFoto label="Trocar de foto" className="mt-2 inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-white border border-[#E5DACB] text-[12.5px] font-bold text-[#2B1A10]">
+              <BotaoFoto label="Trocar de foto" className="mt-2 inline-flex items-center gap-1.5 h-8 px-3 rounded-[4px] bg-white border border-[#E5DACB] text-[12.5px] font-bold text-[#2B1A10]">
                 <Camera className="w-3.5 h-3.5" />Outra foto
               </BotaoFoto>
             </div>
@@ -410,7 +410,7 @@ const SearchResults = () => {
             ) : (
               <>
                 <div className="flex gap-2 overflow-x-auto scrollbar-hide -mx-3 px-3 pb-2">
-                  <label className="relative flex-shrink-0 inline-flex items-center gap-1 h-9 pl-3.5 pr-2.5 rounded-full border border-[#E5DACB] bg-white text-[13px] font-bold text-[#2B1A10]">
+                  <label className="relative flex-shrink-0 inline-flex items-center gap-1 h-9 pl-3.5 pr-2.5 rounded-[4px] border border-[#E5DACB] bg-white text-[13px] font-bold text-[#2B1A10]">
                     {ORDENS.find((o) => o[0] === ordem)![1]}<ChevronDown className="w-4 h-4" />
                     <select aria-label="Ordenar" value={ordem} onChange={(e) => { setOrdem(e.target.value); setVisiveis(12); }} className="absolute inset-0 opacity-0">
                       {ORDENS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
@@ -463,7 +463,7 @@ const SearchResults = () => {
                   <div className="py-8 text-center">
                     <p className="text-[15px] font-bold text-[#14100c]">{filtrosLigados || soCor ? "Nenhum produto com estes filtros." : `Não encontrámos ${modoImagem ? "nada parecido" : `“${query}”`}.`}</p>
                     {filtrosLigados || soCor
-                      ? <button onClick={() => { limpar(); setSoCor(false); }} className="mt-3 h-10 px-4 rounded-full border border-[#2b2b2b] text-[13px] font-bold">Tirar os filtros</button>
+                      ? <button onClick={() => { limpar(); setSoCor(false); }} className="mt-3 h-10 px-4 rounded-[4px] border border-[#2b2b2b] text-[13px] font-bold">Tirar os filtros</button>
                       : <BotaoFoto className="mt-3 inline-flex items-center gap-2 h-11 px-5 rounded-full text-white font-bold text-[14px] bg-[#E8531F]"><Camera className="w-4 h-4" />Procurar com uma foto</BotaoFoto>}
                   </div>
                 ) : (

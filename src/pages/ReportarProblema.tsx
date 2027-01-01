@@ -94,7 +94,7 @@ const ReportarProblema = () => {
               Não conseguimos guardar o teu relato. Tenta de novo ou <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="font-extrabold underline">envia pelo WhatsApp</a>.
             </p>
           )}
-          <button type="submit" disabled={!!falta || estado === "enviar"} className="mt-3 w-full h-12 rounded-full bg-[#F97316] text-white text-[15px] font-extrabold flex items-center justify-center gap-2 disabled:opacity-50">
+          <button type="submit" disabled={!!falta || estado === "enviar"} className="mt-3 w-full h-12 rounded-[4px] bg-[#F97316] text-white text-[15px] font-extrabold flex items-center justify-center gap-2 disabled:opacity-50">
             {estado === "enviar" && <Loader2 className="w-4 h-4 animate-spin" />} {estado === "enviar" ? "A enviar…" : "Enviar"}
           </button>
           {falta && <p className="mt-1.5 text-center text-[12.5px] text-gray-500">{falta}</p>}

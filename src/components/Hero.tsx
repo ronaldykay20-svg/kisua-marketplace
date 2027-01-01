@@ -29,7 +29,7 @@ const Hero = () => {
           transition={{ duration: 0.7 }}
           className="max-w-2xl"
         >
-          <div className="inline-flex items-center gap-2 rounded-full bg-primary/20 px-4 py-1.5 mb-6 backdrop-blur-sm border border-primary/30">
+          <div className="inline-flex items-center gap-2 rounded-[4px] bg-primary/20 px-4 py-1.5 mb-6 backdrop-blur-sm border border-primary/30">
             <MapPin className="w-4 h-4 text-golden" />
             <span className="text-sm font-medium text-primary-foreground/90">
               O maior marketplace de Angola
@@ -72,7 +72,7 @@ const Hero = () => {
               <button
                 key={city}
                 onClick={() => navigate(`/pesquisa?q=${encodeURIComponent(city)}`)}
-                className="px-3 py-1 rounded-full text-sm text-primary-foreground/70 border border-primary-foreground/20 hover:border-primary hover:text-primary-foreground transition-colors backdrop-blur-sm"
+                className="px-3 py-1 rounded-[4px] text-sm text-primary-foreground/70 border border-primary-foreground/20 hover:border-primary hover:text-primary-foreground transition-colors backdrop-blur-sm"
               >
                 {city}
               </button>

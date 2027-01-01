@@ -56,7 +56,7 @@ const BannerTextContent = ({ banner, boxed }: { banner: any; boxed: boolean }) =
     <>
       {banner.subtitle && (
         <span
-          className="inline-block text-[10px] sm:text-xs font-extrabold uppercase tracking-wide px-2.5 py-1 rounded-full w-fit"
+          className="inline-block text-[10px] sm:text-xs font-extrabold uppercase tracking-wide px-2.5 py-1 rounded-[4px] w-fit"
           style={{ background: badgeBg, color: "#FFFDFA", fontFamily: "'Manrope', system-ui, sans-serif" }}
         >
           {banner.subtitle}
@@ -74,7 +74,7 @@ const BannerTextContent = ({ banner, boxed }: { banner: any; boxed: boolean }) =
       </h2>
       {banner.cta_text && (
         <span
-          className="inline-flex items-center w-fit px-4 py-2 rounded-full text-xs sm:text-sm font-extrabold shadow-md"
+          className="inline-flex items-center w-fit px-4 py-2 rounded-[4px] text-xs sm:text-sm font-extrabold shadow-md"
           style={{ background: "#8F6C49", color: "#FFFDFA", fontFamily: "'Manrope', system-ui, sans-serif" }}
         >
           {banner.cta_text}

@@ -24,7 +24,7 @@ const CookieConsentBanner = () => {
 
   return (
     <div role="dialog" aria-label="Cookies" className="zg-subir fixed left-0 right-0 bottom-14 md:bottom-4 md:left-4 md:right-auto md:w-[430px] z-[55]">
-      <div className="bg-white rounded-t-[8px] md:rounded-[6px] overflow-hidden shadow-[0_-10px_34px_rgba(43,26,16,0.28)] border border-[#EFE7DC]">
+      <div className="bg-white rounded-t-[6px] md:rounded-[6px] overflow-hidden shadow-[0_-10px_34px_rgba(43,26,16,0.28)] border border-[#EFE7DC]">
         <div className="flex items-center gap-2.5 px-4 py-3 bg-[#2B1A10] text-white">
           <span className="flex-shrink-0 w-9 h-9 rounded-[4px] bg-[#F97316] flex items-center justify-center"><Cookie className="w-5 h-5" /></span>
           <div className="flex-1 min-w-0">

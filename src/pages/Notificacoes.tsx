@@ -64,7 +64,7 @@ const Notificacoes = () => {
       ) : undefined}>
       {isLoading ? <Esqueleto /> : !avisos.length ? (
         <Vazio Icone={Bell} titulo="Sem notificações" texto="Avisamos-te aqui quando um pedido mudar de estado.">
-          <Link to="/categorias" className="h-11 px-6 rounded-full bg-[#F97316] text-white text-[14px] font-extrabold flex items-center">Ver produtos</Link>
+          <Link to="/categorias" className="h-11 px-6 rounded-[4px] bg-[#F97316] text-white text-[14px] font-extrabold flex items-center">Ver produtos</Link>
         </Vazio>
       ) : (
         <>
@@ -77,7 +77,7 @@ const Notificacoes = () => {
                 {itens.map((n) => {
                   const e = classifyNotification(n);
                   return (
-                    <button key={n.id} onClick={() => abrir(n)} className={`w-full text-left flex gap-3 rounded-[14px] border p-3 ${n.is_read ? "bg-white border-[#EFE7DC]" : "bg-[#FFF8F1] border-[#F6D3B5]"}`}>
+                    <button key={n.id} onClick={() => abrir(n)} className={`w-full text-left flex gap-3 rounded-[6px] border p-3 ${n.is_read ? "bg-white border-[#EFE7DC]" : "bg-[#FFF8F1] border-[#F6D3B5]"}`}>
                       <span className={`w-10 h-10 flex-shrink-0 rounded-full flex items-center justify-center ${e.iconBg}`}><e.Icon className={`w-[18px] h-[18px] ${e.iconText}`} /></span>
                       <span className="flex-1 min-w-0">
                         <span className="flex items-center gap-1.5">

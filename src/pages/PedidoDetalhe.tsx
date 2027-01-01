@@ -16,10 +16,10 @@ const PASSOS = [
 ];
 const PAGAMENTO: Record<string, string> = { cash_on_delivery: "Pagamento na entrega", bank_transfer: "Transferência bancária" };
 const quando = (d: string) => new Date(d).toLocaleString("pt-PT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-const botao = "h-11 px-4 rounded-full text-[13.5px] font-extrabold flex items-center justify-center gap-1.5";
+const botao = "h-11 px-4 rounded-[4px] text-[13.5px] font-extrabold flex items-center justify-center gap-1.5";
 
 const Bloco = ({ titulo, children }: { titulo: string; children: React.ReactNode }) => (
-  <section className="mt-2.5 rounded-[14px] border border-[#EFE7DC] bg-white p-3.5">
+  <section className="mt-2.5 rounded-[6px] border border-[#EFE7DC] bg-white p-3.5">
     <h2 className="mb-2.5 text-[15px] font-extrabold text-[#2B1A10]">{titulo}</h2>
     {children}
   </section>
@@ -112,12 +112,12 @@ const PedidoDetalhe = () => {
       subtitulo={<button onClick={copiar} className="flex items-center gap-1.5 font-bold text-[#0053E2]">{numero} <Copy className="w-3.5 h-3.5" /></button>}>
 
       {passo < 0 ? (
-        <div className="rounded-[14px] bg-[#FDECEC] border border-[#F5CFD2] p-4 flex items-center gap-3">
+        <div className="rounded-[6px] bg-[#FDECEC] border border-[#F5CFD2] p-4 flex items-center gap-3">
           <XCircle className="w-7 h-7 text-[#A5121F]" />
           <p className="text-[14px] font-extrabold text-[#A5121F]">Este pedido foi cancelado.</p>
         </div>
       ) : (
-        <section className="rounded-[14px] border border-[#EFE7DC] bg-white p-3.5">
+        <section className="rounded-[6px] border border-[#EFE7DC] bg-white p-3.5">
           <ol className="flex">
             {PASSOS.map((p, i) => {
               const feito = i <= passo;
@@ -145,7 +145,7 @@ const PedidoDetalhe = () => {
               </Link>
             )}
             {meu && order.status === "pending" && (aCancelar ? (
-              <div className="rounded-[12px] bg-[#FFF3F3] border border-[#F5CFD2] p-3">
+              <div className="rounded-[6px] bg-[#FFF3F3] border border-[#F5CFD2] p-3">
                 <p className="text-[13.5px] font-bold text-[#A5121F]">Cancelar este pedido?</p>
                 <div className="mt-2 grid grid-cols-2 gap-2">
                   <button onClick={() => setACancelar(false)} className={`${botao} border border-[#E5DACB] bg-white text-[#3D1C08]`}>Manter</button>
@@ -162,7 +162,7 @@ const PedidoDetalhe = () => {
       )}
 
       {order.payment_rejection_reason && (
-        <p className="mt-2.5 rounded-[14px] bg-[#FFF3F3] border border-[#F5CFD2] p-3.5 text-[13.5px] text-[#A5121F]">
+        <p className="mt-2.5 rounded-[6px] bg-[#FFF3F3] border border-[#F5CFD2] p-3.5 text-[13.5px] text-[#A5121F]">
           <b>Comprovativo recusado:</b> {order.payment_rejection_reason}
         </p>
       )}

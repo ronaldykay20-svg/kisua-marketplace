@@ -374,12 +374,12 @@ const SupplierProductForm = ({
             </p>
           </div>
           {hasWeight ? (
-            <span className="text-[9px] font-bold px-2 py-0.5 rounded-full"
+            <span className="text-[9px] font-bold px-2 py-0.5 rounded-[4px]"
               style={{ background: amber.accentBg, color: amber.accent, border: `1px solid ${amber.accentBorder}` }}>
               ✓ Frete disponível
             </span>
           ) : (
-            <span className="text-[9px] font-bold px-2 py-0.5 rounded-full"
+            <span className="text-[9px] font-bold px-2 py-0.5 rounded-[4px]"
               style={{ background: amber.warningBg, color: amber.warningText, border: `1px solid ${amber.warningBorder}` }}>
               Sem frete interprovincial
             </span>
@@ -844,7 +844,7 @@ export default function FornecedorDashboard() {
             <p className="text-[10px] text-muted-foreground">Painel do Fornecedor</p>
             <h1 className="text-lg font-bold text-foreground leading-tight">{supplier.company_name}</h1>
           </div>
-          <span className={`text-xs px-2 py-1 rounded-full font-bold ${statusColor[supplier.status]}`}>
+          <span className={`text-xs px-2 py-1 rounded-[4px] font-bold ${statusColor[supplier.status]}`}>
             {statusLabel[supplier.status]}
           </span>
         </div>
@@ -1073,7 +1073,7 @@ export default function FornecedorDashboard() {
                         Qtd: {order.quantity} • {new Date(order.created_at).toLocaleDateString("pt-AO")}
                       </p>
                     </div>
-                    <span className={`text-[10px] px-2 py-1 rounded-full font-bold ${statusColor[order.supplier_status] || "bg-muted text-muted-foreground"}`}>
+                    <span className={`text-[10px] px-2 py-1 rounded-[4px] font-bold ${statusColor[order.supplier_status] || "bg-muted text-muted-foreground"}`}>
                       {statusLabel[order.supplier_status] || order.supplier_status}
                     </span>
                   </div>
@@ -1196,7 +1196,7 @@ const GanhosTab = ({ supplier, orders, formatKz, requestPayout }: any) => {
                     {new Date(p.requested_at).toLocaleDateString("pt-AO")}
                   </p>
                 </div>
-                <span className={`text-[10px] font-bold px-2 py-1 rounded-full ${payoutStatusColor[p.status]}`}>
+                <span className={`text-[10px] font-bold px-2 py-1 rounded-[4px] ${payoutStatusColor[p.status]}`}>
                   {payoutStatusLabel[p.status]}
                 </span>
               </div>

@@ -1098,12 +1098,12 @@ const SellerProductForm = ({
               </p>
             </div>
             {hasWeight ? (
-              <span className="text-[9px] font-bold px-2 py-0.5 rounded-full"
+              <span className="text-[9px] font-bold px-2 py-0.5 rounded-[4px]"
                 style={{ background: amber.accentBg, color: amber.accent, border: `1px solid ${amber.accentBorder}` }}>
                 ✓ Interprovincial disponível
               </span>
             ) : (
-              <span className="text-[9px] font-bold px-2 py-0.5 rounded-full"
+              <span className="text-[9px] font-bold px-2 py-0.5 rounded-[4px]"
                 style={{ background: amber.warningBg, color: amber.warningText, border: `1px solid ${amber.warningBorder}` }}>
                 Sem entrega interprovincial
               </span>

@@ -73,7 +73,7 @@ const AdminCompanyCard = ({ company: c, onMembers, onVerify, onFeature, onToggle
               <p className="text-sm font-bold text-foreground flex items-center gap-1">
                 {c.name} {c.is_verified && <ShieldCheck className="w-3.5 h-3.5 text-blue-500" />}
                 {c.is_featured && (
-                  <span className="flex items-center gap-0.5 text-[9px] font-bold text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded-full border border-amber-200">
+                  <span className="flex items-center gap-0.5 text-[9px] font-bold text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded-[3px] border border-amber-200">
                     <Star className="w-2.5 h-2.5 fill-amber-500 text-amber-500" /> Destaque
                   </span>
                 )}

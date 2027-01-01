@@ -99,7 +99,6 @@ const Estendal = ({ items, tom, fim }: {
   const el = useRef<HTMLDivElement | null>(null);
   const antes = useRef(0);
   const parar = useRef(0);
-  const [alvo, setAlvo] = useState<HTMLDivElement | null>(null);
 
   const vento = (graus: number, dura: number) => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -108,17 +107,11 @@ const Estendal = ({ items, tom, fim }: {
     parar.current = window.setTimeout(() => el.current?.style.setProperty("--vento", "0deg"), dura);
   };
 
-  // Um pequeno balanço quando a fila aparece no ecrã
-  useEffect(() => {
-    if (!alvo) return;
-    const o = new IntersectionObserver((e) => { if (e[0].isIntersecting) { vento(4, 220); o.disconnect(); } }, { threshold: 0.5 });
-    o.observe(alvo);
-    return () => { o.disconnect(); window.clearTimeout(parar.current); };
-  }, [alvo]);
+  useEffect(() => () => window.clearTimeout(parar.current), []);
 
   return (
     <div
-      ref={(no) => { el.current = no; arrasto(no); if (no && no !== alvo) setAlvo(no); }}
+      ref={(no) => { el.current = no; arrasto(no); }}
       onScroll={(e) => {
         const x = e.currentTarget.scrollLeft;
         vento(Math.max(-6, Math.min(6, (antes.current - x) * 0.2)), 90);

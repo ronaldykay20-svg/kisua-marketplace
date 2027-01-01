@@ -353,7 +353,7 @@ const GroupedVideoStories = () => {
           <h2 className="text-[15px] font-bold text-gray-900">Em destaque</h2>
           <p className="text-[11px] text-gray-400 mt-0.5">Vídeos dos nossos parceiros</p>
         </div>
-        <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-gray-100 text-gray-500">24h</span>
+        <span className="text-[10px] px-2 py-0.5 rounded-[4px] font-bold bg-gray-100 text-gray-500">24h</span>
       </div>
 
       {/* Carrossel */}

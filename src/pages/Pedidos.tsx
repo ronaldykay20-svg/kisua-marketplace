@@ -64,16 +64,16 @@ const Pedidos = () => {
       convite={{ Icone: Package, texto: "Entra para acompanhares as tuas encomendas." }}>
       {isLoading ? <Esqueleto /> : isError ? (
         <Vazio Icone={Package} titulo="Não conseguimos carregar" texto="Vê a tua ligação e tenta de novo.">
-          <button onClick={() => refetch()} className="h-11 px-6 rounded-full bg-[#F97316] text-white text-[14px] font-extrabold">Tentar de novo</button>
+          <button onClick={() => refetch()} className="h-11 px-6 rounded-[4px] bg-[#F97316] text-white text-[14px] font-extrabold">Tentar de novo</button>
         </Vazio>
       ) : !orders.length ? (
         <Vazio Icone={Package} titulo="Ainda não tens pedidos" texto="Quando comprares, cada passo aparece aqui.">
-          <Link to="/categorias" className="h-11 px-6 rounded-full bg-[#F97316] text-white text-[14px] font-extrabold flex items-center">Começar a comprar</Link>
-          <Link to="/promocoes" className="h-11 px-6 rounded-full border border-[#E5DACB] text-[#3D1C08] text-[14px] font-extrabold flex items-center">Ver promoções</Link>
+          <Link to="/categorias" className="h-11 px-6 rounded-[4px] bg-[#F97316] text-white text-[14px] font-extrabold flex items-center">Começar a comprar</Link>
+          <Link to="/promocoes" className="h-11 px-6 rounded-[4px] border border-[#E5DACB] text-[#3D1C08] text-[14px] font-extrabold flex items-center">Ver promoções</Link>
         </Vazio>
       ) : (
         <>
-          <label className="flex items-center gap-2 h-11 px-3.5 rounded-full border border-[#E5DACB] bg-white">
+          <label className="flex items-center gap-2 h-11 px-3.5 rounded-[4px] border border-[#E5DACB] bg-white">
             <Search className="w-4 h-4 text-[#8a6a4a]" />
             <input value={procura} onChange={(e) => setProcura(e.target.value)} placeholder="Procurar por produto ou número" aria-label="Procurar nos pedidos" className="flex-1 min-w-0 bg-transparent text-[16px] md:text-[14px] focus:outline-none" />
           </label>
@@ -82,14 +82,14 @@ const Pedidos = () => {
 
           {!lista.length ? (
             <Vazio Icone={Package} titulo="Nada aqui" texto="Não há pedidos neste filtro.">
-              <button onClick={() => { setAba("todos"); setProcura(""); }} className="h-11 px-6 rounded-full border border-[#E5DACB] text-[#3D1C08] text-[14px] font-extrabold">Ver todos</button>
+              <button onClick={() => { setAba("todos"); setProcura(""); }} className="h-11 px-6 rounded-[4px] border border-[#E5DACB] text-[#3D1C08] text-[14px] font-extrabold">Ver todos</button>
             </Vazio>
           ) : (
             <div className="space-y-2.5">
               {lista.map((o: any) => {
                 const itens = o.order_items || [];
                 return (
-                  <article key={o.id} className="rounded-[14px] border border-[#EFE7DC] bg-white p-3.5">
+                  <article key={o.id} className="rounded-[6px] border border-[#EFE7DC] bg-white p-3.5">
                     <Link to={`/pedido/${o.id}`} className="block">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
@@ -112,7 +112,7 @@ const Pedidos = () => {
                     <div className="mt-3 flex items-center gap-2">
                       <p className="flex-1 text-[17px] font-extrabold text-[#14100c]">{kz(Number(o.total || o.subtotal || 0))}</p>
                       {(o.status === "delivered" || o.status === "cancelled") && (
-                        <button onClick={() => repetir.mutate(itens)} disabled={repetir.isPending} className="h-9 px-3.5 rounded-full border border-[#E5DACB] text-[12.5px] font-extrabold text-[#3D1C08] flex items-center gap-1.5">
+                        <button onClick={() => repetir.mutate(itens)} disabled={repetir.isPending} className="h-9 px-3.5 rounded-[4px] border border-[#E5DACB] text-[12.5px] font-extrabold text-[#3D1C08] flex items-center gap-1.5">
                           {repetir.isPending && repetir.variables === itens ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RotateCw className="w-3.5 h-3.5" />} Comprar de novo
                         </button>
                       )}

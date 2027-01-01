@@ -25,7 +25,7 @@ const FormasPagamento = () => {
           <Caixa key={titulo} className={disponivel ? "" : "opacity-70"}>
             <div className="flex items-center justify-between gap-2">
               <span className="w-11 h-11 rounded-full bg-[#FFF1E6] flex items-center justify-center text-[#E8531F]"><Icone className="w-5 h-5" /></span>
-              <span className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold ${disponivel ? "bg-[#E2F4E9] text-[#0F5C34]" : "bg-[#F1EDE8] text-[#5b5047]"}`}>{disponivel ? "Disponível" : "Em falta"}</span>
+              <span className={`px-2.5 py-1 rounded-[4px] text-[11px] font-extrabold ${disponivel ? "bg-[#E2F4E9] text-[#0F5C34]" : "bg-[#F1EDE8] text-[#5b5047]"}`}>{disponivel ? "Disponível" : "Em falta"}</span>
             </div>
             <p className="mt-2.5 text-[15px] font-extrabold text-[#2B1A10]">{titulo}</p>
             <p className="text-[13px] text-gray-500">{texto}</p>

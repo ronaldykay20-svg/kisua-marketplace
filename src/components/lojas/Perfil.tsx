@@ -73,7 +73,7 @@ const Escrever = ({ tipo, id, minha, fechar }: { tipo: Tipo; id: string; minha: 
   };
 
   return (
-    <div className="rounded-[14px] border border-[#F6D3B5] bg-[#FFF8F1] p-3.5">
+    <div className="rounded-[6px] border border-[#F6D3B5] bg-[#FFF8F1] p-3.5">
       <div className="flex items-center justify-between">
         <p className="text-[14px] font-extrabold text-[#2B1A10]">{minha ? "Mudar a minha avaliação" : "Como foi comprar aqui?"}</p>
         <button onClick={fechar} aria-label="Fechar" className="w-8 h-8 flex items-center justify-center"><X className="w-4 h-4" /></button>
@@ -86,8 +86,8 @@ const Escrever = ({ tipo, id, minha, fechar }: { tipo: Tipo; id: string; minha: 
         ))}
       </div>
       <textarea value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={500} rows={3} placeholder="Conta como correu (opcional)" aria-label="Comentário"
-        className="w-full rounded-[10px] border border-[#E5DACB] bg-white p-2.5 text-[16px] md:text-[14px] resize-none focus:outline-none focus:border-[#F97316]" />
-      <button onClick={enviar} disabled={ocupado} className="mt-2 w-full h-11 rounded-full bg-[#F97316] text-white text-[14px] font-extrabold disabled:opacity-60">{ocupado ? "A enviar…" : "Enviar avaliação"}</button>
+        className="w-full rounded-[6px] border border-[#E5DACB] bg-white p-2.5 text-[16px] md:text-[14px] resize-none focus:outline-none focus:border-[#F97316]" />
+      <button onClick={enviar} disabled={ocupado} className="mt-2 w-full h-11 rounded-[4px] bg-[#F97316] text-white text-[14px] font-extrabold disabled:opacity-60">{ocupado ? "A enviar…" : "Enviar avaliação"}</button>
     </div>
   );
 };
@@ -133,8 +133,8 @@ const PerfilLoja = ({ tipo }: { tipo: Tipo }) => {
   if (isLoading) {
     return (
       <div className="pdp-body mx-auto max-w-[1200px] px-3 md:px-6 pt-1 pb-10 animate-pulse">
-        <div className="h-[140px] rounded-[16px] bg-[#F6F2EC]" />
-        <div className="h-[120px] mt-2 rounded-[14px] bg-[#F6F2EC]" />
+        <div className="h-[140px] rounded-[6px] bg-[#F6F2EC]" />
+        <div className="h-[120px] mt-2 rounded-[6px] bg-[#F6F2EC]" />
       </div>
     );
   }
@@ -145,8 +145,8 @@ const PerfilLoja = ({ tipo }: { tipo: Tipo }) => {
         <Store className="w-12 h-12 mx-auto text-[#E8531F]" />
         <p className="mt-2 text-[17px] font-extrabold text-[#2B1A10]">{isError ? "Não conseguimos abrir esta loja" : "Esta loja não existe"}</p>
         <div className="mt-4 flex justify-center gap-2">
-          {isError && <button onClick={() => refetch()} className="h-11 px-5 rounded-full border border-[#E5DACB] text-[13px] font-extrabold">Tentar de novo</button>}
-          <Link to="/vendedores" className="h-11 px-5 inline-flex items-center rounded-full bg-[#F97316] text-white text-[13px] font-extrabold">Ver lojas</Link>
+          {isError && <button onClick={() => refetch()} className="h-11 px-5 rounded-[4px] border border-[#E5DACB] text-[13px] font-extrabold">Tentar de novo</button>}
+          <Link to="/vendedores" className="h-11 px-5 inline-flex items-center rounded-[4px] bg-[#F97316] text-white text-[13px] font-extrabold">Ver lojas</Link>
         </div>
       </div>
     );
@@ -196,13 +196,13 @@ const PerfilLoja = ({ tipo }: { tipo: Tipo }) => {
 
   return (
     <div className="pdp-body mx-auto max-w-[1200px] px-3 md:px-6 pt-1 pb-10">
-      <div className="relative h-[140px] md:h-[220px] rounded-[16px] overflow-hidden" style={{ background: "linear-gradient(120deg,#6e2718,#cf7436)" }}>
+      <div className="relative h-[140px] md:h-[220px] rounded-[6px] overflow-hidden" style={{ background: "linear-gradient(120deg,#6e2718,#cf7436)" }}>
         {capa && <img src={capa} alt="" className="w-full h-full object-cover" />}
         <button onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/vendedores"))} aria-label="Voltar" className="absolute top-2.5 left-2.5 w-9 h-9 rounded-full bg-white/95 shadow flex items-center justify-center"><ArrowLeft className="w-4 h-4" /></button>
         <button onClick={partilhar} aria-label="Partilhar a loja" className="absolute top-2.5 right-2.5 w-9 h-9 rounded-full bg-white/95 shadow flex items-center justify-center"><Share2 className="w-4 h-4" /></button>
       </div>
 
-      <div className="relative -mt-7 mx-1.5 rounded-[16px] border border-[#EFE7DC] bg-white p-3.5 shadow-sm">
+      <div className="relative -mt-7 mx-1.5 rounded-[6px] border border-[#EFE7DC] bg-white p-3.5 shadow-sm">
         <div className="flex gap-3">
           <Logo l={{ nome, logo: loja.logo_url }} className="w-[68px] h-[68px] -mt-9 rounded-[14px] border-[3px] border-white shadow text-[26px]" />
           <div className="min-w-0 flex-1">
@@ -215,7 +215,7 @@ const PerfilLoja = ({ tipo }: { tipo: Tipo }) => {
         </div>
         {frase && <p className="mt-2 text-[13.5px] leading-snug text-[#5b5047]">{frase}</p>}
 
-        <div className="mt-3 grid grid-cols-4 divide-x divide-[#F0E8DD] rounded-[12px] bg-[#FFF8F1] py-2 text-center">
+        <div className="mt-3 grid grid-cols-4 divide-x divide-[#F0E8DD] rounded-[6px] bg-[#FFF8F1] py-2 text-center">
           <button onClick={() => setAba("Avaliações")}>
             <span className="flex items-center justify-center gap-0.5 text-[16px] font-extrabold text-[#14100c]">{nota ? nota.toFixed(1) : "—"}{nota > 0 && <Star className="w-3.5 h-3.5 text-[#F5A623] fill-[#F5A623]" />}</span>
             <span className="block text-[10.5px] text-gray-500">{avaliacoes.length ? `${avaliacoes.length} opiniões` : nosProdutos ? "nos produtos" : "sem opiniões"}</span>
@@ -227,7 +227,7 @@ const PerfilLoja = ({ tipo }: { tipo: Tipo }) => {
 
         {!dona && (
           <div className="mt-2.5 flex gap-2">
-            <button onClick={seguir} aria-pressed={sigo} className={`flex-1 h-11 rounded-full text-[14px] font-extrabold flex items-center justify-center gap-1.5 border ${sigo ? "bg-[#E2F4E9] border-[#CDEBD9] text-[#0F5C34]" : "bg-[#F97316] border-[#F97316] text-white"}`}>
+            <button onClick={seguir} aria-pressed={sigo} className={`flex-1 h-11 rounded-[4px] text-[14px] font-extrabold flex items-center justify-center gap-1.5 border ${sigo ? "bg-[#E2F4E9] border-[#CDEBD9] text-[#0F5C34]" : "bg-[#F97316] border-[#F97316] text-white"}`}>
               {sigo ? <><Check className="w-4 h-4" /> A seguir</> : <><Plus className="w-4 h-4" /> Seguir</>}
             </button>
             <button onClick={avaliar} className="flex-1 h-11 rounded-full border border-[#E5DACB] text-[14px] font-extrabold text-[#3D1C08] flex items-center justify-center gap-1.5"><Pencil className="w-4 h-4" /> Avaliar</button>
@@ -243,7 +243,7 @@ const PerfilLoja = ({ tipo }: { tipo: Tipo }) => {
 
       {aba === "Produtos" && (
         <div className="mt-2.5">
-          <label className="flex items-center gap-2 h-11 px-3.5 rounded-full border border-[#E5DACB] bg-white">
+          <label className="flex items-center gap-2 h-11 px-3.5 rounded-[4px] border border-[#E5DACB] bg-white">
             <Search className="w-4 h-4 text-[#8a6a4a]" />
             <input value={procura} onChange={(e) => { setProcura(e.target.value); setQuantos(24); }} placeholder="Procurar nesta loja" aria-label="Procurar nesta loja" className="flex-1 min-w-0 bg-transparent text-[16px] md:text-[14px] focus:outline-none" />
             {procura && <button onClick={() => setProcura("")} aria-label="Limpar"><X className="w-4 h-4" /></button>}
@@ -251,19 +251,19 @@ const PerfilLoja = ({ tipo }: { tipo: Tipo }) => {
           <div className="flex gap-1.5 overflow-x-auto scrollbar-hide -mx-3 px-3 md:mx-0 md:px-0 py-2">
             {ORDENS.map((o) => (
               <button key={o.id} aria-pressed={ordem === o.id} onClick={() => { setOrdem(o.id); setQuantos(24); }}
-                className={`flex-shrink-0 h-9 px-3.5 rounded-full border text-[13px] whitespace-nowrap ${ordem === o.id ? "bg-[#2B1A10] border-[#2B1A10] text-white font-extrabold" : "bg-white border-[#E5DACB] text-[#3D1C08] font-semibold"}`}>{o.nome}</button>
+                className={`flex-shrink-0 h-9 px-3.5 rounded-[4px] border text-[13px] whitespace-nowrap ${ordem === o.id ? "bg-[#2B1A10] border-[#2B1A10] text-white font-extrabold" : "bg-white border-[#E5DACB] text-[#3D1C08] font-semibold"}`}>{o.nome}</button>
             ))}
           </div>
           {aCarregar ? (
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 animate-pulse">{[0, 1, 2, 3].map((i) => <div key={i} className="aspect-[3/5] rounded-[8px] bg-[#F6F2EC]" />)}</div>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 animate-pulse">{[0, 1, 2, 3].map((i) => <div key={i} className="aspect-[3/5] rounded-[6px] bg-[#F6F2EC]" />)}</div>
           ) : !lista.length ? (
-            <p className="rounded-[14px] border border-[#EFE7DC] py-10 px-4 text-center text-[13.5px] text-gray-500">{produtos.length ? "Nada com esses filtros." : "Esta loja ainda não tem produtos."}</p>
+            <p className="rounded-[6px] border border-[#EFE7DC] py-10 px-4 text-center text-[13.5px] text-gray-500">{produtos.length ? "Nada com esses filtros." : "Esta loja ainda não tem produtos."}</p>
           ) : (
             <>
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-2.5 gap-y-5">
                 {lista.slice(0, quantos).map((p) => <Cartao key={p.id} p={p} grelha />)}
               </div>
-              {lista.length > quantos && <button onClick={() => setQuantos(quantos + 24)} className="mt-5 mx-auto block h-11 px-8 rounded-full border border-[#E5DACB] text-[14px] font-extrabold text-[#3D1C08]">Ver mais ({lista.length - quantos})</button>}
+              {lista.length > quantos && <button onClick={() => setQuantos(quantos + 24)} className="mt-5 mx-auto block h-11 px-8 rounded-[4px] border border-[#E5DACB] text-[14px] font-extrabold text-[#3D1C08]">Ver mais ({lista.length - quantos})</button>}
             </>
           )}
         </div>
@@ -273,7 +273,7 @@ const PerfilLoja = ({ tipo }: { tipo: Tipo }) => {
         <div className="mt-2.5 space-y-2.5 max-w-[700px] mx-auto">
           {aEscrever && !dona && <Escrever tipo={tipo} id={id} minha={minha} fechar={() => setAEscrever(false)} />}
           {avaliacoes.length > 0 && (
-            <div className="rounded-[14px] border border-[#EFE7DC] p-3.5 flex gap-4">
+            <div className="rounded-[6px] border border-[#EFE7DC] p-3.5 flex gap-4">
               <div className="text-center">
                 <p className="text-[34px] font-extrabold leading-none text-[#14100c]">{nota.toFixed(1)}</p>
                 <Estrelas n={nota} />
@@ -294,15 +294,15 @@ const PerfilLoja = ({ tipo }: { tipo: Tipo }) => {
             </div>
           )}
           {!aEscrever && !dona && (
-            <button onClick={avaliar} className="w-full h-11 rounded-full border border-[#0053E2] text-[#0053E2] text-[13.5px] font-extrabold">{minha ? "Mudar a minha avaliação" : "Escrever uma avaliação"}</button>
+            <button onClick={avaliar} className="w-full h-11 rounded-[4px] border border-[#0053E2] text-[#0053E2] text-[13.5px] font-extrabold">{minha ? "Mudar a minha avaliação" : "Escrever uma avaliação"}</button>
           )}
           {!avaliacoes.length && (
-            <p className="rounded-[14px] border border-[#EFE7DC] py-8 px-4 text-center text-[13.5px] text-gray-500">
+            <p className="rounded-[6px] border border-[#EFE7DC] py-8 px-4 text-center text-[13.5px] text-gray-500">
               Ainda ninguém avaliou a loja.{nosProdutos > 0 && ` Os produtos dela têm ${nosProdutos} opiniões.`}
             </p>
           )}
           {mostradas.map((r) => (
-            <article key={r.id} className="rounded-[14px] border border-[#EFE7DC] p-3">
+            <article key={r.id} className="rounded-[6px] border border-[#EFE7DC] p-3">
               <div className="flex items-center gap-2.5">
                 <Logo l={{ nome: r.perfil?.full_name || "Cliente", logo: r.perfil?.avatar_url || null }} className="w-9 h-9 rounded-full bg-[#FFF1E6] text-[14px]" />
                 <div className="flex-1 min-w-0">
@@ -319,10 +319,10 @@ const PerfilLoja = ({ tipo }: { tipo: Tipo }) => {
 
       {aba === "Sobre" && (
         <div className="mt-2.5 max-w-[700px] mx-auto space-y-2.5">
-          <div className="rounded-[14px] border border-[#EFE7DC] p-3.5">
+          <div className="rounded-[6px] border border-[#EFE7DC] p-3.5">
             <p className="text-[14px] leading-relaxed text-[#3a322c]">{frase || "A loja ainda não escreveu sobre si."}</p>
           </div>
-          <ul className="rounded-[14px] border border-[#EFE7DC] divide-y divide-[#F0E8DD] text-[13.5px]">
+          <ul className="rounded-[6px] border border-[#EFE7DC] divide-y divide-[#F0E8DD] text-[13.5px]">
             {loja.created_at && <li className="flex items-center gap-3 p-3"><Clock className="w-4 h-4 text-[#E8531F]" /> No Zangu desde {new Date(loja.created_at).getFullYear()}</li>}
             {(loja.address || zona) && <li className="flex items-center gap-3 p-3"><MapPin className="w-4 h-4 flex-shrink-0 text-[#E8531F]" /> {[loja.address, zona].filter(Boolean).join(", ")}</li>}
             {loja.phone && <li><a href={`tel:${String(loja.phone).replace(/[^\d+]/g, "")}`} className="flex items-center gap-3 p-3 font-bold text-[#0053E2]"><Phone className="w-4 h-4" /> {loja.phone}</a></li>}
@@ -332,7 +332,7 @@ const PerfilLoja = ({ tipo }: { tipo: Tipo }) => {
           </ul>
           <div className="grid grid-cols-3 gap-2 text-center text-[12px] font-extrabold">
             {[["/entrega-frete", "Entrega"], ["/devolucoes", "Trocas"], [`/reportar-problema?tipo=vendedor&loja=${encodeURIComponent(nome)}`, "Denunciar"]].map(([para, n]) => (
-              <Link key={n} to={para} className="h-11 rounded-[12px] border border-[#EFE7DC] flex items-center justify-center text-[#2B1A10]">{n}</Link>
+              <Link key={n} to={para} className="h-11 rounded-[6px] border border-[#EFE7DC] flex items-center justify-center text-[#2B1A10]">{n}</Link>
             ))}
           </div>
         </div>

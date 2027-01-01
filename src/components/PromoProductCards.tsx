@@ -82,7 +82,7 @@ const PromoProductCards = () => {
 
           <button
             onClick={() => navigate("/campanha/frete-gratis")}
-            className="flex items-center gap-0.5 shrink-0 text-[12px] font-semibold text-white bg-white/15 hover:bg-white/25 transition-colors px-2.5 py-1.5 rounded-full"
+            className="flex items-center gap-0.5 shrink-0 text-[12px] font-semibold text-white bg-white/15 hover:bg-white/25 transition-colors px-2.5 py-1.5 rounded-[4px]"
           >
             Ver mais <ChevronRight className="w-3.5 h-3.5" />
           </button>
@@ -108,17 +108,17 @@ const PromoProductCards = () => {
                 <div className="flex flex-col justify-between py-1 flex-1 min-w-0">
                   <div className="flex flex-wrap gap-1.5 mb-1">
                     {p.is_trending && (
-                      <span className="flex items-center gap-0.5 text-[10px] font-semibold text-orange-500 bg-orange-50 px-2 py-0.5 rounded-full border border-orange-200">
+                      <span className="flex items-center gap-0.5 text-[10px] font-semibold text-orange-500 bg-orange-50 px-2 py-0.5 rounded-[4px] border border-orange-200">
                         <Flame className="w-3 h-3" /> Em alta
                       </span>
                     )}
                     {p.is_bestseller && (
-                      <span className="flex items-center gap-0.5 text-[10px] font-semibold text-yellow-600 bg-yellow-50 px-2 py-0.5 rounded-full border border-yellow-200">
+                      <span className="flex items-center gap-0.5 text-[10px] font-semibold text-yellow-600 bg-yellow-50 px-2 py-0.5 rounded-[4px] border border-yellow-200">
                         <Trophy className="w-3 h-3" /> Campeão de vendas
                       </span>
                     )}
                     {p.discount_percent && (p.badge || p.is_trending || p.is_bestseller) && (
-                      <span className="text-[10px] font-bold text-white bg-red-500 px-2 py-0.5 rounded-full">-{p.discount_percent}%</span>
+                      <span className="text-[10px] font-bold text-white bg-red-500 px-2 py-0.5 rounded-[4px]">-{p.discount_percent}%</span>
                     )}
                   </div>
 
@@ -142,7 +142,7 @@ const PromoProductCards = () => {
                   <div className="flex items-center gap-2 mb-1">
                     <span className="text-[14px] font-black text-red-500">{Number(p.price).toLocaleString("pt-AO")} Kz</span>
                     {p.discount_percent && (
-                      <span className="text-[10px] font-bold text-white bg-red-500 px-1.5 py-0.5 rounded-full">-{p.discount_percent}%</span>
+                      <span className="text-[10px] font-bold text-white bg-red-500 px-1.5 py-0.5 rounded-[3px]">-{p.discount_percent}%</span>
                     )}
                   </div>
 

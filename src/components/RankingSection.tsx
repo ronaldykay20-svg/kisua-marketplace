@@ -81,7 +81,7 @@ const RankingSection = () => {
               setActiveSlide(i);
               scrollRef.current?.scrollTo({ left: i * (scrollRef.current.scrollWidth / 3), behavior: "smooth" });
             }}
-            className={`flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-bold transition ${
+            className={`flex items-center gap-1 px-3 py-1.5 rounded-[4px] text-[11px] font-bold transition ${
               activeSlide === i ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
             }`}
           >

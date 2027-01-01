@@ -77,7 +77,7 @@ const AdminNoticesSection = ({ userId }: { userId: string }) => {
         <Bell className="w-4 h-4 text-primary" />
         <h2 className="text-sm font-black text-foreground">Avisos da Administração</h2>
         {unread.length > 0 && (
-          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-primary text-primary-foreground">{unread.length}</span>
+          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-[3px] bg-primary text-primary-foreground">{unread.length}</span>
         )}
       </div>
       <div className="space-y-2">
@@ -235,7 +235,7 @@ const SellerOrCompanySection = ({ sellerId, sellerType, companyId, search }: { s
                   <p className="text-sm font-bold text-foreground">#{o.order_number || o.id.slice(0, 8)}</p>
                   <p className="text-[10px] text-muted-foreground">{new Date(o.created_at).toLocaleDateString("pt-AO")}</p>
                 </div>
-                <span className={`text-[10px] font-bold px-2 py-1 rounded-full border ${statusColor(o.status)}`}>
+                <span className={`text-[10px] font-bold px-2 py-1 rounded-[4px] border ${statusColor(o.status)}`}>
                   {ORDER_STATUS_LABELS[o.status] || o.status}
                 </span>
               </div>
@@ -368,7 +368,7 @@ const SupplierSection = ({ supplierId, search }: { supplierId: string; search: s
                   <p className="text-xs text-muted-foreground">Qtd: {item.quantity} • {formatKz(item.price)}</p>
                   <p className="text-xs font-bold text-green-600 mt-0.5">Você recebe: {formatKz(item.supplier_amount)}</p>
                 </div>
-                <span className={`text-[10px] font-bold px-2 py-1 rounded-full border flex-shrink-0 ${statusColor(item.supplier_status)}`}>
+                <span className={`text-[10px] font-bold px-2 py-1 rounded-[4px] border flex-shrink-0 ${statusColor(item.supplier_status)}`}>
                   {SUPPLIER_STATUS_LABELS[item.supplier_status] || item.supplier_status}
                 </span>
               </div>

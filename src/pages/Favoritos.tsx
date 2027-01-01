@@ -59,14 +59,14 @@ const Favoritos = () => {
       convite={{ Icone: Heart, texto: "Entra para guardares os produtos de que gostas." }}>
       {isLoading ? <Esqueleto /> : !lista.length ? (
         <Vazio Icone={Heart} titulo="Ainda não guardaste nada" texto="Toca no coração de um produto e ele aparece aqui.">
-          <Link to="/categorias" className="h-11 px-6 rounded-full bg-[#F97316] text-white text-[14px] font-extrabold flex items-center">Explorar produtos</Link>
+          <Link to="/categorias" className="h-11 px-6 rounded-[4px] bg-[#F97316] text-white text-[14px] font-extrabold flex items-center">Explorar produtos</Link>
         </Vazio>
       ) : (
         <>
           <Filtros<Ordem> rotulo="Ordenar" valor={ordem} mudar={setOrdem} opcoes={ORDENS} />
           {!mostrados.length ? (
             <Vazio Icone={Heart} titulo="Sem descontos por agora" texto="Nenhum dos teus favoritos está com desconto.">
-              <button onClick={() => setOrdem("recentes")} className="h-11 px-6 rounded-full border border-[#E5DACB] text-[#3D1C08] text-[14px] font-extrabold">Ver todos</button>
+              <button onClick={() => setOrdem("recentes")} className="h-11 px-6 rounded-[4px] border border-[#E5DACB] text-[#3D1C08] text-[14px] font-extrabold">Ver todos</button>
             </Vazio>
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-2">
@@ -76,7 +76,7 @@ const Favoritos = () => {
                 const titulo = semExemplo(p.title);
                 const posto = add.isSuccess && add.variables?.productId === p.id;
                 return (
-                  <article key={f.id} className="rounded-[12px] border border-[#EFE7DC] bg-white overflow-hidden flex flex-col">
+                  <article key={f.id} className="rounded-[6px] border border-[#EFE7DC] bg-white overflow-hidden flex flex-col">
                     <div className="relative">
                       <button onClick={() => navigate(`/produto/${p.id}`)} className="block w-full aspect-square bg-white" aria-label={titulo}>
                         <img src={capa?.url || p.image_url || "/placeholder.svg"} alt="" loading="lazy" className="w-full h-full object-contain p-2" />
@@ -96,7 +96,7 @@ const Favoritos = () => {
                     </Link>
                     <div className="p-2.5">
                       <button onClick={() => add.mutate({ productId: p.id, quantity: 1 })} disabled={add.isPending}
-                        className={`w-full h-9 rounded-full text-[12.5px] font-extrabold flex items-center justify-center gap-1.5 text-white ${posto ? "bg-[#158A4A]" : "bg-[#F97316]"}`}>
+                        className={`w-full h-9 rounded-[4px] text-[12.5px] font-extrabold flex items-center justify-center gap-1.5 text-white ${posto ? "bg-[#158A4A]" : "bg-[#F97316]"}`}>
                         {posto ? <><Check className="w-4 h-4" /> No carrinho</> : <><ShoppingCart className="w-4 h-4" /> Carrinho</>}
                       </button>
                     </div>

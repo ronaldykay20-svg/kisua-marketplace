@@ -5,7 +5,6 @@ import {
   Percent, Phone, RotateCcw, ShoppingBag, Ticket, Truck, ChevronRight, ChevronDown, type LucideIcon,
 } from "lucide-react";
 import { CONTACTOS } from "@/lib/contactos";
-import { useRevelar } from "@/lib/movimento";
 
 // ─────────────────────────────────────────────────────────────────────────
 // A base comum das páginas de ajuda e de informação: o mesmo cabeçalho, o
@@ -97,8 +96,7 @@ export const Titulo = ({ children, id }: { children: ReactNode; id?: string }) =
 );
 
 export const Caixa = ({ children, className = "" }: { children: ReactNode; className?: string }) => {
-  const entrada = useRevelar<HTMLDivElement>();
-  return <div ref={entrada} className={`rounded-[6px] border border-[#EFE7DC] bg-white p-3.5 md:p-5 ${className}`}>{children}</div>;
+  return <div className={`rounded-[6px] border border-[#EFE7DC] bg-white p-3.5 md:p-5 ${className}`}>{children}</div>;
 };
 
 export interface Passo { Icone: LucideIcon; titulo: string; texto: ReactNode; para?: string; accao?: string }

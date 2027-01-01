@@ -48,7 +48,7 @@ const Relogio = ({ fim }: { fim: string }) => {
     <div className="relative mt-3 flex items-center gap-2">
       <span className="text-[12px] font-bold text-white/85">A primeira acaba em</span>
       {partes.filter((p, i) => i > 0 || p.v > 0).map((p) => (
-        <span key={p.n} className="min-w-[38px] rounded-[8px] bg-white/15 px-1.5 py-1 text-center">
+        <span key={p.n} className="min-w-[38px] rounded-[6px] bg-white/15 px-1.5 py-1 text-center">
           <span className="block text-[16px] font-extrabold leading-none tabular-nums">{String(p.v).padStart(2, "0")}</span>
           <span className="block text-[9.5px] text-white/75">{p.n}</span>
         </span>
@@ -87,11 +87,11 @@ export const Montra = ({ modo }: { modo: Modo }) => {
     .filter((p) => !cat || raiz(data?.cats || [], p.category_id)?.id === cat)
     .sort((a, b) => ordem === "barato" ? a.price - b.price : ordem === "vendidos" ? (b.sales_count || 0) - (a.sales_count || 0) : (b.discount_percent || 0) - (a.discount_percent || 0));
 
-  const chip = (activo: boolean) => `flex-shrink-0 h-9 px-3.5 rounded-full border text-[13px] whitespace-nowrap ${activo ? "bg-[#2B1A10] border-[#2B1A10] text-white font-extrabold" : "bg-white border-[#E5DACB] text-[#3D1C08] font-semibold"}`;
+  const chip = (activo: boolean) => `flex-shrink-0 h-9 px-3.5 rounded-[4px] border text-[13px] whitespace-nowrap ${activo ? "bg-[#2B1A10] border-[#2B1A10] text-white font-extrabold" : "bg-white border-[#E5DACB] text-[#3D1C08] font-semibold"}`;
 
   return (
     <div className="pdp-body mx-auto max-w-[2400px] px-3 md:px-6 pt-1 pb-10">
-      <header className="relative overflow-hidden rounded-[16px] text-white p-4 md:p-7" style={{ background: m.fundo }}>
+      <header className="relative overflow-hidden rounded-[6px] text-white p-4 md:p-7" style={{ background: m.fundo }}>
         <m.Icone aria-hidden className="absolute -right-5 -bottom-6 w-32 h-32 md:w-48 md:h-48 text-white/15" strokeWidth={1.4} />
         <h1 className="relative text-[27px] md:text-[38px] font-extrabold leading-tight" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>{m.titulo}</h1>
         <p className="relative text-[13.5px] md:text-[15.5px] text-white/90">{m.resumo}{todos.length > 0 && ` ${todos.length} produtos.`}</p>
@@ -104,7 +104,7 @@ export const Montra = ({ modo }: { modo: Modo }) => {
           { para: modo === "ofertas-relampago" ? "/promocoes" : "/campanha/ofertas-relampago", nome: modo === "ofertas-relampago" ? "Promoções" : "Relâmpago", Icone: modo === "ofertas-relampago" ? Flame : Zap },
           { para: modo === "frete-gratis" ? "/promocoes" : "/campanha/frete-gratis", nome: modo === "frete-gratis" ? "Promoções" : "Entrega grátis", Icone: modo === "frete-gratis" ? Flame : Truck },
         ].map(({ para, nome, Icone }) => (
-          <Link key={nome} to={para} className="h-12 rounded-[12px] border border-[#EFE7DC] bg-white flex items-center justify-center gap-1.5 text-[12.5px] font-extrabold text-[#2B1A10] active:bg-[#FFF8F1]">
+          <Link key={nome} to={para} className="h-12 rounded-[6px] border border-[#EFE7DC] bg-white flex items-center justify-center gap-1.5 text-[12.5px] font-extrabold text-[#2B1A10] active:bg-[#FFF8F1]">
             <Icone className="w-4 h-4 text-[#E8531F]" /> {nome}
           </Link>
         ))}
@@ -125,14 +125,14 @@ export const Montra = ({ modo }: { modo: Modo }) => {
       )}
 
       {isLoading ? (
-        <div className="mt-2 grid grid-cols-2 md:grid-cols-4 xl:grid-cols-6 gap-2.5 animate-pulse">{[0, 1, 2, 3].map((i) => <div key={i} className="aspect-[3/5] rounded-[8px] bg-[#F6F2EC]" />)}</div>
+        <div className="mt-2 grid grid-cols-2 md:grid-cols-4 xl:grid-cols-6 gap-2.5 animate-pulse">{[0, 1, 2, 3].map((i) => <div key={i} className="aspect-[3/5] rounded-[6px] bg-[#F6F2EC]" />)}</div>
       ) : isError ? (
         <p className="py-10 text-center text-[14px]">Não conseguimos carregar. <button onClick={() => refetch()} className="font-extrabold text-[#0053E2]">Tentar de novo</button></p>
       ) : !lista.length ? (
-        <div className="mt-2 rounded-[14px] border border-[#EFE7DC] bg-white px-4 py-10 text-center">
+        <div className="mt-2 rounded-[6px] border border-[#EFE7DC] bg-white px-4 py-10 text-center">
           <m.Icone className="w-10 h-10 mx-auto text-[#E8531F]" />
           <p className="mt-2 text-[15px] font-extrabold text-[#2B1A10]">Nada por agora</p>
-          <Link to="/categorias" className="mt-3 inline-flex h-10 px-5 items-center rounded-full bg-[#F97316] text-white text-[13px] font-extrabold">Ver todos os produtos</Link>
+          <Link to="/categorias" className="mt-3 inline-flex h-10 px-5 items-center rounded-[4px] bg-[#F97316] text-white text-[13px] font-extrabold">Ver todos os produtos</Link>
         </div>
       ) : (
         <>
@@ -140,7 +140,7 @@ export const Montra = ({ modo }: { modo: Modo }) => {
             {lista.slice(0, quantos).map((p) => <Cartao key={p.id} p={p} grelha />)}
           </div>
           {lista.length > quantos && (
-            <button onClick={() => setQuantos(quantos + POR_VEZ)} className="mt-5 mx-auto block h-11 px-8 rounded-full border border-[#E5DACB] bg-white text-[14px] font-extrabold text-[#3D1C08]">Ver mais ({lista.length - quantos})</button>
+            <button onClick={() => setQuantos(quantos + POR_VEZ)} className="mt-5 mx-auto block h-11 px-8 rounded-[4px] border border-[#E5DACB] bg-white text-[14px] font-extrabold text-[#3D1C08]">Ver mais ({lista.length - quantos})</button>
           )}
         </>
       )}

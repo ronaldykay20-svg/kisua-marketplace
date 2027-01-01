@@ -224,7 +224,7 @@ const SplitSideUploader = ({ side, images, layout, onChange, onLayoutChange }: S
   return (
     <div className={`rounded-xl border p-3 space-y-3 ${color}`}>
       <div className="flex items-center justify-between">
-        <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${badge}`}>{label}</span>
+        <span className={`text-[11px] font-bold px-2 py-0.5 rounded-[4px] ${badge}`}>{label}</span>
         <span className="text-[10px] text-muted-foreground">{images.length}/4 imagens</span>
       </div>
 
@@ -828,14 +828,14 @@ const SplitBannerCard = ({ leftBanner, rightBanner, onEdit, onToggle, onDelete }
         <div className="relative overflow-hidden">
           {leftBanner ? <img src={leftBanner.image_url} alt="Esquerda" className="w-full h-full object-cover" />
             : <div className="w-full h-full flex items-center justify-center bg-muted"><span className="text-[10px] text-muted-foreground">Sem imagem</span></div>}
-          <span className="absolute top-1 left-1 text-[9px] bg-blue-500/90 text-white px-1.5 py-0.5 rounded-full font-bold">
+          <span className="absolute top-1 left-1 text-[9px] bg-blue-500/90 text-white px-1.5 py-0.5 rounded-[3px] font-bold">
             ◧ {leftCount}img · {leftBanner?.split_layout || "—"}
           </span>
         </div>
         <div className="relative overflow-hidden">
           {rightBanner ? <img src={rightBanner.image_url} alt="Direita" className="w-full h-full object-cover" />
             : <div className="w-full h-full flex items-center justify-center bg-muted"><span className="text-[10px] text-muted-foreground">Sem imagem</span></div>}
-          <span className="absolute top-1 right-1 text-[9px] bg-purple-500/90 text-white px-1.5 py-0.5 rounded-full font-bold">
+          <span className="absolute top-1 right-1 text-[9px] bg-purple-500/90 text-white px-1.5 py-0.5 rounded-[3px] font-bold">
             ◨ {rightCount}img · {rightBanner?.split_layout || "—"}
           </span>
         </div>
@@ -843,9 +843,9 @@ const SplitBannerCard = ({ leftBanner, rightBanner, onEdit, onToggle, onDelete }
       <div className="p-3">
         <div className="flex items-start justify-between gap-2 mb-1.5">
           <div className="flex flex-wrap gap-1">
-            <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full ${ref.device === "tablet" ? "bg-purple-500/10 text-purple-500" : ref.device === "desktop" ? "bg-green-500/10 text-green-500" : "bg-blue-500/10 text-blue-500"}`}>{ref.device || "mobile"}</span>
-            <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-muted text-muted-foreground">Split · {leftCount}esq + {rightCount}dir</span>
-            <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-500">{getHomeSlotLabel(ref.sort_order)}</span>
+            <span className={`text-[9px] font-bold px-2 py-0.5 rounded-[4px] ${ref.device === "tablet" ? "bg-purple-500/10 text-purple-500" : ref.device === "desktop" ? "bg-green-500/10 text-green-500" : "bg-blue-500/10 text-blue-500"}`}>{ref.device || "mobile"}</span>
+            <span className="text-[9px] font-bold px-2 py-0.5 rounded-[4px] bg-muted text-muted-foreground">Split · {leftCount}esq + {rightCount}dir</span>
+            <span className="text-[9px] font-bold px-2 py-0.5 rounded-[4px] bg-amber-500/10 text-amber-500">{getHomeSlotLabel(ref.sort_order)}</span>
           </div>
           <div className="flex gap-1 flex-shrink-0">
             <button type="button" onClick={onEdit} className="p-1.5 rounded-lg bg-muted text-foreground hover:bg-accent transition"><Pencil className="w-3.5 h-3.5" /></button>
@@ -870,20 +870,20 @@ const BannerCard = ({ banner, otherDevices, onEdit, onToggle, onDelete }: {
       {banner.image_url && (
         <div className="relative h-24 bg-muted">
           <img src={banner.image_url} alt={banner.title || "Banner"} className="w-full h-full object-cover" />
-          {imgCount > 1 && <span className="absolute bottom-1.5 right-1.5 bg-black/60 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full">+{imgCount - 1} imgs</span>}
+          {imgCount > 1 && <span className="absolute bottom-1.5 right-1.5 bg-black/60 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-[3px]">+{imgCount - 1} imgs</span>}
         </div>
       )}
       <div className="p-3">
         <div className="flex items-start justify-between gap-2 mb-1.5">
           <div className="flex flex-wrap gap-1">
-            <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full ${deviceColor[banner.device || "mobile"] || deviceColor.mobile}`}>{banner.device || "mobile"}</span>
+            <span className={`text-[9px] font-bold px-2 py-0.5 rounded-[4px] ${deviceColor[banner.device || "mobile"] || deviceColor.mobile}`}>{banner.device || "mobile"}</span>
             {otherDevices.length > 0 && (
-              <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-muted text-muted-foreground" title="Mesmo banner, mostrado também nestes devices">
+              <span className="text-[9px] font-bold px-2 py-0.5 rounded-[4px] bg-muted text-muted-foreground" title="Mesmo banner, mostrado também nestes devices">
                 + {otherDevices.join(", ")}
               </span>
             )}
-            <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-muted text-muted-foreground">{fmt?.label || banner.format}</span>
-            <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-500">{getHomeSlotLabel(banner.sort_order)}</span>
+            <span className="text-[9px] font-bold px-2 py-0.5 rounded-[4px] bg-muted text-muted-foreground">{fmt?.label || banner.format}</span>
+            <span className="text-[9px] font-bold px-2 py-0.5 rounded-[4px] bg-amber-500/10 text-amber-500">{getHomeSlotLabel(banner.sort_order)}</span>
           </div>
           <div className="flex gap-1 flex-shrink-0">
             <button type="button" onClick={onEdit} className="p-1.5 rounded-lg bg-muted text-foreground hover:bg-accent transition"><Pencil className="w-3.5 h-3.5" /></button>

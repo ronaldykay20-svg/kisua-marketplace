@@ -494,7 +494,7 @@ const VenderKwanza = () => {
                   { label: "Logo", ok: !!form.logo_url },
                   { label: "Capa", ok: !!form.cover_url },
                 ].map(d => (
-                  <div key={d.label} className={`flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-bold ${d.ok ? "bg-green-500/10 text-green-600" : "bg-muted text-muted-foreground"}`}>
+                  <div key={d.label} className={`flex items-center gap-1 px-2 py-1 rounded-[4px] text-[10px] font-bold ${d.ok ? "bg-green-500/10 text-green-600" : "bg-muted text-muted-foreground"}`}>
                     {d.ok ? <CheckCircle2 className="w-3 h-3" /> : <X className="w-3 h-3" />} {d.label}
                   </div>
                 ))}

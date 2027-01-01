@@ -547,7 +547,7 @@ const Navbar = () => {
                       className="flex-shrink-0 inline-flex items-center justify-center"
                       style={{
                         padding: "6px 12px",
-                        borderRadius: 999,
+                        borderRadius: 6,
                         background: brown,
                         whiteSpace: "nowrap",
                         lineHeight: 1,
@@ -565,7 +565,7 @@ const Navbar = () => {
                           className="flex-shrink-0 inline-flex items-center justify-center"
                           style={{
                             padding: "6px 12px",
-                            borderRadius: 999,
+                            borderRadius: 6,
                             background: `${accent}17`,
                             whiteSpace: "nowrap",
                             lineHeight: 1,
@@ -587,7 +587,7 @@ const Navbar = () => {
                     className="flex-shrink-0 inline-flex items-center justify-center"
                     style={{
                       padding: "6px 12px",
-                      borderRadius: 999,
+                      borderRadius: 6,
                       background: "rgba(255,255,255,0.65)",
                       border: `1.5px solid #F9A825`,
                       whiteSpace: "nowrap",

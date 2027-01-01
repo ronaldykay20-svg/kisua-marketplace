@@ -102,7 +102,7 @@ const AdminOrdersTab = () => {
       <div className="flex gap-1.5 overflow-x-auto scrollbar-hide mb-4 pb-1">
         {tabs.map(t => (
           <button key={t.key} onClick={() => setFilter(t.key)}
-            className={`flex-shrink-0 px-3 py-1.5 rounded-full text-[11px] font-medium border transition ${filter === t.key ? "bg-primary text-primary-foreground border-primary" : "border-border text-foreground"}`}>
+            className={`flex-shrink-0 px-3 py-1.5 rounded-[4px] text-[11px] font-medium border transition ${filter === t.key ? "bg-primary text-primary-foreground border-primary" : "border-border text-foreground"}`}>
             {t.label} {t.key !== "all" ? `(${orders.filter((o: any) => o.status === t.key).length})` : `(${orders.length})`}
           </button>
         ))}
