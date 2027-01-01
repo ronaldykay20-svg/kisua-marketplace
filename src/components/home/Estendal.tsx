@@ -1,18 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight, Check, ShoppingCart } from "lucide-react";
+import { ArrowRight, Check, Plus } from "lucide-react";
 import { useComprar } from "@/components/home/Cartao";
 import Coracao from "@/components/home/Coracao";
 import { useArrasto } from "@/hooks/useArrasto";
-import { kz, semExemplo, paginaLoja, type P, type Loja } from "@/components/home/dados";
+import { kz, type P } from "@/components/home/dados";
 
 // ─────────────────────────────────────────────────────────────────────────
-// Estendal: os produtos são etiquetas presas por molas a uma corda. Ao
-// arrastar a fila, as etiquetas balançam. Cada etiqueta mostra onde o preço
-// fica entre os produtos do mesmo tipo e tem um talão para levar.
+// Estendal: os produtos são etiquetas presas por molas a uma corda, que
+// balançam quando se arrasta a fila. Cada etiqueta: foto, preço e nome.
 // ─────────────────────────────────────────────────────────────────────────
 
-const LINK = "#0053E2";
 const display = { fontFamily: "'Space Grotesk', sans-serif" };
 
 export interface Tom { fundo: string; tinta: string }
@@ -32,25 +30,6 @@ const TONS: Record<string, Tom> = {
 };
 const RODA = ["moda", "cozinha", "gaming", "audio", "beleza", "computadores"];
 export const tomDe = (chave: string, n = 0): Tom => TONS[chave] || TONS[RODA[n % RODA.length]];
-
-// Onde o preço fica entre os produtos da mesma categoria
-export interface Nivel { n: number; t: string; curto: string }
-export const nivelDePreco = (products: P[]) => {
-  const porCat = new Map<string, number[]>();
-  products.forEach((p) => {
-    if (!p.category_id) return;
-    const g = porCat.get(p.category_id);
-    if (g) g.push(Number(p.price)); else porCat.set(p.category_id, [Number(p.price)]);
-  });
-  porCat.forEach((g) => g.sort((a, b) => a - b));
-  return (p: P): Nivel | null => {
-    const g = p.category_id ? porCat.get(p.category_id) : undefined;
-    if (!g || g.length < 4 || g[0] === g[g.length - 1]) return null;
-    const r = Math.min(1, g.filter((v) => v < Number(p.price)).length / (g.length - 1));
-    const [t, curto] = r <= 0.25 ? ["Dos mais em conta", "em conta"] : r < 0.7 ? ["Preço médio", "médio"] : ["Gama alta", "topo"];
-    return { n: 1 + Math.round(r * 4), t, curto };
-  };
-};
 
 const FORMA = "polygon(18px 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%, 0 18px)";
 
@@ -76,79 +55,44 @@ const Pendurado = ({ n, children }: { n: number; children: React.ReactNode }) =>
   </div>
 );
 
-const Etiqueta = ({ p, n, tom, loja, nivel }: { p: P; n: number; tom: Tom; loja?: Loja; nivel: Nivel | null }) => {
+const Etiqueta = ({ p, n, tom }: { p: P; n: number; tom: Tom }) => {
   const navigate = useNavigate();
   const { comprar, ocupado, feito } = useComprar(p.id);
   const abrir = () => navigate(`/produto/${p.id}`);
-  const poupa = p.old_price && p.old_price > p.price ? p.old_price - p.price : 0;
+  const antes = p.old_price && p.old_price > p.price ? p.old_price : null;
+  const desconto = antes ? Math.round((1 - p.price / antes) * 100) : p.discount_percent;
   return (
-    <div className="relative flex-shrink-0 w-[178px] md:w-[214px] px-1.5 pt-[26px] flex flex-col snap-start">
+    <div className="relative flex-shrink-0 w-[168px] md:w-[204px] px-1.5 pt-[26px] flex flex-col snap-start">
       <Corda />
       <Pendurado n={n}>
         <div role="link" tabIndex={0} onClick={abrir} onKeyDown={(e) => { if (e.key === "Enter" && e.target === e.currentTarget) abrir(); }}
-          className="relative flex-1 flex flex-col cursor-pointer" style={{ background: tom.fundo, clipPath: FORMA }}>
-          <div className="relative aspect-square" style={{ background: "radial-gradient(circle at 50% 52%, #fff 0 48%, rgba(255,255,255,0) 72%)" }}>
-            <img src={p.image_url || "/placeholder.svg"} alt={p.title} loading="lazy" decoding="async" draggable={false} className="w-full h-full object-contain p-2.5 pt-4 mix-blend-multiply" />
-            <Coracao id={p.id} titulo={p.title} className="top-2 right-2" />
+          className="relative flex-1 cursor-pointer pb-2.5" style={{ background: tom.fundo, clipPath: FORMA }}>
+          <span aria-hidden className="block mx-auto pt-2 w-2.5"><span className="block w-2.5 h-2.5 rounded-full bg-white" /></span>
+          <div className="relative mx-2 mt-1.5 aspect-square rounded-[8px] bg-white">
+            <img src={p.image_url || "/placeholder.svg"} alt={p.title} loading="lazy" decoding="async" draggable={false} className="w-full h-full object-contain p-2" />
+            <Coracao id={p.id} titulo={p.title} className="top-1 right-1" />
+            <button onClick={comprar} disabled={ocupado} aria-label={`Pôr ${p.title} no carrinho`}
+              className="absolute right-1.5 bottom-1.5 w-9 h-9 rounded-full flex items-center justify-center shadow-[0_3px_10px_rgba(60,30,5,0.22)] active:scale-90 transition-transform"
+              style={{ background: feito ? "#158A4A" : "#fff", color: feito ? "#fff" : tom.tinta }}>
+              {feito ? <Check className="w-[18px] h-[18px]" /> : <Plus className="w-5 h-5" strokeWidth={2.6} />}
+            </button>
           </div>
-
-          <div className="px-2.5 pb-1">
-            <p className="text-[20px] md:text-[23px] font-bold leading-none whitespace-nowrap" style={{ ...display, color: "#14100c" }}>{kz(p.price)}</p>
-            <p className="mt-1 h-[17px] flex items-center gap-1.5 whitespace-nowrap">
-              {poupa > 0 && (
-                <>
-                  <span className="px-1 rounded-[2px] text-[10.5px] font-extrabold text-white bg-[#158A4A]">Poupas {kz(poupa)}</span>
-                  <span className="text-[10.5px] text-gray-500 line-through hidden md:inline">{kz(p.old_price!)}</span>
-                </>
-              )}
+          <div className="px-2.5 pt-2">
+            <p className="text-[19px] md:text-[22px] font-bold leading-none whitespace-nowrap text-[#14100c]" style={display}>{kz(p.price)}</p>
+            <p className="mt-1 h-[16px] flex items-center gap-1.5 whitespace-nowrap text-[11.5px]">
+              {antes && <span className="text-gray-500 line-through">{kz(antes)}</span>}
+              {!!desconto && <span className="font-extrabold" style={{ color: tom.tinta }}>-{desconto}%</span>}
             </p>
-            <h3 className="mt-1 min-h-[35px] text-[13px] md:text-[14px] font-semibold leading-snug text-[#1f1a16] line-clamp-2">{p.title}</h3>
-
-            <div className="mt-1.5 min-h-[23px]">
-              {nivel && (
-                <div aria-label={`${nivel.t} entre os produtos do mesmo tipo`}>
-                  <span aria-hidden className="flex gap-[2px]">
-                    {[1, 2, 3, 4, 5].map((i) => <span key={i} className="h-[5px] flex-1 rounded-[1px]" style={{ background: i <= nivel.n ? tom.tinta : "rgba(0,0,0,0.13)" }} />)}
-                  </span>
-                  <span className="block mt-0.5 text-[11px] font-extrabold leading-tight" style={{ color: tom.tinta }}>{nivel.t}</span>
-                </div>
-              )}
-            </div>
-
-            <p className="mt-1 text-[11.5px] leading-tight text-gray-600 truncate">
-              {p.total_reviews && p.rating
-                ? <><span style={{ color: "#C27C0E" }}>★</span> {Number(p.rating).toFixed(1)} <span style={{ color: LINK }}>({p.total_reviews})</span></>
-                : p.sales_count ? `${p.sales_count} vendidos` : "Acabou de chegar"}
-              {p.zonaGratis && <span className="font-extrabold text-[#0F6B3A]"> · Entrega grátis</span>}
-            </p>
-            <p className="h-[17px] text-[11.5px] leading-tight truncate">
-              {loja && (
-                <button onClick={(e) => { e.stopPropagation(); navigate(paginaLoja(loja)); }} className="font-bold" style={{ color: LINK }}>{semExemplo(loja.name)}</button>
-              )}
-            </p>
+            <h3 className="mt-0.5 text-[13px] md:text-[14px] leading-snug text-[#3a332e] truncate">{p.title}</h3>
           </div>
-
-          {/* picotado */}
-          <div aria-hidden className="relative mt-auto h-[14px]">
-            <span className="absolute inset-x-3 top-1/2 border-t-2 border-dashed" style={{ borderColor: tom.tinta, opacity: 0.4 }} />
-            <span className="absolute -left-[7px] top-0 w-[14px] h-[14px] rounded-full bg-white" />
-            <span className="absolute -right-[7px] top-0 w-[14px] h-[14px] rounded-full bg-white" />
-          </div>
-
-          <button onClick={comprar} disabled={ocupado} aria-label={`Levar ${p.title}: pôr no carrinho`}
-            className="h-11 w-full flex items-center justify-center gap-1.5 text-[13.5px] font-extrabold transition-transform duration-200 origin-left"
-            style={{ color: feito ? "#fff" : tom.tinta, background: feito ? "#158A4A" : "transparent", transform: ocupado ? "rotate(3deg) translateY(3px)" : "none" }}>
-            {feito ? <><Check className="w-4 h-4" />No carrinho</> : <><ShoppingCart className="w-4 h-4" />Levar</>}
-          </button>
         </div>
       </Pendurado>
     </div>
   );
 };
 
-const Estendal = ({ items, tom, lojaDe, nivel, fim }: {
-  items: P[]; tom: Tom | ((p: P) => Tom); lojaDe?: Map<string, Loja>; nivel?: (p: P) => Nivel | null;
-  fim?: { t: string; abrir: () => void };
+const Estendal = ({ items, tom, fim }: {
+  items: P[]; tom: Tom | ((p: P) => Tom); fim?: { t: string; abrir: () => void };
 }) => {
   const arrasto = useArrasto<HTMLDivElement>();
   const corFim = typeof tom === "function" ? "#4a2812" : tom.tinta;
@@ -183,7 +127,7 @@ const Estendal = ({ items, tom, lojaDe, nivel, fim }: {
       className="flex items-stretch overflow-x-auto scrollbar-hide snap-x -mx-3 px-1.5 scroll-px-1.5 md:mx-0 md:px-0 md:scroll-px-0 pb-3"
     >
       {items.map((p, n) => (
-        <Etiqueta key={p.id} p={p} n={n} tom={typeof tom === "function" ? tom(p) : tom} loja={lojaDe?.get((p.company_id || p.seller_id) ?? "")} nivel={nivel ? nivel(p) : null} />
+        <Etiqueta key={p.id} p={p} n={n} tom={typeof tom === "function" ? tom(p) : tom} />
       ))}
       {fim && (
         <div className="relative flex-shrink-0 w-[140px] md:w-[170px] px-1.5 pt-[26px] flex flex-col snap-start">

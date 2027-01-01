@@ -3,8 +3,7 @@ import { Banknote, Check, Flame, Plus, ShoppingCart, Sparkles, Star, Truck } fro
 import { useAddToCart } from "@/hooks/useCartActions";
 import { useAuth } from "@/contexts/AuthContext";
 import Coracao from "@/components/home/Coracao";
-import { kz, semExemplo, paginaLoja, type P, type Loja } from "@/components/home/dados";
-import type { Nivel } from "@/components/home/Estendal";
+import { kz, type P } from "@/components/home/dados";
 
 const LINK = "#0053E2";
 const RED = "#E62E3C";
@@ -26,60 +25,44 @@ const abrirComTecla = (abrir: () => void) => (e: React.KeyboardEvent) => {
   if (e.key === "Enter" && e.target === e.currentTarget) abrir();
 };
 
-interface PropsCartao { p: P; cor?: string; nivel?: Nivel | null; loja?: Loja }
+interface PropsCartao { p: P }
 
 const Estrelas = ({ p }: { p: P }) =>
   p.total_reviews && p.rating ? (
     <span className="whitespace-nowrap"><span style={{ color: "#F5A623" }}>★</span> {Number(p.rating).toFixed(1)} <span style={{ color: LINK }}>({p.total_reviews})</span></span>
   ) : null;
 
-// ── Cartão das filas: discreto. Canto dobrado, separador "+" no canto da foto
-// e uma linha fina que mostra onde o preço fica dentro do mesmo tipo.
-const CartaoFila = ({ p, cor = "#8a5a2b", nivel, loja }: PropsCartao) => {
+// ── Cartão das filas: simples. Foto num fundo suave, botão redondo para
+// levar, preço, nome e uma linha de informação.
+const CartaoFila = ({ p }: PropsCartao) => {
   const navigate = useNavigate();
   const { comprar, ocupado, feito } = useComprar(p.id);
   const abrir = () => navigate(`/produto/${p.id}`);
-  const poupa = p.old_price && p.old_price > p.price ? p.old_price - p.price : 0;
+  const antes = p.old_price && p.old_price > p.price ? p.old_price : null;
+  const desconto = antes ? Math.round((1 - p.price / antes) * 100) : 0;
   return (
     <div role="link" tabIndex={0} onClick={abrir} onKeyDown={abrirComTecla(abrir)}
-      className="flex-shrink-0 w-[156px] md:w-[196px] snap-start cursor-pointer flex flex-col">
-      <div className="relative aspect-square rounded-[3px] overflow-hidden bg-white border border-[#EEE7DD]">
-        <img src={p.image_url || "/placeholder.svg"} alt={p.title} loading="lazy" decoding="async" draggable={false} className="w-full h-full object-contain p-2" />
-        <span aria-hidden className="absolute left-0 top-0 w-0 h-0 border-t-[16px] border-r-[16px] border-r-transparent" style={{ borderTopColor: cor }} />
+      className="group flex-shrink-0 w-[156px] md:w-[198px] snap-start cursor-pointer">
+      <div className="relative aspect-square rounded-[8px] overflow-hidden bg-[#F6F2EC]">
+        <img src={p.image_url || "/placeholder.svg"} alt={p.title} loading="lazy" decoding="async" draggable={false} className="w-full h-full object-contain p-2.5 mix-blend-multiply transition-transform duration-300 md:group-hover:scale-105" />
+        {desconto > 0 && <span className="absolute left-0 top-2.5 pl-1.5 pr-2 py-0.5 rounded-r-full bg-[#E62E3C] text-white text-[11px] font-extrabold">-{desconto}%</span>}
         <Coracao id={p.id} titulo={p.title} className="top-1 right-1" />
         <button onClick={comprar} disabled={ocupado} aria-label={`Pôr ${p.title} no carrinho`}
-          className="absolute right-0 bottom-0 w-10 h-10 rounded-tl-[14px] flex items-center justify-center text-white" style={{ background: feito ? "#158A4A" : "#2B1A10" }}>
-          {feito ? <Check className="w-[18px] h-[18px]" /> : <Plus className="w-[18px] h-[18px]" />}
+          className="absolute right-1.5 bottom-1.5 w-9 h-9 rounded-full flex items-center justify-center shadow-[0_3px_10px_rgba(60,30,5,0.2)] active:scale-90 transition-transform"
+          style={{ background: feito ? "#158A4A" : "#fff", color: feito ? "#fff" : "#E8531F" }}>
+          {feito ? <Check className="w-[18px] h-[18px]" /> : <Plus className="w-5 h-5" strokeWidth={2.6} />}
         </button>
       </div>
-
-      <p className="mt-1.5 flex items-baseline gap-1.5 whitespace-nowrap">
-        <span className="text-[17px] md:text-[19px] font-extrabold leading-tight" style={{ color: poupa ? "#B4230F" : "#14100c" }}>{kz(p.price)}</span>
-        {poupa > 0 && <span className="text-[11px] font-bold text-[#158A4A]">-{kz(poupa).replace(" Kz", "")}</span>}
+      <p className="mt-2 flex items-baseline gap-1.5 whitespace-nowrap">
+        <span className="text-[17px] md:text-[19px] font-extrabold leading-tight text-[#14100c]">{kz(p.price)}</span>
+        {antes && <span className="text-[11.5px] text-gray-400 line-through">{kz(antes).replace(" Kz", "")}</span>}
       </p>
-      <h3 className="mt-0.5 min-h-[34px] text-[13px] md:text-[14px] leading-snug text-[#2a231e] line-clamp-2">{p.title}</h3>
-
-      <div className="mt-1.5 h-[14px] flex items-center gap-1.5">
-        {nivel && (
-          <>
-            <span aria-hidden className="relative block flex-1 h-[3px] rounded-full bg-[#EAE3D9]">
-              <span className="absolute -top-[2px] w-[7px] h-[7px] rounded-full" style={{ left: `calc(${(nivel.n - 1) * 25}% - ${(nivel.n - 1) * 1.75}px)`, background: cor }} />
-            </span>
-            <span aria-label={`${nivel.t} entre os produtos do mesmo tipo`} className="text-[10.5px] font-bold text-[#7a6d62] whitespace-nowrap">{nivel.curto}</span>
-          </>
-        )}
-      </div>
-
-      <p className="mt-1 text-[11.5px] leading-tight text-gray-500 truncate">
-        <Estrelas p={p} />
-        {loja && (
-          <>
-            {!!p.total_reviews && " · "}
-            <button onClick={(e) => { e.stopPropagation(); navigate(paginaLoja(loja)); }} className="font-semibold" style={{ color: LINK }}>{semExemplo(loja.name)}</button>
-          </>
-        )}
+      <h3 className="mt-0.5 text-[13px] md:text-[14px] leading-snug text-[#4a423c] line-clamp-2">{p.title}</h3>
+      <p className="mt-0.5 text-[11.5px] leading-tight text-gray-500 truncate">
+        {p.zonaGratis ? <span className="font-bold text-[#158A4A]">Entrega grátis</span>
+          : p.total_reviews && p.rating ? <Estrelas p={p} />
+          : p.sales_count ? `${p.sales_count} vendidos` : "Novo no Zangu"}
       </p>
-      {p.zonaGratis && <p className="mt-0.5 text-[11.5px] font-extrabold leading-tight text-[#158A4A] truncate">Entrega grátis {p.zonaGratis.charAt(0).toLowerCase() + p.zonaGratis.slice(1)}</p>}
     </div>
   );
 };

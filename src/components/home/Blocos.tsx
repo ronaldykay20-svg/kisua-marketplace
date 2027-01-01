@@ -1,45 +1,36 @@
-import { useNavigate } from "react-router-dom";
-import Coracao from "@/components/home/Coracao";
-import { VERDE } from "@/components/home/Cartao";
-import { useArrasto } from "@/hooks/useArrasto";
+import { ArrowRight } from "lucide-react";
 import { kz, type P } from "@/components/home/dados";
 
-// Blocos de cor com quatro produtos cada, que se arrastam de lado.
-export interface Bloco { titulo: string; fundo: string; etiqueta: string; corEtiqueta: string; itens: P[]; ver: () => void }
+// Quatro entradas: título, preço de partida e três fotos em leque.
+export interface Bloco { titulo: string; fundo: string; itens: P[]; ver: () => void }
 
-const Blocos = ({ blocos }: { blocos: Bloco[] }) => {
-  const navigate = useNavigate();
-  const arrasto = useArrasto<HTMLDivElement>();
-  return (
-    <div ref={arrasto} className="flex items-stretch gap-3 overflow-x-auto scrollbar-hide snap-x snap-mandatory -mx-3 px-3 scroll-px-3 md:mx-0 md:px-0 md:scroll-px-0">
-      {blocos.map((b) => (
-        <div key={b.titulo} className="snap-start flex-shrink-0 w-[91%] max-w-[460px] md:w-[420px] rounded-lg p-2.5" style={{ background: b.fundo }}>
-          <div className="flex items-center justify-between gap-2 px-0.5 pb-2">
-            <h3 className="text-[17px] font-extrabold leading-tight text-[#14100c]">{b.titulo}</h3>
-            <button onClick={b.ver} className="flex-shrink-0 h-8 text-[13px] font-semibold underline underline-offset-2 text-[#14100c]">Ver tudo</button>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            {b.itens.slice(0, 4).map((p) => (
-              <div key={p.id} role="link" tabIndex={0} onClick={() => navigate(`/produto/${p.id}`)}
-                onKeyDown={(e) => { if (e.key === "Enter" && e.target === e.currentTarget) navigate(`/produto/${p.id}`); }}
-                className="min-w-0 cursor-pointer rounded-md bg-white p-2">
-                <span className="inline-block px-2 py-0.5 rounded text-[11.5px] font-bold text-[#2b2b2b]" style={{ background: b.corEtiqueta }}>{b.etiqueta}</span>
-                <div className="relative aspect-square mt-1">
-                  <img src={p.image_url || "/placeholder.svg"} alt={p.title} loading="lazy" draggable={false} className="w-full h-full object-contain mix-blend-multiply" />
-                  <Coracao id={p.id} titulo={p.title} className="top-0 right-0" />
-                </div>
-                <p className="mt-1 text-[17px] font-extrabold leading-tight whitespace-nowrap" style={{ color: p.discount_percent ? VERDE : "#111" }}>
-                  {!!p.discount_percent && <span className="text-[13px]">Agora </span>}{kz(p.price)}
-                </p>
-                <p className="h-[16px] text-[12px] leading-tight text-gray-500 line-through">{p.old_price ? kz(p.old_price) : ""}</p>
-                <p className="text-[13px] leading-snug text-gray-800 truncate">{p.title}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-};
+const Foto = ({ p, className }: { p?: P; className: string }) =>
+  p ? (
+    <span className={`absolute bottom-0 rounded-[8px] bg-white p-1 shadow-[0_6px_14px_-6px_rgba(60,30,5,0.45)] ${className}`}>
+      <img src={p.image_url || "/placeholder.svg"} alt="" loading="lazy" decoding="async" draggable={false} className="w-full h-full object-contain" />
+    </span>
+  ) : null;
+
+const Blocos = ({ blocos }: { blocos: Bloco[] }) => (
+  <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 md:gap-4">
+    {blocos.map((b) => {
+      const [a, c, d] = b.itens;
+      const desde = Math.min(...b.itens.map((p) => Number(p.price)));
+      return (
+        <button key={b.titulo} onClick={b.ver} className="flex flex-col items-stretch justify-start text-left rounded-[12px] p-3 md:p-4 active:scale-[0.98] transition-transform" style={{ background: b.fundo }}>
+          <span className="min-h-[38px] text-[16px] md:text-[19px] font-extrabold leading-[1.18] text-[#14100c]" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>{b.titulo}</span>
+          <span className="mt-1 flex items-center gap-1 text-[12px] md:text-[13.5px] text-[#5b5048] whitespace-nowrap">
+            desde {kz(desde)} <ArrowRight className="w-3.5 h-3.5 flex-shrink-0" />
+          </span>
+          <span className="relative block mt-3 h-[96px] md:h-[150px]">
+            <Foto p={c} className="left-0 w-[44%] h-[76%] -rotate-6" />
+            <Foto p={d} className="right-0 w-[44%] h-[76%] rotate-6" />
+            <Foto p={a} className="left-[22%] w-[56%] h-full" />
+          </span>
+        </button>
+      );
+    })}
+  </div>
+);
 
 export default Blocos;

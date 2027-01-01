@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Camera, ChevronLeft, ChevronRight, LayoutGrid, Percent, Store, Tag, Truck, Wallet } from "lucide-react";
 import Cartao from "@/components/home/Cartao";
-import Estendal, { nivelDePreco, tomDe, type Nivel } from "@/components/home/Estendal";
+import Estendal, { tomDe } from "@/components/home/Estendal";
 import QuandoPerto from "@/components/home/QuandoPerto";
 import VideoVendedor from "@/components/home/VideoVendedor";
 import Montras from "@/components/home/Montras";
@@ -261,18 +261,16 @@ const TEMAS = [
     imgs: ["secador-de-cabelo-preto-e-vermelho", "perfume-bleu", "batom-vermelho"], parede: "linear-gradient(160deg,#eeb9c2,#fbe4e6)", claro: true, mesa: "linear-gradient(180deg,#d9c3ad,#b39879)" },
 ];
 
-// Fila de cartões discretos, com um último botão opcional para ver o resto
-const Fila = ({ items, cor, lojaDe, nivel, fim }: {
-  items: P[]; cor?: string; lojaDe?: Map<string, Loja>; nivel?: (p: P) => Nivel | null; fim?: { t: string; abrir: () => void };
-}) => {
+// Fila de cartões, com um último botão opcional para ver o resto
+const Fila = ({ items, fim }: { items: P[]; fim?: { t: string; abrir: () => void } }) => {
   const arrasto = useArrasto<HTMLDivElement>();
   return (
-    <div ref={arrasto} className="flex items-stretch gap-2.5 md:gap-4 overflow-x-auto scrollbar-hide snap-x -mx-3 px-3 scroll-px-3 md:mx-0 md:px-0 md:scroll-px-0 pb-1">
-      {items.map((p) => <Cartao key={p.id} p={p} cor={cor} nivel={nivel?.(p)} loja={lojaDe?.get((p.company_id || p.seller_id) ?? "")} />)}
+    <div ref={arrasto} className="flex items-start gap-3 md:gap-4 overflow-x-auto scrollbar-hide snap-x -mx-3 px-3 scroll-px-3 md:mx-0 md:px-0 md:scroll-px-0 pb-1">
+      {items.map((p) => <Cartao key={p.id} p={p} />)}
       {fim && (
-        <button onClick={fim.abrir} className="flex-shrink-0 w-[120px] md:w-[150px] self-start aspect-[3/4] snap-start rounded-[3px] border border-dashed flex flex-col items-center justify-center gap-2 px-2 text-center text-[13px] font-extrabold" style={{ borderColor: cor || BROWN, color: cor || BROWN }}>
+        <button onClick={fim.abrir} className="flex-shrink-0 w-[120px] md:w-[150px] aspect-[3/4] snap-start rounded-[8px] bg-[#F6F2EC] flex flex-col items-center justify-center gap-2.5 px-2 text-center text-[13.5px] font-extrabold" style={{ color: BROWN }}>
+          <span className="w-10 h-10 rounded-full bg-white flex items-center justify-center"><ChevronRight className="w-5 h-5" /></span>
           {fim.t}
-          <ChevronRight className="w-5 h-5" />
         </button>
       )}
     </div>
@@ -334,14 +332,12 @@ const Vitrine = () => {
       const precos = itens.map((p) => Number(p.price));
       return { c, total: itens.length, itens: itens.slice(0, 10), min: Math.min(...precos), max: Math.max(...precos) };
     }).filter((t) => t.total >= 4).sort((a, b) => lugar(a.c.slug) - lugar(b.c.slug) || b.total - a.total);
-    const lojaDe = new Map<string, Loja>(todas.map((l) => [l.id, l]));
     const slugDe = new Map(cats.map((c) => [c.id, c.slug]));
     const fio = porDesconto.filter((p) => ROUPA.includes(slugDe.get(p.category_id || "") || ""));
-    const nivel = nivelDePreco(products);
     const quantos = (l: Loja) => products.filter((p) => (l.empresa ? p.company_id : p.seller_id) === l.id).length;
     const montras = todas.map((l) => ({ l, n: quantos(l), fotos: products.filter((p) => (l.empresa ? p.company_id : p.seller_id) === l.id).slice(0, 3) }))
       .filter((x) => x.fotos.length === 3);
-    return { blocos, temas, tipos, lojaDe, slugDe, fio, nivel, vistos, folhas, porDep, montras };
+    return { blocos, temas, tipos, slugDe, fio, vistos, folhas, porDep, montras };
   }, [products, cats, todas, vistosIds]);
 
   if (isError) return (
@@ -352,15 +348,13 @@ const Vitrine = () => {
   );
 
   const blocos = [
-    { titulo: "Promoções, a não perder", fundo: "#FCEB4F", etiqueta: "Promoção", corEtiqueta: "#FFF59A", itens: v.blocos.promo, ver: () => navigate("/promocoes") },
-    { titulo: "Com entrega grátis", fundo: "#BDECCF", etiqueta: "Entrega grátis", corEtiqueta: "#DDF6E6", itens: v.blocos.gratis, ver: () => filtrar("gratis") },
-    { titulo: "Cabe no bolso", fundo: "#C9DEFF", etiqueta: "Até 10 000 Kz", corEtiqueta: "#E3EEFF", itens: v.blocos.barato, ver: () => filtrar("barato") },
-    { titulo: "Acabaram de chegar", fundo: "#FFD9B8", etiqueta: "Novo", corEtiqueta: "#FFEBD9", itens: v.blocos.novos, ver: () => filtrar("tudo") },
-  ].filter((b) => b.itens.length >= 4);
+    { titulo: "Promoções a não perder", fundo: "#FFF3C4", itens: v.blocos.promo, ver: () => navigate("/promocoes") },
+    { titulo: "Com entrega grátis", fundo: "#DFF3E6", itens: v.blocos.gratis, ver: () => filtrar("gratis") },
+    { titulo: "Cabe no bolso", fundo: "#E2ECFD", itens: v.blocos.barato, ver: () => filtrar("barato") },
+    { titulo: "Acabaram de chegar", fundo: "#FDE8D7", itens: v.blocos.novos, ver: () => filtrar("tudo") },
+  ].filter((b) => b.itens.length >= 3);
 
-  const fila = (items: P[], cor?: string, fim?: { t: string; abrir: () => void }) => (
-    <Fila items={items} cor={cor} lojaDe={v.lojaDe} nivel={v.nivel as (p: P) => Nivel | null} fim={fim} />
-  );
+  const fila = (items: P[], fim?: { t: string; abrir: () => void }) => <Fila items={items} fim={fim} />;
 
   const tema = (t: (typeof v.temas)[number]) => (
     <QuandoPerto key={t.id} id={`tema-${t.id}`} altura={640}>
@@ -368,7 +362,7 @@ const Vitrine = () => {
         <Banner c={t} />
         <div className="mt-4">
           <Titulo sub={t.s} onMore={() => navigate(t.para)}>{t.h}</Titulo>
-          {fila(t.itens, tomDe(t.id).tinta)}
+          {fila(t.itens)}
         </div>
       </section>
     </QuandoPerto>
@@ -427,7 +421,7 @@ const Vitrine = () => {
       {v.fio.length >= 3 && (
         <section className="mt-7 md:mt-10" aria-label="Roupas no fio">
           <Titulo sub={`Roupa com desconto · ${v.fio.length} peças`} more="Ver promoções" onMore={() => navigate("/promocoes")}>Roupas no fio</Titulo>
-          <Estendal items={v.fio.slice(0, 14)} tom={(p) => tomDe(TOM_ROUPA[v.slugDe.get(p.category_id || "") || ""] || "moda")} lojaDe={v.lojaDe} nivel={v.nivel as (p: P) => Nivel | null} />
+          <Estendal items={v.fio.slice(0, 14)} tom={(p) => tomDe(TOM_ROUPA[v.slugDe.get(p.category_id || "") || ""] || "moda")} />
         </section>
       )}
 
@@ -455,13 +449,13 @@ const Vitrine = () => {
 
       {resto.map(tema)}
 
-      {v.tipos.slice(0, quantosTipos).map((t, n) => {
+      {v.tipos.slice(0, quantosTipos).map((t) => {
         const abrir = () => navigate(`/categoria/${encodeURIComponent(t.c.name)}`);
         return (
           <QuandoPerto key={t.c.id} id={`tipo-${t.c.id}`} altura={340}>
             <section className="mt-7 md:mt-10" aria-label={t.c.name}>
               <Titulo sub={`${t.total} modelos · ${t.min === t.max ? kz(t.min) : `${kz(t.min).replace(" Kz", "")} a ${kz(t.max)}`}`} more="Ver todos" onMore={abrir}>{t.c.name}</Titulo>
-              {fila(t.itens, tomDe(t.c.slug, n).tinta, t.total > t.itens.length ? { t: `Mais ${t.total - t.itens.length}`, abrir } : undefined)}
+              {fila(t.itens, t.total > t.itens.length ? { t: `Mais ${t.total - t.itens.length}`, abrir } : undefined)}
             </section>
           </QuandoPerto>
         );
