@@ -94,7 +94,7 @@ const Auth = () => {
       return;
     }
     setLoading(true);
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
@@ -106,7 +106,8 @@ const Auth = () => {
     if (error) {
       toast.error(error.message);
     } else {
-      toast.success("Conta criada! Verifica o teu email para confirmar.");
+      // Com sessão, a conta já entra; sem sessão, falta confirmar o email
+      toast.success(data.session ? "Conta criada!" : "Conta criada! Verifica o teu email para confirmar.");
     }
   };
 
