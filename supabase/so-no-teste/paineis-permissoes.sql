@@ -303,7 +303,7 @@ begin
   end if;
   if public.zg_pedido_meu(old.id) then
     if new.status is distinct from old.status and not public.zg_equipa('financeiro') then
-      if not public.zg_pedido_so_meu(old.id) then raise exception 'Este pedido tem artigos de outros vendedores. Pede à administração para mudar o estado.'; end if;
+      if not public.zg_pedido_so_meu(old.id) then raise exception 'Não podes mudar o estado deste pedido (tem artigos de outros vendedores ou a tua conta só pode ver). Pede à administração.'; end if;
       if new.status not in ('confirmed','shipped','delivered','cancelled') then raise exception 'Estado de pedido inválido.'; end if;
     end if;
     permitido := permitido || array['status','delivered_at','tracking_code'];
