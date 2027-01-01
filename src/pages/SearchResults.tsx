@@ -186,7 +186,7 @@ const SearchResults = () => {
     if (!modoImagem || !foto || !products.length) return;
     let vivo = true;
     analisar(foto, products)
-      .then((a) => { if (vivo) { setAnalise(a); setTipo(a.tipos[0]?.id || ""); } })
+      .then((a) => { if (vivo) { setAnalise(a); setTipo(a.certo ? a.tipos[0]?.id || "" : ""); } })
       .catch(() => { if (vivo) setErroFoto("Não conseguimos ler esta foto. Tenta outra."); });
     return () => { vivo = false; };
   }, [modoImagem, foto, products.length]);
@@ -342,8 +342,8 @@ const SearchResults = () => {
                 </>
               ) : (
                 <>
-                  <p className="text-[12.5px] text-gray-600">{analise.reconheceu ? "Parece ser" : "Comparado pela cor e forma"}</p>
-                  <p className="text-[19px] font-extrabold leading-tight text-[#14100c]" style={display}>{nomeDoTipo || "Vários produtos"}</p>
+                  <p className="text-[12.5px] text-gray-600">{!nomeDoTipo && !analise.certo ? (analise.tipos.length ? "Toca em baixo no que procuras" : "Vê os mais parecidos") : tipo && (!analise.certo || tipo !== analise.tipos[0]?.id) ? "A mostrar" : analise.reconheceu ? "Parece ser" : "Comparado pela cor e forma"}</p>
+                  <p className="text-[19px] font-extrabold leading-tight text-[#14100c]" style={display}>{nomeDoTipo || (analise.certo ? "Vários produtos" : "Não tenho a certeza")}</p>
                   <p className="mt-1 flex items-center gap-1.5 text-[12.5px] text-gray-600">
                     <span className="w-3.5 h-3.5 rounded-full border border-black/20" style={{ background: AMOSTRA_COR[corPrincipal(analise.impressao)] }} />
                     Cor principal: {NOMES_COR[corPrincipal(analise.impressao)]}
@@ -364,7 +364,7 @@ const SearchResults = () => {
         )}
         {modoImagem && analise && analise.tipos.length > 0 && (
           <div className="mb-3">
-            <p className="text-[12.5px] text-gray-500 mb-1.5">Não é isto? Toca no que procuras:</p>
+            <p className="text-[12.5px] text-gray-500 mb-1.5">{analise.certo ? "Não é isto? Toca no que procuras:" : "O que é que procuras?"}</p>
             <div className="flex gap-2 overflow-x-auto scrollbar-hide -mx-3 px-3">
               {analise.tipos.map((t) => <Chip key={t.id} ligado={tipo === t.id} onClick={() => { setTipo(t.id); limpar(); setVisiveis(12); }}>{t.nome}</Chip>)}
               <Chip ligado={!tipo} onClick={() => { setTipo(""); limpar(); setVisiveis(12); }}>Tudo o que se parece</Chip>

@@ -1,5 +1,6 @@
 import { descrever, semelhanca, corPrincipal } from "@/lib/visual/descritor";
 import { TIPOS, tipoDe } from "@/lib/visual/tipos";
+import { abrirImagem, desenhar } from "./desenhar";
 
 // Pesquisa por foto feita no próprio aparelho:
 //  1) compara cores, forma e contornos com as fotos dos produtos;
@@ -10,30 +11,11 @@ const TF_URL = "https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min
 const TF_SRI = "sha384-vE8hbVJ4lezako5rlvE7bY0BVzWlFhZncPlckrqNwcUQpVtgbENTgZ8TBbnPjZre";
 const MODELO = "https://storage.googleapis.com/tfjs-models/tfjs/mobilenet_v1_0.50_224/model.json";
 
-const abrirImagem = (src: string) =>
-  new Promise<HTMLImageElement>((ok, falha) => {
-    const img = new Image();
-    if (/^https?:/.test(src)) img.crossOrigin = "anonymous";
-    img.onload = () => ok(img);
-    img.onerror = () => falha(new Error("imagem"));
-    img.src = src;
-  });
-
-const tela = (w: number, h: number) => {
-  const c = document.createElement("canvas");
-  c.width = w; c.height = h;
-  const g = c.getContext("2d", { willReadFrequently: true })!;
-  g.fillStyle = "#fff";
-  g.fillRect(0, 0, w, h);
-  return [c, g] as const;
-};
-
 export async function impressao(src: string): Promise<Uint8Array> {
   const img = await abrirImagem(src);
   const k = 128 / Math.max(img.naturalWidth, img.naturalHeight);
   const w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k));
-  const [, g] = tela(w, h);
-  g.drawImage(img, 0, 0, w, h);
+  const [, g] = await desenhar(img, w, h, 0, 0, w, h);
   return descrever(g.getImageData(0, 0, w, h).data, w, h);
 }
 
@@ -65,9 +47,8 @@ async function reconhecer(src: string): Promise<Record<string, number>> {
   const soma = new Float32Array(1000);
   for (const zoom of [1, 0.7]) {
     const lado = Math.max(W, H) * zoom;
-    const [c, g] = tela(224, 224);
     const k = 224 / lado;
-    g.drawImage(img, (224 - W * k) / 2, (224 - H * k) / 2, W * k, H * k);
+    const [c] = await desenhar(img, 224, 224, (224 - W * k) / 2, (224 - H * k) / 2, W * k, H * k);
     const saida = tf.tidy(() => m.predict(tf.browser.fromPixels(c).toFloat().div(127.5).sub(1).expandDims(0)));
     const p = await saida.data();
     saida.dispose();
@@ -84,6 +65,7 @@ export interface Analise {
   cores: Map<string, number>;            // cor principal de cada produto
   tipos: { id: string; nome: string; forca: number }[]; // do mais ao menos provável
   reconheceu: boolean;                   // o modelo de reconhecimento respondeu
+  certo: boolean;                        // há provas que cheguem para dizer o que é
   impressao: Uint8Array;
 }
 
@@ -118,10 +100,17 @@ export async function analisar(foto: string, produtos: Alvo[]): Promise<Analise>
 
   const existentes = new Set(produtos.map((p) => tipoDe(p.title)));
   const tipos = TIPOS.filter((t) => existentes.has(t.id))
-    .map((t) => ({ id: t.id, nome: t.nome, forca: (igual === t.id ? 2 : 0) + (ml ? 1.2 * (ml[t.id] || 0) + 0.5 * (votos[t.id] || 0) : votos[t.id] || 0) }))
+    .map((t) => {
+      const v = votos[t.id] || 0;
+      // Quando os produtos mais parecidos são quase todos do mesmo tipo, isso
+      // pesa mais do que um palpite fraco do modelo.
+      const acordo = v >= 0.85 ? 0.3 : 0;
+      return { id: t.id, nome: t.nome, forca: (igual === t.id ? 2 : 0) + (ml ? 1.2 * (ml[t.id] || 0) + 0.5 * v : v) + acordo };
+    })
     .filter((t) => t.forca > 0.04)
     .sort((a, b) => b.forca - a.forca)
     .slice(0, 5);
 
-  return { notas, cores, tipos, reconheceu: !!ml, impressao: q };
+  const certo = (tipos[0]?.forca || 0) >= 0.45;
+  return { notas, cores, tipos, certo, reconheceu: !!ml, impressao: q };
 }
