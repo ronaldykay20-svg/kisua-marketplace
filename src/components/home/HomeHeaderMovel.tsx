@@ -1,20 +1,11 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
 import { Bell, Heart, Menu, Search, ShoppingCart } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { DEPARTAMENTOS } from "@/lib/departamentos";
 
 // Cabeçalho da home no telemóvel: transparente por cima do banner,
 // claro e com barra de pesquisa assim que se desce a página.
 const BROWN = "#4A2E0A";
-
-const TABS = [
-  { label: "Electrónica", slug: "zangu-electronica" },
-  { label: "Moda", slug: "zangu-roupa" },
-  { label: "Casa e cozinha", slug: "casa-cozinha" },
-  { label: "Relógios", slug: "zangu-relogios" },
-  { label: "Ferramentas", slug: "ferramentas-obra" },
-];
 
 interface Props {
   logo: string;
@@ -37,15 +28,6 @@ const HomeHeaderMovel = ({ logo, unread, cartCount, onMenu, onBell, onSearch }: 
     window.addEventListener("scroll", h, { passive: true });
     return () => window.removeEventListener("scroll", h);
   }, []);
-
-  const { data: lojas = [] } = useQuery({
-    queryKey: ["home_tabs_lojas"],
-    staleTime: 1000 * 60 * 5,
-    queryFn: async () => {
-      const { data } = await supabase.from("sellers").select("id,slug").eq("is_active", true).eq("is_featured", true);
-      return data || [];
-    },
-  });
 
   const claro = solid || open;
   const cor = claro ? BROWN : "#fff";
@@ -99,13 +81,10 @@ const HomeHeaderMovel = ({ logo, unread, cartCount, onMenu, onBell, onSearch }: 
 
       {open && !solid && <div className="flex px-3 pb-2">{campo(true)}</div>}
 
-      <nav aria-label="Lojas" className="flex gap-6 overflow-x-auto scrollbar-hide px-4 h-10 items-center text-[15px] font-bold whitespace-nowrap">
+      <nav aria-label="Departamentos" className="flex gap-6 overflow-x-auto scrollbar-hide px-4 h-10 items-center text-[15px] font-bold whitespace-nowrap">
         <button className="h-10 border-b-[3px]" style={{ borderColor: claro ? "#E8531F" : "#fff" }} onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>Tudo</button>
-        {TABS.map((t) => (
-          <button key={t.slug} className="h-10 border-b-[3px] border-transparent" onClick={() => {
-            const l = lojas.find((x: any) => x.slug === t.slug);
-            navigate(l ? `/vendedor/${l.id}` : "/categorias");
-          }}>{t.label}</button>
+        {DEPARTAMENTOS.map((d) => (
+          <button key={d.slug} className="h-10 border-b-[3px] border-transparent" onClick={() => navigate(`/departamento/${d.slug}`)}>{d.nome}</button>
         ))}
         <button className="h-10 border-b-[3px] border-transparent" onClick={() => navigate("/promocoes")}>Promoções</button>
       </nav>

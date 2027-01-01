@@ -45,7 +45,7 @@ const lerVistas = (): Record<string, string> => {
 };
 const assinatura = (g: Grupo) => g.passos.map((p) => p.id).join("|");
 
-function useGrupos(lojas: LojaHistoria[], products: ProdutoHistoria[]) {
+function useGrupos(lojas: LojaHistoria[], products: ProdutoHistoria[], soDestas: boolean) {
   const { data: publicadas = [] } = useQuery({
     queryKey: ["home_historias"],
     staleTime: 60_000,
@@ -72,6 +72,7 @@ function useGrupos(lojas: LojaHistoria[], products: ProdutoHistoria[]) {
 
     publicadas.forEach((s) => {
       if (!s.sellers || !s.image_url) return;
+      if (soDestas && !lojas.some((l) => l.id === s.seller_id)) return;
       const g = grupo(s.seller_id, s.sellers.name, s.sellers.logo_url);
       g.publicou = true;
       g.passos.push({
@@ -99,7 +100,7 @@ function useGrupos(lojas: LojaHistoria[], products: ProdutoHistoria[]) {
     });
 
     return [...mapa.values()];
-  }, [publicadas, lojas, products]);
+  }, [publicadas, lojas, products, soDestas]);
 }
 
 // ── Ecrã cheio ───────────────────────────────────────────────────────────
@@ -245,11 +246,11 @@ const Visor = ({ grupos, inicio, onVista, onFechar }: {
 };
 
 // ── Fila de histórias ────────────────────────────────────────────────────
-const Historias = ({ lojas, products, className = "" }: { lojas: LojaHistoria[]; products: ProdutoHistoria[]; className?: string }) => {
+const Historias = ({ lojas, products, className = "", soDestas = false }: { lojas: LojaHistoria[]; products: ProdutoHistoria[]; className?: string; soDestas?: boolean }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
-  const grupos = useGrupos(lojas, products);
+  const grupos = useGrupos(lojas, products, soDestas);
   const [vistas, setVistas] = useState(lerVistas);
   // A ordem só muda na próxima visita, para a fila não saltar enquanto se vê
   const vistasAoEntrar = useRef(vistas);

@@ -30,6 +30,7 @@ const ProductDetail = lazy(() => import("./pages/ProductDetail.tsx"));
 const NotFound = lazy(() => import("./pages/NotFound.tsx"));
 const Ranking = lazy(() => import("./pages/Ranking.tsx"));
 const Empresas = lazy(() => import("./pages/Empresas.tsx"));
+const Departamento = lazy(() => import("./pages/Departamento.tsx"));
 const EmpresaPerfil = lazy(() => import("./pages/EmpresaPerfil.tsx"));
 const SearchResults = lazy(() => import("./pages/SearchResults.tsx"));
 const Leilao = lazy(() => import("./pages/Leilao.tsx"));
@@ -186,6 +187,7 @@ const App = () => (
               <Route path="/vendedores" element={<Vendedores />} />
               <Route path="/vendedor/:id" element={<VendedorPerfil />} />
               <Route path="/categorias" element={<Categorias />} />
+              <Route path="/departamento/:slug" element={<Departamento />} />
               <Route path="/categoria/:nome" element={<CategoriaDetalhe />} />
               <Route path="/promocoes" element={<Promocoes />} />
               <Route path="/campanha/:slug" element={<Campanha />} />

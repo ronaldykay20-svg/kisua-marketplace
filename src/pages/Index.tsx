@@ -4,7 +4,7 @@ import FeaturedSellers from "@/components/FeaturedSellers";
 import RecommendedProducts from "@/components/RecommendedProducts";
 import PromoProductCards from "@/components/PromoProductCards";
 import SavingsGrid from "@/components/SavingsGrid";
-import InfiniteProducts from "@/components/InfiniteProducts";
+import FeedInicial from "@/components/home/FeedInicial";
 import Vitrine from "@/components/home/Vitrine";
 import LiveActivityTicker from "@/components/LiveActivityTicker";
 import { useDeviceLayout } from "@/hooks/useDeviceLayout";
@@ -176,8 +176,8 @@ const MobileLayout = () => {
           <HomeBannerSlot slot={16} device="mobile" />
         </LazySection>
       )}
-      {/* InfiniteProducts tem o seu próprio lazy loading interno — sem wrapper */}
-      <InfiniteProducts />
+      {/* FeedInicial carrega mais à medida que se desce */}
+      <FeedInicial />
     </>
   );
 };
@@ -272,7 +272,7 @@ const TabletLayout = () => {
           </div>
         </LazySection>
       )}
-      <InfiniteProducts />
+      <FeedInicial />
     </div>
   );
 };
@@ -368,7 +368,7 @@ const DesktopLayout = () => {
               </div>
             </LazySection>
           )}
-          <InfiniteProducts />
+          <FeedInicial />
         </div>
 
         {/* Sidebar — carrega imediatamente pois está acima da dobra no desktop */}

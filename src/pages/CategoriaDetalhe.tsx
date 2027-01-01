@@ -113,7 +113,11 @@ const useCategoryProducts = (categoryId: string | undefined) =>
         .select("*, product_media(url, is_cover), product_variants(variant_type, value, name)")
         .eq("is_active", true)
         .order("created_at", { ascending: false });
-      if (categoryId) query = query.eq("category_id", categoryId);
+      if (categoryId) {
+        // Uma categoria-mãe (departamento) mostra também os produtos das filhas
+        const { data: filhas } = await supabase.from("categories").select("id").eq("parent_id", categoryId);
+        query = query.in("category_id", [categoryId, ...(filhas || []).map((c: any) => c.id)]);
+      }
       const { data, error } = await query;
       if (error) throw error;
       return data || [];
