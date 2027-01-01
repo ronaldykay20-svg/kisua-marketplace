@@ -139,7 +139,7 @@ export const CartaoLoja = ({ l }: { l: LojaCompleta }) => {
           <div className="mt-2.5 grid grid-cols-3 gap-1.5">
             {l.produtos.slice(0, 3).map((p) => (
               <Link key={p.id} to={`/produto/${p.id}`} aria-label={p.titulo} className="block">
-                <span className="block aspect-square rounded-[8px] border border-[#F0E8DD] overflow-hidden">
+                <span className="block aspect-square rounded-[4px] bg-white overflow-hidden">
                   <img src={p.img || "/placeholder.svg"} alt="" loading="lazy" className="w-full h-full object-contain p-1" />
                 </span>
                 <span className="block mt-0.5 text-[12px] font-extrabold text-[#14100c] truncate">{kz(p.preco)}</span>

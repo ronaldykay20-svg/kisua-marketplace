@@ -2324,7 +2324,7 @@ const ProductDetail = () => {
             <SectionTitle>Produtos em promoção</SectionTitle>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
               {activePromotions.slice(0, 8).map((p: any) => (
-                <div key={p.id} className="rounded-[4px] overflow-hidden border border-gray-100">
+                <div key={p.id} className="rounded-[4px] overflow-hidden">
                   <div onClick={() => { trackEvent(id!, "card_tap", { tapped_product_id: p.id, section: "promotions" }); navigate(`/produto/${p.id}`); }} className="relative w-full cursor-pointer" style={{ aspectRatio: "1/1", background: "#f5f5f5" }}>
                     <img src={p.image} alt={p.title} className="w-full h-full object-cover" />
                     {p.discountPercent > 0 && (

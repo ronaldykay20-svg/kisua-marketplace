@@ -43,7 +43,7 @@ const CartaoFila = ({ p, branco }: PropsCartao) => {
   return (
     <div role="link" tabIndex={0} onClick={abrir} onKeyDown={abrirComTecla(abrir)}
       className="group flex-shrink-0 w-[156px] md:w-[198px] snap-start cursor-pointer">
-      <div className={`relative aspect-square rounded-[8px] overflow-hidden ${branco ? "bg-white border border-[#EFE7DC]" : "bg-[#F6F2EC]"}`}>
+      <div className={`relative aspect-square rounded-[4px] overflow-hidden ${branco ? "bg-white" : "bg-[#F6F2EC]"}`}>
         <img src={p.image_url || "/placeholder.svg"} alt={p.title} loading="lazy" decoding="async" draggable={false} className="w-full h-full object-contain p-2.5 mix-blend-multiply transition-transform duration-300 md:group-hover:scale-105" />
         {desconto > 0 && <span className="absolute left-0 top-2.5 pl-1.5 pr-2 py-0.5 rounded-r-full bg-[#E62E3C] text-white text-[11px] font-extrabold">-{desconto}%</span>}
         <Coracao id={p.id} titulo={p.title} className="top-1 right-1" />
@@ -88,7 +88,7 @@ const CartaoGrelha = ({ p }: { p: P }) => {
   const vendidos = p.sales_count || 0;
   return (
     <div role="link" tabIndex={0} onClick={abrir} onKeyDown={abrirComTecla(abrir)} className="w-full min-w-0 cursor-pointer group flex flex-col">
-      <div className="relative aspect-square rounded-md overflow-hidden bg-[#F5F5F5]">
+      <div className="relative aspect-square rounded-[4px] overflow-hidden bg-[#F5F5F5]">
         <img src={p.image_url || "/placeholder.svg"} alt={p.title} loading="lazy" decoding="async" className="w-full h-full object-contain mix-blend-multiply transition-transform duration-300 md:group-hover:scale-105" />
         <Coracao id={p.id} titulo={p.title} className="top-1.5 right-1.5" />
         <button aria-label={`Pôr ${p.title} no carrinho`} onClick={comprar} disabled={ocupado}
@@ -97,7 +97,7 @@ const CartaoGrelha = ({ p }: { p: P }) => {
         </button>
       </div>
 
-      <div className="mt-1.5 flex items-stretch min-h-[48px] rounded-md overflow-hidden" style={{ background: s.fundo }}>
+      <div className="mt-1.5 flex items-stretch min-h-[48px] rounded-[4px] overflow-hidden" style={{ background: s.fundo }}>
         <div className="flex-1 min-w-0 flex flex-col justify-center pl-2 py-1">
           <span className="text-[16.5px] md:text-[19px] font-extrabold leading-tight whitespace-nowrap" style={{ color: s.preco }}>{kz(p.price)}</span>
           {restam ? <span className="text-[11.5px] font-bold leading-tight" style={{ color: "#C2410C" }}>{restam === 1 ? "Só resta 1" : `Apenas ${restam} restantes`}</span>

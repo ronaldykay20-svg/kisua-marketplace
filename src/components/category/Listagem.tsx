@@ -88,6 +88,9 @@ const alternar = (items: P[], lojaDe: (p: P) => string) => {
 const chip = (sim: boolean) =>
   `flex-shrink-0 h-9 px-3.5 rounded-full border text-[13px] font-bold whitespace-nowrap transition-colors ${sim ? "border-[#F97316] bg-[#FFF1E6] text-[#B4530A]" : "border-[#E5DACB] bg-white text-[#3D1C08]"}`;
 
+const chipRapido = (sim: boolean) =>
+  `flex-shrink-0 h-7 px-2.5 rounded-full border text-[12px] font-semibold whitespace-nowrap transition-colors ${sim ? "border-[#F97316] bg-[#FFF1E6] text-[#B4530A]" : "border-[#E5DACB] bg-white text-[#3D1C08]"}`;
+
 const Seccao = ({ titulo, aberta = true, children }: { titulo: string; aberta?: boolean; children: React.ReactNode }) => (
   <details open={aberta} className="group border-b border-[#F0E8DD] py-1">
     <summary className="flex items-center justify-between h-11 cursor-pointer list-none [&::-webkit-details-marker]:hidden text-[14px] font-extrabold text-[#2B1A10]">
@@ -338,7 +341,7 @@ const Listagem = ({ products, lojas = [], grupos = [], rotuloGrupo = "Tipo" }: {
 
   return (
     <div className="lg:flex lg:gap-6 lg:items-start">
-      <aside aria-label="Filtros" className="hidden lg:block w-[260px] flex-shrink-0 sticky top-[112px] max-h-[calc(100vh-128px)] overflow-y-auto scrollbar-hide rounded-[14px] border border-[#EDE3D6] bg-white px-4 py-2">
+      <aside aria-label="Filtros" className="hidden lg:block w-[260px] flex-shrink-0 sticky top-[112px] max-h-[calc(100vh-128px)] overflow-y-auto scrollbar-hide rounded-[6px] bg-white pr-3 py-2">
         <div className="flex items-center justify-between h-10">
           <span className="text-[16px] font-extrabold text-[#2B1A10]">Filtros</span>
           {activos.length > 0 && <button onClick={limpar} className="text-[12.5px] font-bold text-[#0053E2]">Limpar tudo</button>}
@@ -349,36 +352,36 @@ const Listagem = ({ products, lojas = [], grupos = [], rotuloGrupo = "Tipo" }: {
       <div className="flex-1 min-w-0">
         {/* Barra de filtros e ordenação */}
         <div className="sticky top-0 md:top-[104px] z-30 -mx-3 px-3 lg:mx-0 lg:px-0 bg-white/95 backdrop-blur border-b border-[#F0E8DD]">
-          <div className="flex items-center gap-2 py-2">
-            <button onClick={() => setAberto(true)} className="lg:hidden h-10 px-3.5 rounded-full border border-[#E5DACB] bg-white flex items-center gap-1.5 text-[13.5px] font-extrabold text-[#2B1A10]">
-              <SlidersHorizontal className="w-4 h-4" /> Filtros
-              {activos.length > 0 && <span className="min-w-[20px] h-5 px-1 rounded-full bg-[#F97316] text-white text-[11px] flex items-center justify-center">{activos.length}</span>}
+          <div className="flex items-center gap-1.5 pt-1.5 pb-1">
+            <button onClick={() => setAberto(true)} className="lg:hidden flex-shrink-0 h-8 px-2.5 rounded-full border border-[#E5DACB] bg-white flex items-center gap-1 text-[12px] font-bold text-[#2B1A10]">
+              <SlidersHorizontal className="w-3.5 h-3.5" /> Filtros
+              {activos.length > 0 && <span className="min-w-[16px] h-4 px-1 rounded-full bg-[#F97316] text-white text-[10px] flex items-center justify-center">{activos.length}</span>}
             </button>
-            <label className="relative flex-1 lg:flex-none min-w-0 h-10 rounded-full border border-[#E5DACB] bg-white flex items-center gap-1.5 px-3.5">
-              <ArrowUpDown className="w-4 h-4 flex-shrink-0 text-[#2B1A10]" />
-              <span className="sr-only">Ordenar por</span>
-              <select value={ordem} onChange={(e) => gravar({ ordem: e.target.value === "recomendados" ? null : e.target.value })}
-                className="appearance-none bg-transparent flex-1 min-w-0 lg:w-[170px] text-[13.5px] font-bold text-[#2B1A10] focus:outline-none pr-5 cursor-pointer">
+            <label className="relative min-w-0 h-8 rounded-full border border-[#E5DACB] bg-white flex items-center gap-1 px-2.5 focus-within:border-[#F97316]">
+              <ArrowUpDown className="w-3.5 h-3.5 flex-shrink-0 text-[#2B1A10]" />
+              <span aria-hidden className="text-[12px] font-bold text-[#2B1A10] truncate">{ORDENS.find(([k]) => k === ordem)![1]}</span>
+              <ChevronDown className="w-3.5 h-3.5 flex-shrink-0 text-gray-400" />
+              <select aria-label="Ordenar por" value={ordem} onChange={(e) => gravar({ ordem: e.target.value === "recomendados" ? null : e.target.value })}
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
                 {ORDENS.map(([k, nome]) => <option key={k} value={k}>{nome}</option>)}
               </select>
-              <ChevronDown className="pointer-events-none absolute right-3 w-4 h-4 text-gray-400" />
             </label>
-            <span className="hidden lg:block flex-1" />
-            <div role="group" aria-label="Vista" className="flex-shrink-0 flex h-10 rounded-full border border-[#E5DACB] bg-white p-0.5">
+            <span className="flex-1" />
+            <div role="group" aria-label="Vista" className="flex-shrink-0 flex h-8 rounded-full border border-[#E5DACB] bg-white p-0.5">
               {[{ l: false, I: LayoutGrid, nome: "Ver em grelha" }, { l: true, I: List, nome: "Ver em lista" }].map((v) => (
                 <button key={v.nome} aria-label={v.nome} aria-pressed={emLista === v.l} onClick={() => gravar({ vista: v.l ? "lista" : null })}
-                  className={`w-9 rounded-full flex items-center justify-center ${emLista === v.l ? "bg-[#FFF1E6] text-[#E8531F]" : "text-gray-400"}`}>
-                  <v.I className="w-[18px] h-[18px]" />
+                  className={`w-7 rounded-full flex items-center justify-center ${emLista === v.l ? "bg-[#FFF1E6] text-[#E8531F]" : "text-gray-400"}`}>
+                  <v.I className="w-4 h-4" />
                 </button>
               ))}
             </div>
           </div>
-          <div className="lg:hidden flex gap-2 overflow-x-auto scrollbar-hide pb-2 -mx-3 px-3">
-            {rapidos.map((r) => <button key={r.nome} onClick={r.ir} aria-pressed={r.sim} className={chip(r.sim)}>{r.nome}</button>)}
+          <div className="lg:hidden flex gap-1.5 overflow-x-auto scrollbar-hide pb-1.5 -mx-3 px-3">
+            {rapidos.map((r) => <button key={r.nome} onClick={r.ir} aria-pressed={r.sim} className={chipRapido(r.sim)}>{r.nome}</button>)}
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 py-3">
+        <div className="flex flex-wrap items-center gap-1.5 py-2">
           <span className="mr-1 text-[13px] text-gray-500" aria-live="polite">{resultado.length} {resultado.length === 1 ? "produto" : "produtos"}</span>
           {activos.map((a, i) => (
             <button key={`${a.nome}${i}`} onClick={a.tirar} aria-label={`Tirar o filtro ${a.nome}`} className="h-7 pl-2.5 pr-1.5 rounded-full bg-[#FFF1E6] text-[#B4530A] text-[12px] font-bold flex items-center gap-1">

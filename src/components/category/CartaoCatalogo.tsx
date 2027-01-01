@@ -49,7 +49,7 @@ export const CartaoGrade = ({ p }: { p: P }) => {
   const restam = poucos(p);
   return (
     <div role="link" tabIndex={0} onClick={abrir} onKeyDown={abrirComTecla(abrir)} className="group min-w-0 cursor-pointer">
-      <div className="relative aspect-square rounded-[10px] overflow-hidden bg-white border border-[#EFE7DC]">
+      <div className="relative aspect-square rounded-[4px] overflow-hidden bg-white">
         <img src={p.image_url || "/placeholder.svg"} alt={p.title} loading="lazy" decoding="async" className="w-full h-full object-contain p-3 mix-blend-multiply transition-transform duration-300 md:group-hover:scale-105" />
         {menos > 0 && <span className="absolute left-0 top-2.5 pl-1.5 pr-2 py-0.5 rounded-r-full bg-[#E62E3C] text-white text-[11px] font-extrabold">-{menos}%</span>}
         <Coracao id={p.id} titulo={p.title} className="top-1.5 right-1.5" />
@@ -79,8 +79,8 @@ export const CartaoLista = ({ p, loja }: { p: P; loja?: string }) => {
   const restam = poucos(p);
   return (
     <div role="link" tabIndex={0} onClick={abrir} onKeyDown={abrirComTecla(abrir)}
-      className="group flex gap-3 p-2.5 rounded-[12px] bg-white border border-[#EDE3D6] cursor-pointer">
-      <div className="relative w-[128px] h-[128px] md:w-[180px] md:h-[180px] flex-shrink-0 rounded-[10px] overflow-hidden bg-white">
+      className="group flex gap-3 py-2 rounded-[4px] bg-white cursor-pointer">
+      <div className="relative w-[128px] h-[128px] md:w-[180px] md:h-[180px] flex-shrink-0 rounded-[4px] overflow-hidden bg-white">
         <img src={p.image_url || "/placeholder.svg"} alt={p.title} loading="lazy" decoding="async" className="w-full h-full object-contain p-2 mix-blend-multiply" />
         {menos > 0 && <span className="absolute left-0 top-2 pl-1.5 pr-2 py-0.5 rounded-r-full bg-[#E62E3C] text-white text-[11px] font-extrabold">-{menos}%</span>}
         <Coracao id={p.id} titulo={p.title} className="top-1 right-1" />
