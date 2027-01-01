@@ -46,6 +46,7 @@ const Cartao = ({ p, grelha = false }: { p: P; grelha?: boolean }) => {
           {tipo !== "promo" && !!p.discount_percent && <span className="text-[11px] font-bold leading-none px-1 py-0.5 rounded" style={{ color: RED, background: "#FDECEE" }}>-{p.discount_percent}%</span>}
           {p.old_price && <span className="text-[11px] leading-none text-gray-400 line-through whitespace-nowrap">{kz(p.old_price)}</span>}
         </p>
+        {p.zonaGratis && <p className="mt-1 text-[12px] font-extrabold leading-tight text-[#158A4A]">{p.zonaGratis}</p>}
         {!!poupa && <p className="mt-1 text-[12px] font-extrabold leading-tight" style={{ color: RED }}>Poupas {kz(poupa)}</p>}
         <p className="mt-1.5 flex items-center gap-1.5 flex-wrap text-[11px] leading-none text-gray-500">
           {!!p.total_reviews && !!p.rating && (

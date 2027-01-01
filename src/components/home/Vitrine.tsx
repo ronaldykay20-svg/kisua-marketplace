@@ -199,7 +199,7 @@ const Vantagens = ({ className = "" }: { className?: string }) => {
 // ── Atalhos arrastáveis ──────────────────────────────────────────────────
 const ATALHOS = [
   { t: "Promoções", s: "Preços que baixaram", img: "xbox-series-x", bg: "linear-gradient(140deg,#e0303f,#8c1220)", para: "/promocoes" },
-  { t: "Entrega grátis", s: "Sem pagar frete", img: "air-fryer-digital-com-pega-dourada", bg: "linear-gradient(140deg,#1f9360,#0d5636)", filtro: "gratis" },
+  { t: "Entrega grátis", s: "Nas zonas indicadas", img: "air-fryer-digital-com-pega-dourada", bg: "linear-gradient(140deg,#1f9360,#0d5636)", filtro: "gratis" },
   { t: "Até 10 000 Kz", s: "Cabe no bolso", img: "power-bank-xiaomi", bg: "linear-gradient(140deg,#2f6fe0,#123c8c)", filtro: "barato" },
   { t: "Lojas", s: "Conhece quem vende", img: "mochila-preta", bg: "linear-gradient(140deg,#a8641f,#5a3008)", para: "/vendedores" },
   { t: "Vender", s: "Abre a tua loja", img: "camara-canon-eos-com-lente", bg: "linear-gradient(140deg,#7b449c,#3c1a55)", para: "/criar-loja" },

@@ -1,6 +1,5 @@
 import { useRef, useEffect, useState, memo } from "react";
 import HomeBannerSlot from "@/components/HomeBannerSlot";
-import FeaturedSellers from "@/components/FeaturedSellers";
 import RecommendedProducts from "@/components/RecommendedProducts";
 import PromoProductCards from "@/components/PromoProductCards";
 import SavingsGrid from "@/components/SavingsGrid";
@@ -112,9 +111,6 @@ const MobileLayout = () => {
       <LazySection estimatedHeight={1}>
         <SavingsGrid />
       </LazySection>
-      <LazySection estimatedHeight={420}>
-        <FeaturedSellers />
-      </LazySection>
       <LazySection estimatedHeight={1}>
         <RecommendedProducts />
       </LazySection>
@@ -202,11 +198,6 @@ const TabletLayout = () => {
       <LazySection estimatedHeight={1} rootMargin="80px">
         <div className="mt-4">
           <SavingsGrid />
-        </div>
-      </LazySection>
-      <LazySection estimatedHeight={480} rootMargin="80px">
-        <div className="mt-4">
-          <FeaturedSellers layout="tablet" />
         </div>
       </LazySection>
       <LazySection estimatedHeight={1} rootMargin="80px">
@@ -298,11 +289,6 @@ const DesktopLayout = () => {
           <LazySection estimatedHeight={1} rootMargin="80px">
             <div className="mt-4">
               <SavingsGrid />
-            </div>
-          </LazySection>
-          <LazySection estimatedHeight={480} rootMargin="80px">
-            <div className="mt-4">
-              <FeaturedSellers layout="desktop" />
             </div>
           </LazySection>
           <LazySection estimatedHeight={1} rootMargin="80px">
