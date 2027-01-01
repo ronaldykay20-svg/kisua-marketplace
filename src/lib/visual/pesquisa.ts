@@ -65,7 +65,8 @@ export interface Analise {
   cores: Map<string, number>;            // cor principal de cada produto
   tipos: { id: string; nome: string; forca: number }[]; // do mais ao menos provável
   reconheceu: boolean;                   // o modelo de reconhecimento respondeu
-  certo: boolean;                        // há provas que cheguem para dizer o que é
+  certo: boolean;                        // há um palpite que chegue para filtrar
+  firme: boolean;                        // as provas chegam para o afirmar
   impressao: Uint8Array;
 }
 
@@ -98,13 +99,16 @@ export async function analisar(foto: string, produtos: Alvo[]): Promise<Analise>
   const melhor = vizinhos[0];
   const igual = melhor && (notas.get(melhor.id) || 0) > 0.93 ? tipoDe(melhor.title) : "";
 
+  // Os vizinhos só convencem quando concordam e são mesmo parecidos
+  const concordam = (t: string) => (votos[t] || 0) >= 0.85 && vizinhos.some((p) => tipoDe(p.title) === t && (notas.get(p.id) || 0) >= 0.72);
+
   const existentes = new Set(produtos.map((p) => tipoDe(p.title)));
   const tipos = TIPOS.filter((t) => existentes.has(t.id))
     .map((t) => {
       const v = votos[t.id] || 0;
       // Quando os produtos mais parecidos são quase todos do mesmo tipo, isso
       // pesa mais do que um palpite fraco do modelo.
-      const acordo = v >= 0.85 ? 0.3 : 0;
+      const acordo = concordam(t.id) ? 0.3 : 0;
       return { id: t.id, nome: t.nome, forca: (igual === t.id ? 2 : 0) + (ml ? 1.2 * (ml[t.id] || 0) + 0.5 * v : v) + acordo };
     })
     .filter((t) => t.forca > 0.04)
@@ -112,5 +116,8 @@ export async function analisar(foto: string, produtos: Alvo[]): Promise<Analise>
     .slice(0, 5);
 
   const certo = (tipos[0]?.forca || 0) >= 0.45;
-  return { notas, cores, tipos, certo, reconheceu: !!ml, impressao: q };
+  const topo = tipos[0]?.id || "";
+  const doModelo = ml?.[topo] || 0;
+  const firme = certo && (igual === topo || concordam(topo) || doModelo >= 0.5 || (doModelo >= 0.2 && (votos[topo] || 0) >= 0.5));
+  return { notas, cores, tipos, certo, firme, reconheceu: !!ml, impressao: q };
 }
