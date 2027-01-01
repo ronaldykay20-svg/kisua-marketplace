@@ -5,6 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import Documentos from "@/components/admin/Documentos";
 
 type Tab = "produtos" | "vendedores" | "pedidos";
 
@@ -198,7 +199,8 @@ const ModeratorPanel = () => {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-sm font-bold text-foreground">{a.name}</p>
-                    <p className="text-[10px] text-muted-foreground">{a.phone} • {a.province}</p>
+                    <p className="text-[10px] text-muted-foreground mb-1.5">{a.phone} • {a.province}</p>
+                    <Documentos c={a} />
                   </div>
                   <div className="flex gap-1">
                     <button onClick={() => reviewApp.mutate({ id: a.id, status: "approved", userId: a.user_id, name: a.name })}

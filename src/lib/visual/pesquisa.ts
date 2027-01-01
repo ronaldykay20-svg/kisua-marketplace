@@ -86,6 +86,8 @@ export interface Analise {
   cores: Map<string, number>;            // cor principal de cada produto
   tipos: { id: string; nome: string; forca: number }[]; // do mais ao menos provável
   reconheceu: boolean;                   // o modelo de reconhecimento respondeu
+  voto: number;                          // peso do tipo mais votado (0 a 1)
+  forte: number;                         // semelhança do produto mais parecido
   certo: boolean;                        // há um palpite que chegue para filtrar
   firme: boolean;                        // as provas chegam para o afirmar
   impressao: Uint8Array;
@@ -157,5 +159,5 @@ export async function analisar(foto: string, produtos: Alvo[]): Promise<Analise>
   const voto = tipos[0]?.forca || 0;
   const certo = voto >= 0.34 && forte >= (vistas ? 0.34 : 0.7);
   const firme = certo && ((voto >= 0.6 && forte >= (vistas ? 0.5 : 0.75)) || forte >= (vistas ? 0.75 : 0.93));
-  return { notas, cores, tipos, certo, firme, reconheceu: !!vistas, impressao: q };
+  return { notas, cores, tipos, certo, firme, voto, forte, reconheceu: !!vistas, impressao: q };
 }

@@ -68,7 +68,7 @@ const SellerOrdersTab = ({ sellerId }: Props) => {
 
       // Fetch buyer profiles
       const buyerIds = [...new Set(ordersData.map((o: any) => o.user_id))];
-      const { data: profiles, error: profilesErr } = await supabase.from("profiles").select("id, full_name").in("id", buyerIds);
+      const { data: profiles, error: profilesErr } = await (supabase as any).from("perfis_publicos").select("id, full_name").in("id", buyerIds);
       if (profilesErr) throw profilesErr;
       const profileMap = Object.fromEntries((profiles || []).map((p: any) => [p.id, p]));
 

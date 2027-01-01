@@ -1694,7 +1694,7 @@ const WatchModal = ({
   const { data: profile } = useQuery({
     queryKey: ["profile", userId],
     queryFn: async () => {
-      const { data } = await (supabase as any).from("profiles").select("full_name, avatar_url, is_verified").eq("id", userId).maybeSingle();
+      const { data } = await (supabase as any).from("perfis_publicos").select("full_name, avatar_url, is_verified").eq("id", userId).maybeSingle();
       return data ?? null;
     },
     enabled: !!userId,

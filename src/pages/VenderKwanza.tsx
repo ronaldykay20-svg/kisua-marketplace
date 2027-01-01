@@ -96,9 +96,18 @@ const VenderKwanza = () => {
     setUploading(field);
     try {
       const ext = file.name.split(".").pop();
-      const folder = field === "logo_url" ? "candidaturas/logos"
-        : field === "cover_url" ? "candidaturas/capas"
-        : "candidaturas/documentos";
+      // BI, NIF e alvará vão para uma pasta privada, que só o próprio e a
+      // administração conseguem abrir
+      if (field !== "logo_url" && field !== "cover_url") {
+        if (!user) throw new Error("Precisa de iniciar sessão primeiro.");
+        const destino = `${user.id}/${field}-${Date.now()}.${ext}`;
+        const { error: docErr } = await (supabase as any).storage.from("documentos").upload(destino, file);
+        if (docErr) throw docErr;
+        set(field, "documentos:" + destino);
+        toast.success("Ficheiro carregado!");
+        return;
+      }
+      const folder = field === "logo_url" ? "candidaturas/logos" : "candidaturas/capas";
       const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
       const { error: upErr } = await (supabase as any).storage.from(BUCKET).upload(path, file, { upsert: true });
       if (upErr) throw upErr;

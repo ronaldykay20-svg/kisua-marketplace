@@ -6,6 +6,7 @@ import { Store, ShieldCheck, Star, CheckCircle, XCircle, Plus, Building2, UserCh
 import { toast } from "sonner";
 import AdminCompanyCard from "./AdminCompanyCard";
 import Acao from "./Acao";
+import Documentos from "./Documentos";
 import AdminCompanyMembersModal from "./AdminCompanyMembersModal";
 
 type SubTab = "vendedores" | "empresas" | "pedidos";
@@ -263,6 +264,7 @@ const AdminPartnersTab = ({ parte }: { parte?: SubTab } = {}) => {
                 </span>
               </div>
               {a.bio && <p className="text-xs text-muted-foreground mb-2">{a.bio}</p>}
+              <Documentos c={a} />
               {a.status === "pending" && (
                 <div className="flex gap-2">
                   <button onClick={() => reviewApplication.mutate({ id: a.id, status: "approved", userId: a.user_id, name: a.name })} className="flex-1 py-1.5 bg-green-500/10 text-green-500 text-xs font-bold rounded-lg flex items-center justify-center gap-1">

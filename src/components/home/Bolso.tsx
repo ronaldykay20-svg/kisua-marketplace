@@ -1,3 +1,4 @@
+import { pedirContacto } from "@/components/auth/CompraRapida";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { RefreshCw, Shuffle, ShoppingCart } from "lucide-react";
@@ -79,10 +80,10 @@ const Bolso = ({ products, cats }: { products: P[]; cats: Cat[] }) => {
     const onde = pode.findIndex((p) => p.id === conjunto[k].id);
     setTrocas({ ...trocas, [k]: pode[(onde + 1 + Math.floor(Math.random() * Math.min(5, pode.length - 1))) % pode.length] });
   };
-  const levar = async () => {
-    if (!user) { navigate("/auth"); return; }
+  const juntarTudo = async () => {
     for (const p of conjunto) await add.mutateAsync({ productId: p.id, quantity: 1 }).catch(() => {});
   };
+  const levar = () => (user ? juntarTudo() : pedirContacto(navigate, juntarTudo));
 
   return (
     <section aria-label="Quanto tens no bolso" className="rounded-lg p-3.5 md:p-6 text-white" style={{ background: "linear-gradient(160deg,#2B1A10 0%,#4a2812 55%,#7a3b12 100%)" }}>

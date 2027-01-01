@@ -43,7 +43,7 @@ const useLoja = (tipo: Tipo, id: string) => {
       if (l.error) throw l.error;
       const avaliacoes: any[] = r.data || [];
       const ids = [...new Set(avaliacoes.map((x) => x.user_id))];
-      const { data: perfis } = ids.length ? await bd.from("profiles").select("id,full_name,avatar_url").in("id", ids) : { data: [] };
+      const { data: perfis } = ids.length ? await bd.from("perfis_publicos").select("id,full_name,avatar_url").in("id", ids) : { data: [] };
       const nomes = new Map<string, any>((perfis || []).map((x: any) => [x.id, x]));
       return { loja: l.data as any, seguidores: s.count || 0, avaliacoes: avaliacoes.map((x) => ({ ...x, perfil: nomes.get(x.user_id) })) };
     },

@@ -210,11 +210,11 @@ const BidModal = ({
   const { data: highestPending } = useQuery({
     queryKey: ["highest_pending", auction.id],
     queryFn: async () => {
+      // Só os valores: quem fez cada lance e o comprovativo ficam privados
       const { data } = await (supabase as any)
-        .from("auction_bid_proofs")
+        .from("lances_pendentes")
         .select("amount")
         .eq("auction_id", auction.id)
-        .eq("status", "pending")
         .order("amount", { ascending: false })
         .limit(1);
       return data?.[0] || null;
@@ -541,12 +541,17 @@ const Leilao = () => {
       if (!id) return [];
       const { data, error } = await (supabase as any)
         .from("auction_bids")
-        .select("id, amount, created_at, user_id, profiles:user_id(full_name)")
+        .select("id, amount, created_at, user_id")
         .eq("auction_id", id)
         .order("amount", { ascending: false })
         .limit(10);
       if (error) console.error("Erro bids:", error);
-      return data || [];
+      if (!data?.length) return [];
+      const { data: nomes } = await (supabase as any)
+        .from("perfis_publicos")
+        .select("id, full_name")
+        .in("id", data.map((b: any) => b.user_id));
+      return data.map((b: any) => ({ ...b, profiles: (nomes || []).find((n: any) => n.id === b.user_id) }));
     },
     enabled: hasAccess && !!(selectedAuction?.id || featured?.id),
     refetchInterval: 5000,

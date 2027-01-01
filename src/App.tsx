@@ -10,6 +10,7 @@ import NewNavbar from "@/components/NewNavbar";
 import DesktopNavbar from "@/components/DesktopNavbar";
 import BottomNav from "@/components/BottomNav";
 import Presentes from "@/components/Presentes";
+import CompraRapida from "@/components/auth/CompraRapida";
 import Footer from "@/components/Footer";
 import VoltarAoTopo from "@/components/VoltarAoTopo";
 import CookieConsentBanner from "@/components/CookieConsentBanner";
@@ -176,6 +177,7 @@ const Layout = () => {
       {!hideBottomNav && <BottomNav />}
       <VoltarAoTopo />
       <Presentes />
+      <CompraRapida />
       <CookieConsentBanner />
       <WelcomeCouponPopup />
       <AbandonedCartPopup />

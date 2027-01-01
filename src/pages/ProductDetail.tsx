@@ -1,3 +1,4 @@
+import { pedirContacto } from "@/components/auth/CompraRapida";
 import Carro from "@/components/Carro";
 import { useParams, useNavigate } from "react-router-dom";
 import {
@@ -1063,14 +1064,14 @@ const ProductDetail = () => {
       const { data } = await supabase.from("product_reviews").select("*").eq("product_id", id!).order("created_at", { ascending: false });
       const uids = [...new Set((data || []).map((r: any) => r.user_id))];
       let pMap: Record<string, any> = {};
-      if (uids.length) { const { data: profs } = await supabase.from("profiles").select("id,full_name,avatar_url").in("id", uids); pMap = Object.fromEntries((profs || []).map((p: any) => [p.id, p])); }
+      if (uids.length) { const { data: profs } = await (supabase as any).from("perfis_publicos").select("id,full_name,avatar_url").in("id", uids); pMap = Object.fromEntries((profs || []).map((p: any) => [p.id, p])); }
       const rids = (data || []).map((r: any) => r.id);
       let repMap: Record<string, any[]> = {};
       if (rids.length) {
         const { data: reps } = await supabase.from("review_replies").select("*").in("review_id", rids).order("created_at");
         if (reps) {
           const ruids = [...new Set(reps.map((r: any) => r.user_id))]; let rpMap: Record<string, any> = {};
-          if (ruids.length) { const { data: rp } = await supabase.from("profiles").select("id,full_name").in("id", ruids); rpMap = Object.fromEntries((rp || []).map((p: any) => [p.id, p])); }
+          if (ruids.length) { const { data: rp } = await (supabase as any).from("perfis_publicos").select("id,full_name").in("id", ruids); rpMap = Object.fromEntries((rp || []).map((p: any) => [p.id, p])); }
           reps.forEach((r: any) => { if (!repMap[r.review_id]) repMap[r.review_id] = []; repMap[r.review_id].push({ ...r, profile: rpMap[r.user_id] || null }); });
         }
       }
@@ -1372,8 +1373,12 @@ const ProductDetail = () => {
 
   // ── FIX 2: Carrinho — não bloqueia "Comprar agora" ───────────────────────
   const handleAddToCart = () => {
-    if (!user) { navigate("/auth"); return; }
     if (!isUuid) { toast.info("Produto de demonstração"); return; }
+    if (!user) { pedirContacto(navigate, juntarAoCarrinho); return; }
+    juntarAoCarrinho();
+  };
+
+  const juntarAoCarrinho = () => {
     trackEvent(id!, "add_to_cart", { quantity: qty });
     const imgUrl = currentImageUrl;
     addToCart.mutate({ productId: id!, quantity: qty, variantId: getVariantId() }, {
@@ -1386,9 +1391,13 @@ const ProductDetail = () => {
   };
 
   // ── FIX 2: Comprar agora — estado próprio, ignora carrinho ───────────────
-  const handleBuyNow = async () => {
-    if (!user) { navigate("/auth"); return; }
+  const handleBuyNow = () => {
     if (!isUuid) { toast.info("Produto de demonstração"); return; }
+    if (!user) { pedirContacto(navigate, irComprar); return; }
+    irComprar();
+  };
+
+  const irComprar = () => {
     setBuyingNow(true);
     trackEvent(id!, "buy_now", { quantity: qty });
     navigate("/checkout", {
@@ -1536,7 +1545,11 @@ const ProductDetail = () => {
 
   // ── "+ Adicionar" dos carrosséis ──
   const quickAdd = (p: any) => {
-    if (!user) { navigate("/auth"); return; }
+    if (!user) { pedirContacto(navigate, () => juntarOutro(p)); return; }
+    juntarOutro(p);
+  };
+
+  const juntarOutro = (p: any) => {
     trackEvent(id!, "add_to_cart", { quantity: 1, from_product_id: p.id, section: "carousel" });
     addToCart.mutate({ productId: p.id, quantity: 1 }, {
       onSuccess: () => { flyToCart(p.image); queryClient.invalidateQueries({ queryKey: ["cart_count"] }); },

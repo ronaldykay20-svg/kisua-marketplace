@@ -119,8 +119,8 @@ const CompanyDashboard = () => {
       if (error) throw error;
       if (!data || data.length === 0) return [];
       const userIds = [...new Set(data.map((m: any) => m.user_id))];
-      const { data: profiles } = await supabase
-        .from("profiles")
+      const { data: profiles } = await (supabase as any)
+        .from("perfis_publicos")
         .select("id, full_name, avatar_url")
         .in("id", userIds);
       const pMap = Object.fromEntries((profiles || []).map((p: any) => [p.id, p]));
@@ -132,8 +132,8 @@ const CompanyDashboard = () => {
   const { data: searchResults = [] } = useQuery({
     queryKey: ["search_users_for_company", memberSearch],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("profiles")
+      const { data, error } = await (supabase as any)
+        .from("perfis_publicos")
         .select("id, full_name, avatar_url")
         .ilike("full_name", `%${memberSearch}%`)
         .limit(10);

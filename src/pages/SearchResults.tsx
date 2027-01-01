@@ -1,7 +1,7 @@
 import Carro from "@/components/Carro";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Camera, ChevronDown, LayoutGrid, List, Plus, Search, ShoppingCart, Star, X } from "lucide-react";
+import { ArrowLeft, Camera, ChevronDown, Crop, LayoutGrid, List, Plus, Search, ShoppingCart, Star, X } from "lucide-react";
 import Cartao, { useComprar } from "@/components/home/Cartao";
 import BotaoFoto from "@/components/BotaoFoto";
 import { useVitrine, kz, semExemplo, paginaLoja, type P, type Loja } from "@/components/home/dados";
@@ -11,6 +11,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { trackSearchQuery, getSearchQueries } from "@/lib/recentBrowsing";
 import { procurar } from "@/lib/busca";
 import { analisar, type Analise } from "@/lib/visual/pesquisa";
+import { aoDescarregar } from "@/lib/visual/modelo";
+import Recortar from "@/components/busca/Recortar";
 import { NOMES_COR, AMOSTRA_COR, corPrincipal } from "@/lib/visual/descritor";
 import { tipoDe } from "@/lib/visual/tipos";
 
@@ -168,6 +170,12 @@ const SearchResults = () => {
   const [erroFoto, setErroFoto] = useState("");
   const [tipo, setTipo] = useState("");
   const [soCor, setSoCor] = useState(false);
+  // Parte da foto escolhida pela pessoa (fotos com muita coisa)
+  const [escolha, setEscolha] = useState<{ de: string; recorte: string } | null>(null);
+  const [aRecortar, setARecortar] = useState(false);
+  const alvo = escolha && escolha.de === foto ? escolha.recorte : foto;
+  const [descarga, setDescarga] = useState(0);
+  useEffect(() => (modoImagem ? aoDescarregar(setDescarga) : undefined), [modoImagem]);
 
   const limpar = () => { setPromo(false); setGratis(false); setBoas(false); setFaixas([]); setCat(""); };
 
@@ -184,13 +192,13 @@ const SearchResults = () => {
   // Analisa a foto assim que os produtos estiverem carregados
   useEffect(() => {
     setAnalise(null); setErroFoto(""); setTipo(""); setSoCor(false);
-    if (!modoImagem || !foto || !products.length) return;
+    if (!modoImagem || !alvo || !products.length) return;
     let vivo = true;
-    analisar(foto, products)
+    analisar(alvo, products)
       .then((a) => { if (vivo) { setAnalise(a); setTipo(a.certo ? a.tipos[0]?.id || "" : ""); } })
       .catch(() => { if (vivo) setErroFoto("Não conseguimos ler esta foto. Tenta outra."); });
     return () => { vivo = false; };
-  }, [modoImagem, foto, products.length]);
+  }, [modoImagem, alvo, products.length]);
 
   const achados = useMemo(() => procurar(products, cats, query), [products, cats, query]);
 
@@ -332,14 +340,21 @@ const SearchResults = () => {
         {modoImagem && foto && (
           <section className="mb-3 p-3 rounded-lg flex gap-3" style={{ background: "#FBF5EC" }}>
             <div className="relative w-[104px] h-[104px] flex-shrink-0 rounded-md overflow-hidden bg-white">
-              <img src={foto} alt="A tua foto" className="w-full h-full object-contain" />
+              <img src={alvo} alt="A tua foto" className="w-full h-full object-contain" />
               {!analise && !erroFoto && <span aria-hidden className="absolute inset-x-0 h-1/3 bg-gradient-to-b from-transparent via-[#E8531F]/60 to-transparent animate-scan-line" />}
             </div>
             <div className="flex-1 min-w-0">
               {erroFoto ? <p className="text-[14px] font-semibold text-red-700">{erroFoto}</p> : !analise ? (
                 <>
                   <p className="text-[15px] font-extrabold text-[#14100c]">A olhar para a tua foto…</p>
-                  <p className="mt-1 text-[12.5px] text-gray-600 leading-snug">Na primeira vez descarregamos o reconhecimento (cerca de 6 MB).</p>
+                  {descarga > 0 && descarga < 1 ? (
+                    <div className="mt-1.5">
+                      <p className="text-[12.5px] text-gray-600 leading-snug">Só na primeira vez (cerca de 25 MB): {Math.round(descarga * 100)}%</p>
+                      <div className="mt-1 h-1.5 rounded-full bg-[#E5DACB] overflow-hidden"><div className="h-full bg-[#E8531F] transition-all" style={{ width: `${descarga * 100}%` }} /></div>
+                    </div>
+                  ) : (
+                    <p className="mt-1 text-[12.5px] text-gray-600 leading-snug">A comparar a forma e a cor com os produtos da loja.</p>
+                  )}
                 </>
               ) : (
                 <>
@@ -351,11 +366,19 @@ const SearchResults = () => {
                   </p>
                 </>
               )}
-              <BotaoFoto label="Trocar de foto" className="mt-2 inline-flex items-center gap-1.5 h-8 px-3 rounded-[4px] bg-white border border-[#E5DACB] text-[12.5px] font-bold text-[#2B1A10]">
-                <Camera className="w-3.5 h-3.5" />Outra foto
-              </BotaoFoto>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button type="button" onClick={() => setARecortar(true)} className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[4px] bg-[#2B1A10] text-[12.5px] font-bold text-white">
+                  <Crop className="w-3.5 h-3.5" />Escolher o objecto
+                </button>
+                <BotaoFoto label="Trocar de foto" className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[4px] bg-white border border-[#E5DACB] text-[12.5px] font-bold text-[#2B1A10]">
+                  <Camera className="w-3.5 h-3.5" />Outra foto
+                </BotaoFoto>
+              </div>
             </div>
           </section>
+        )}
+        {aRecortar && foto && (
+          <Recortar foto={foto} fechar={() => setARecortar(false)} usar={(recorte) => { setEscolha({ de: foto, recorte }); setARecortar(false); }} />
         )}
         {modoImagem && !foto && (
           <div className="py-8 text-center">

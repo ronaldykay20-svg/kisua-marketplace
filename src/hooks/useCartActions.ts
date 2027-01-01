@@ -11,12 +11,14 @@ export const useAddToCart = () => {
 
   return useMutation({
     mutationFn: async ({ productId, quantity, variantId }: { productId: string; quantity: number; variantId?: string }) => {
-      if (!user) throw new Error("Login necessário");
+      // A sessão lida aqui, para valer também logo a seguir a confirmar o número
+      const uid = user?.id ?? (await supabase.auth.getSession()).data.session?.user.id;
+      if (!uid) throw new Error("Login necessário");
 
       const { data: existing } = await supabase
         .from("cart_items")
         .select("id, quantity")
-        .eq("user_id", user.id)
+        .eq("user_id", uid)
         .eq("product_id", productId)
         .maybeSingle();
 
@@ -28,7 +30,7 @@ export const useAddToCart = () => {
         if (error) throw error;
       } else {
         const payload: any = {
-          user_id: user.id,
+          user_id: uid,
           product_id: productId,
           quantity,
         };

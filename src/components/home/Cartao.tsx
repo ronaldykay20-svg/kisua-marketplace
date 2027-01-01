@@ -1,3 +1,4 @@
+import { pedirContacto } from "@/components/auth/CompraRapida";
 import Carro from "@/components/Carro";
 import { useNavigate } from "react-router-dom";
 import { Banknote, Check, Flame, Plus, ShoppingCart, Sparkles, Star, Truck } from "lucide-react";
@@ -17,7 +18,7 @@ export const useComprar = (id: string) => {
   const add = useAddToCart();
   const comprar = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!user) { navigate("/auth"); return; }
+    if (!user) { pedirContacto(navigate, () => add.mutate({ productId: id, quantity: 1 })); return; }
     voarParaCarrinho(e.currentTarget.closest<HTMLElement>("[data-produto]")?.querySelector("img"));
     add.mutate({ productId: id, quantity: 1 });
   };

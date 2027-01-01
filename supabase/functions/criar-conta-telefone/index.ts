@@ -1,5 +1,6 @@
 // SÓ PARA A BASE DE DADOS DE TESTE. Contas por número de telemóvel:
 // pede um código por SMS, cria a conta com o código e repõe a palavra-passe com o código.
+// "comprar" é a entrada rápida: só nome, número e código, sem palavra-passe.
 //
 // O SMS sai pela Ombala (useombala.ao) quando existirem os segredos OMBALA_TOKEN e OMBALA_SENDER.
 // Os números 900 XXX XXX são de ensaio: não há SMS, o código aparece no ecrã.
@@ -49,7 +50,9 @@ async function enviarSms(telefone: string, texto: string): Promise<"enviado" | "
   return "falhou";
 }
 
-async function pedirCodigo(telefone: string, finalidade: "registo" | "reposicao") {
+type Finalidade = "registo" | "reposicao" | "compra";
+
+async function pedirCodigo(telefone: string, finalidade: Finalidade) {
   const existe = await conta(telefone);
   if (finalidade === "registo" && existe?.confirmada) return recusar("Este número já tem conta. Carrega em Entrar.", 409);
   if (finalidade === "reposicao" && !existe) return recusar("Não há conta com este número.", 404);
@@ -93,6 +96,27 @@ async function pedirCodigo(telefone: string, finalidade: "registo" | "reposicao"
   return responder(200, { ok: true });
 }
 
+/** Depois do código certo: cria a conta se não existir e devolve a chave de entrada. */
+async function entrarParaComprar(telefone: string, nome: string) {
+  const email = emailDe(telefone);
+  const numero = `+244${telefone}`;
+  const existe = await conta(telefone);
+  const meta = { full_name: nome, phone: numero };
+  if (!existe) {
+    const { data, error } = await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: meta });
+    if (error) throw error;
+    await admin.from("profiles").update({ phone: numero, full_name: nome }).eq("id", data.user.id);
+  } else if (!existe.confirmada) {
+    const { error } = await admin.auth.admin.updateUserById(existe.id, { email_confirm: true, user_metadata: meta });
+    if (error) throw error;
+    await admin.from("profiles").update({ phone: numero, full_name: nome }).eq("id", existe.id);
+  }
+  // Não se envia email nenhum: só se pede a chave de uso único que abre a sessão
+  const { data, error } = await admin.auth.admin.generateLink({ type: "magiclink", email });
+  if (error) throw error;
+  return responder(200, { ok: true, chave: data.properties.hashed_token });
+}
+
 /** Devolve a resposta de erro, ou null se o código estiver certo (e gasta-o). */
 async function gastarCodigo(telefone: string, finalidade: string, codigo: string) {
   const filtro = { telefone, finalidade };
@@ -120,7 +144,17 @@ Deno.serve(async (req: Request) => {
     if (!/^9\d{8}$/.test(telefone)) return recusar("Número inválido.");
 
     if (accao === "codigo") {
-      return await pedirCodigo(telefone, dados?.finalidade === "reposicao" ? "reposicao" : "registo");
+      const finalidade = String(dados?.finalidade ?? "");
+      return await pedirCodigo(telefone, finalidade === "reposicao" || finalidade === "compra" ? finalidade : "registo");
+    }
+
+    if (accao === "comprar") {
+      const nomeDado = String(dados?.nome ?? "").trim().slice(0, 80);
+      const codigoDado = String(dados?.codigo ?? "");
+      if (nomeDado.length < 2) return recusar("Escreve o teu nome.");
+      if (!/^\d{6}$/.test(codigoDado)) return recusar("O código tem 6 algarismos.");
+      const falha = await gastarCodigo(telefone, "compra", codigoDado);
+      return falha ?? (await entrarParaComprar(telefone, nomeDado));
     }
 
     if (accao !== "registar" && accao !== "repor") return recusar("Pedido não aceite.");
