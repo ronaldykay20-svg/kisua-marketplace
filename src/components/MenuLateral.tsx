@@ -178,7 +178,7 @@ const MenuLateral = ({ fechar, afiliado }: { fechar: () => void; afiliado?: bool
                 <p className="text-[21px] font-extrabold leading-tight truncate" style={TITULO}>Olá, {user ? userDisplayName.split(" ")[0] : "visitante"}</p>
                 <p className="mt-0.5 flex items-center gap-1.5 text-[12.5px]">
                   {user && <Mail className="w-4 h-4 flex-shrink-0" />}
-                  <span className="truncate">{user ? contacto(user.email) : "Entra para veres os teus pedidos."}</span>
+                  <span className="truncate">{user ? contacto(user.email) : "Entra na tua conta."}</span>
                 </p>
               </div>
               <button type="button" onClick={fechar} aria-label="Fechar o menu" className="w-10 h-10 flex-shrink-0 rounded-full bg-[#6E2604]/85 flex items-center justify-center">
@@ -213,8 +213,8 @@ const MenuLateral = ({ fechar, afiliado }: { fechar: () => void; afiliado?: bool
           </div>
 
           <Seccao nome="Explorar" marca="explorar">
-            <div className="rounded-[22px] p-1.5 text-white" style={CASTANHO}>
-              <div className="flex items-center justify-between gap-1 overflow-x-auto scrollbar-hide">
+            <div className="rounded-[22px] px-1 py-1.5 text-white" style={CASTANHO}>
+              <div className="flex flex-wrap items-center gap-x-1 gap-y-1">
                 {explorar.map(({ nome, para, img, Icone, cor }) => (
                   <button key={nome} type="button" onClick={() => ir(para)} className="flex-shrink-0 flex items-center gap-1 h-9 active:opacity-80">
                     {img ? <img src={icone(img)} alt="" className="h-[29px] w-auto" />
