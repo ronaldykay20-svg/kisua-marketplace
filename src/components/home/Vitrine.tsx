@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, Headphones, Plus, ShieldCheck, Truck, Wallet
 import { supabase } from "@/integrations/supabase/client";
 import { useAddToCart } from "@/hooks/useCartActions";
 import { useAuth } from "@/contexts/AuthContext";
+import { useDeviceLayout } from "@/hooks/useDeviceLayout";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Vitrine da página inicial: destaque rotativo, categorias com imagem,
@@ -121,6 +122,70 @@ const Destaque = ({ lojas }: { lojas: Loja[] }) => {
   );
 };
 
+// ── Banner de topo no telemóvel: ecrã inteiro, com dois produtos e preço ──
+const HeroMovel = ({ lojas, products }: { lojas: Loja[]; products: P[] }) => {
+  const navigate = useNavigate();
+  const ref = useRef<HTMLDivElement>(null);
+  const [i, setI] = useState(0);
+  const [parado, setParado] = useState(false);
+
+  useEffect(() => {
+    if (parado || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const t = setTimeout(() => {
+      const el = ref.current;
+      if (el) el.scrollTo({ left: el.clientWidth * ((i + 1) % SLIDES.length), behavior: "smooth" });
+    }, 5000);
+    return () => clearTimeout(t);
+  }, [i, parado]);
+
+  return (
+    <div className="relative" onPointerDown={() => setParado(true)}>
+      <div ref={ref}
+        onScroll={(e) => { const n = Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth); if (n !== i) setI(n); }}
+        className="flex overflow-x-auto snap-x snap-mandatory scrollbar-hide">
+        {SLIDES.map((s, n) => {
+          const loja = lojas.find((l) => l.slug === s.loja);
+          const destaques = products.filter((p) => loja && p.seller_id === loja.id && p.image_url)
+            .sort((a, b) => (b.discount_percent || 0) - (a.discount_percent || 0)).slice(0, 2);
+          const abrir = () => navigate(loja ? `/vendedor/${loja.id}` : "/categorias");
+          return (
+            <div key={s.loja} className="relative flex-shrink-0 w-full snap-start overflow-hidden h-[500px]" style={{ background: s.bg }}>
+              <span aria-hidden className="absolute -right-24 top-16 w-[340px] h-[340px] rounded-full bg-white/10" />
+              <span aria-hidden className="absolute -left-20 bottom-10 w-[260px] h-[260px] rounded-full bg-black/10" />
+              <button onClick={abrir} aria-label={s.cta} className="absolute inset-x-2 top-[104px] h-[180px] flex items-end justify-center gap-1">
+                {s.imgs.map((im, k) => (
+                  <img key={im} src={recorte(im)} alt="" loading={n === 0 ? "eager" : "lazy"}
+                    className="min-w-0 object-contain object-bottom h-full" style={{ width: k === 0 ? "44%" : "28%" }} />
+                ))}
+              </button>
+              <button onClick={abrir} className="absolute left-4 bottom-[52px] w-[44%] text-left">
+                <span className="inline-block px-2.5 py-1 rounded-md text-[12px] font-extrabold text-white" style={{ background: FLAME }}>{s.kicker}</span>
+                <span className="block text-white text-[22px] font-bold leading-[1.12] mt-2" style={display}>{s.title}</span>
+                <span className="inline-flex items-center gap-0.5 mt-2.5 h-9 px-4 rounded-full bg-white text-[13px] font-bold" style={{ color: BROWN }}>
+                  Ver agora <ChevronRight className="w-4 h-4" />
+                </span>
+              </button>
+              <div className="absolute right-3 bottom-[52px] w-[49%] grid grid-cols-2 gap-2">
+                {destaques.map((p) => (
+                  <button key={p.id} onClick={() => navigate(`/produto/${p.id}`)} aria-label={`${p.title}, ${kz(p.price)}`} className="relative rounded-lg bg-white p-1">
+                    <img src={p.image_url!} alt="" loading={n === 0 ? "eager" : "lazy"} className="w-full aspect-[3/4] object-contain" />
+                    <span className="block text-center text-[12px] font-extrabold whitespace-nowrap" style={{ color: FLAME }}>{kz(p.price)}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="absolute inset-x-0 bottom-[30px] flex justify-center gap-1.5 pointer-events-none">
+        {SLIDES.map((s, n) => (
+          <span key={s.loja} className="h-1.5 rounded-full bg-white transition-all duration-300" style={{ width: n === i ? 20 : 6, opacity: n === i ? 1 : 0.55 }} />
+        ))}
+      </div>
+    </div>
+  );
+};
+
 // ── Cabeçalho de secção ──────────────────────────────────────────────────
 const Titulo = ({ children, img, onMore, more = "Ver tudo" }: { children: React.ReactNode; img?: string | null; onMore?: () => void; more?: string }) => (
   <div className="flex items-center justify-between gap-3 mb-3">
@@ -183,6 +248,7 @@ const TEMAS = [
 
 const Vitrine = () => {
   const navigate = useNavigate();
+  const movel = useDeviceLayout() === "mobile";
   const { data, isError, refetch } = useVitrine();
   const { products = [], cats = [], lojas = [] } = data || {};
 
@@ -214,10 +280,26 @@ const Vitrine = () => {
   );
 
   return (
+    <>
+    {movel && (
+      <>
+        <HeroMovel lojas={lojas} products={products} />
+        <div className="relative z-10 -mt-5 rounded-t-3xl bg-background px-3 pt-3">
+          <div className="grid grid-cols-2 rounded-xl bg-[#fdf3e3] divide-x divide-[#ead9bd] py-2.5">
+            {[[Truck, "Entrega em todo o país", "Frete calculado no pedido"], [Wallet, "Pague na entrega", "Ou por telemóvel"]].map(([Icon, t, sub]: any) => (
+              <div key={t} className="px-3 min-w-0">
+                <span className="flex items-center gap-1.5 text-[12.5px] font-bold leading-tight" style={{ color: BROWN }}><Icon className="w-4 h-4 flex-shrink-0" style={{ color: FLAME }} />{t}</span>
+                <span className="block text-[11.5px] text-[#75665a] mt-0.5">{sub}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </>
+    )}
     <div className="px-3 md:px-0 pt-2 md:pt-4">
       <p className="text-center text-[12px] text-[#6b4a32] bg-[#fdf3e3] rounded-lg py-1.5 px-3 mb-2.5">Site de teste: lojas, fotos e preços de exemplo</p>
 
-      <Destaque lojas={lojas} />
+      {!movel && <Destaque lojas={lojas} />}
 
       <section className="mt-3 md:mt-6" aria-label="Categorias">
         <div className="grid grid-rows-2 grid-flow-col auto-cols-[92px] md:grid-rows-none md:grid-flow-row md:grid-cols-8 md:auto-cols-auto gap-x-2.5 gap-y-3 md:gap-4 overflow-x-auto scrollbar-hide -mx-3 px-3 md:mx-0 md:px-0">
@@ -232,7 +314,7 @@ const Vitrine = () => {
         </div>
       </section>
 
-      <section className="mt-3 md:mt-8 grid grid-cols-2 md:grid-cols-4 gap-x-3 gap-y-2.5 rounded-2xl bg-[#F7F0E6] p-3.5 md:p-5">
+      <section className="hidden md:grid mt-3 md:mt-8 grid-cols-2 md:grid-cols-4 gap-x-3 gap-y-2.5 rounded-2xl bg-[#F7F0E6] p-3.5 md:p-5">
         {[[Truck, "Entrega em todo o país"], [Wallet, "Pagamento na entrega"], [ShieldCheck, "Compra segura"], [Headphones, "Central de ajuda"]].map(([Icon, t]: any) => (
           <div key={t} className="flex items-center gap-2 text-[13px] md:text-[15px] font-semibold leading-tight" style={{ color: BROWN }}>
             <Icon className="w-5 h-5 flex-shrink-0" style={{ color: FLAME }} />{t}
@@ -281,6 +363,7 @@ const Vitrine = () => {
         </section>
       ))}
     </div>
+    </>
   );
 };
 

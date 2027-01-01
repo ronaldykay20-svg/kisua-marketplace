@@ -12,6 +12,7 @@ import { fileToImageSearchPayload } from "@/lib/photoSearch";
 import iconMenu from "@/assets/navbar/icon-menu.webp";
 import iconBell from "@/assets/navbar/icon-bell.webp";
 import zanguLogo from "@/assets/navbar/zangu-logo.webp";
+import HomeHeaderMovel from "@/components/home/HomeHeaderMovel";
 
 // Reserva pra quando uma categoria não tem foto própria nem uma estática
 // correspondente — sem isto, <img src=""> mostra um ícone de imagem
@@ -270,6 +271,16 @@ const Navbar = () => {
 
   return (
     <>
+      {location.pathname === "/" ? (
+        <HomeHeaderMovel
+          logo={logoUrl || zanguLogo}
+          unread={unread}
+          cartCount={cartCount}
+          onMenu={() => { setMenuOpen(!menuOpen); setNotifOpen(false); }}
+          onBell={() => { if (!user) { navigate("/auth"); return; } setNotifOpen(!notifOpen); setMenuOpen(false); }}
+          onSearch={(q) => navigate(`/pesquisa?q=${encodeURIComponent(q)}`)}
+        />
+      ) : (
       <nav className={navPositionClass} style={navbarStyle}>
         <div style={{ paddingLeft: "max(12px, env(safe-area-inset-left))", paddingRight: "max(12px, env(safe-area-inset-right))" }}>
 
@@ -593,6 +604,7 @@ const Navbar = () => {
 
         </div>
       </nav>
+      )}
 
       <style>{`
         @keyframes pulse {
