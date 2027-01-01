@@ -2,7 +2,7 @@
 export type TipoCarro = "carrinho" | "juntar" | "junto" | "activo" | "vazio" | "cheio";
 
 const Carro = ({ tipo = "carrinho", className = "h-6" }: { tipo?: TipoCarro; className?: string }) => (
-  <img src={`/carrinho/${tipo}.webp`} alt="" aria-hidden draggable={false} className={`w-auto max-w-none select-none pointer-events-none ${className}`} />
+  <img src={`/icones-carrinho/${tipo}.webp`} alt="" aria-hidden draggable={false} className={`w-auto max-w-none select-none pointer-events-none ${className}`} />
 );
 
 export default Carro;

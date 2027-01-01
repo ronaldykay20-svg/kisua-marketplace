@@ -15,7 +15,6 @@ const ESTILO = `
 @keyframes zg-entrar { from { opacity: 0; transform: translateY(24px) scale(.92) } to { opacity: 1; transform: none } }
 @keyframes zg-cair { from { opacity: 1; transform: translateY(-20px) rotate(0) } to { opacity: 0; transform: translateY(330px) rotate(540deg) } }
 @keyframes zg-tampa { to { transform: translate(14px,-30px) rotate(22deg) } }
-@keyframes zg-chuva { from { transform: translate3d(0,-14vh,0) rotate(0) } to { transform: translate3d(var(--dx),112vh,0) rotate(var(--giro)) } }
 @keyframes zg-saltar { 0%,100% { translate: 0 0 } 50% { translate: 0 -11px } }
 @keyframes zg-onda { from { transform: scale(1); opacity: .75 } to { transform: scale(1.75); opacity: 0 } }
 @media (prefers-reduced-motion: reduce) { .zg-anima, .zg-anima * { animation: none !important } }
@@ -34,53 +33,6 @@ const Caixa = ({ aberta = false, className = "" }: { aberta?: boolean; className
 );
 
 const CORES = ["#F97316", "#E62E3C", "#FFD24A", "#0053E2", "#1F9360"];
-
-// Presentes e papelinhos a cair quando a página inicial abre. Quem tocar num
-// presente abre-o. Cai uma vez por cada abertura do site.
-let jaChoveu = false;
-const DURA = 5200;
-
-const Chuva = ({ onApanhar }: { onApanhar: () => void }) => {
-  const decidiu = !!useEscolhas(); // nunca por cima do aviso de cookies
-  const [cair, setCair] = useState(false);
-
-  useEffect(() => {
-    if (jaChoveu || !decidiu || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const t = window.setTimeout(() => { jaChoveu = true; setCair(true); }, 500);
-    return () => window.clearTimeout(t);
-  }, [decidiu]);
-
-  useEffect(() => {
-    if (!cair) return;
-    const t = window.setTimeout(() => setCair(false), DURA);
-    return () => window.clearTimeout(t);
-  }, [cair]);
-
-  if (!cair) return null;
-
-  const queda = (i: number, atraso: number, tempo: number) => ({
-    left: `${(i * 37 + 7) % 92}%`,
-    animation: `zg-chuva ${tempo}s ${atraso}s cubic-bezier(.35,.1,.6,.9) both`,
-    "--dx": `${((i % 5) - 2) * 22}px`,
-    "--giro": `${(i % 2 ? 1 : -1) * (180 + (i % 4) * 90)}deg`,
-  }) as React.CSSProperties;
-
-  return (
-    <div className="zg-anima fixed inset-0 z-[50] overflow-hidden pointer-events-none">
-      <style>{ESTILO}</style>
-      {Array.from({ length: 30 }, (_, i) => (
-        <span key={i} aria-hidden className="absolute top-0 w-2 h-3.5 rounded-[1px]"
-          style={{ ...queda(i + 3, (i % 10) * 0.14, 2.4 + (i % 4) * 0.35), background: CORES[i % CORES.length] }} />
-      ))}
-      {Array.from({ length: 9 }, (_, i) => (
-        <button key={i} type="button" onClick={onApanhar} aria-label="Apanhar o presente" className="absolute top-0 p-1 pointer-events-auto"
-          style={queda(i * 3 + 1, (i % 5) * 0.28, 3 + (i % 3) * 0.4)}>
-          <Caixa className={i % 3 === 0 ? "w-[52px] h-[52px]" : "w-[38px] h-[38px]"} />
-        </button>
-      ))}
-    </div>
-  );
-};
 
 // A janela do presente. Também é usada no painel do administrador para ver
 // como fica antes de guardar.
@@ -181,7 +133,7 @@ const Presentes = () => {
           <span aria-hidden className="absolute inset-0 rounded-full border-[3px] border-[#F97316] pointer-events-none" style={{ animation: "zg-onda 1.6s ease-out infinite" }} />
           <button aria-label="Abrir presente" style={{ animation: "zg-saltar 1.8s ease-in-out infinite" }} onPointerDown={baixar} onPointerMove={mover} onPointerUp={largar} onPointerCancel={() => { arrasto.current = null; }}
             onClick={(e) => { if (e.detail === 0) setJanela(true); }}
-            className="relative touch-none block w-[62px] h-[62px] rounded-full bg-white shadow-[0_6px_18px_rgba(61,28,8,0.35)] border-2 border-[#F97316]">
+            className="relative touch-none block w-12 h-12 rounded-full bg-white shadow-[0_6px_18px_rgba(61,28,8,0.35)] border-2 border-[#F97316]">
             <span className="block" style={{ animation: "zg-abanar 3s infinite" }}><Caixa className="w-full h-full p-1.5" /></span>
           </button>
           <button aria-label="Esconder o presente" onClick={() => { gravar("presente_escondido", hoje()); setEscondida(true); }}
@@ -190,7 +142,6 @@ const Presentes = () => {
           </button>
         </div>
       )}
-      {c.chuva && pathname === "/" && !janela && !verHistoria && <Chuva onApanhar={() => setJanela(true)} />}
       {janela && <JanelaPresente c={c} onFechar={() => setJanela(false)} onIr={(para) => {
         setJanela(false);
         if (/^https?:\/\//i.test(para)) window.open(para, "_blank", "noopener"); else navigate(para);

@@ -460,8 +460,8 @@ const DesktopNavbar = () => {
                 </button>
               </div>
             </div>
-            <div className="flex-shrink-0 w-px mx-3 self-stretch" style={{ background: "rgba(74,46,10,0.18)" }} />
-            <div className="flex-shrink-0 flex items-center gap-1">
+            <div className="flex-shrink-0 w-px mx-3 self-stretch lg:hidden" style={{ background: "rgba(74,46,10,0.18)" }} />
+            <div className="flex-shrink-0 flex items-center gap-1 lg:hidden">
               {quickLinks.map(link => {
                 const isLive = link.path === "/live";
                 return (
@@ -499,22 +499,6 @@ const DesktopNavbar = () => {
               </button>
             );
           })}
-          <div className="ml-auto flex items-center gap-3 text-xs" style={{ color: sandDark }}>
-            {quickLinks.map(l => {
-              const isLive = l.path === "/live";
-              return (
-                <button key={l.label} onClick={() => navigate(l.path)} className="relative flex items-center gap-1 hover:underline transition" style={{ color: sandDark }}>
-                  <l.icon className="w-3 h-3" />
-                  {l.label}
-                  {isLive && liveCount > 0 && (
-                    <span className="ml-0.5 min-w-[14px] h-[14px] rounded-full text-white text-[8px] font-black flex items-center justify-center px-0.5" style={{ background: "#E53935" }}>
-                      {liveCount > 9 ? "9+" : liveCount}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
         </div>
       </div>
     </header>

@@ -41,7 +41,7 @@ export const useAddToCart = () => {
       queryClient.invalidateQueries({ queryKey: ["cart"] });
       queryClient.invalidateQueries({ queryKey: ["cart_count"] });
       toast.success("Adicionado ao carrinho!", {
-        icon: createElement("img", { src: "/carrinho/junto.webp", alt: "", className: "h-6 w-auto max-w-none" }),
+        icon: createElement("img", { src: "/icones-carrinho/junto.webp", alt: "", className: "h-6 w-auto max-w-none" }),
         classNames: { icon: "!w-7 !h-6 !mr-1" },
       });
       trackEvent("add_to_cart", { productId: variables.productId, metadata: { quantity: variables.quantity } });

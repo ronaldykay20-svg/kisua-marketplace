@@ -17,7 +17,7 @@ const AdminPresentesTab = () => {
 
   const mudar = <K extends keyof ConfigPresentes>(k: K, v: ConfigPresentes[K]) => setC({ ...c, [k]: v });
   const gravar = (novo: ConfigPresentes) => guardar.mutate({ key: CHAVE_PRESENTES, value: JSON.stringify(novo) });
-  const interruptor = (k: "caixa" | "janela" | "chuva", titulo: string, ajuda: string) => (
+  const interruptor = (k: "caixa" | "janela", titulo: string, ajuda: string) => (
     <label className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card p-3 cursor-pointer">
       <span>
         <span className="block text-sm font-bold">{titulo}</span>
@@ -38,7 +38,6 @@ const AdminPresentesTab = () => {
     <div className="space-y-3 max-w-xl">
       {interruptor("caixa", "Caixa de presente no ecrã", "Fica a flutuar na página inicial e nos departamentos.")}
       {interruptor("janela", "Janela que aparece sozinha", "Aparece uma vez por dia a cada visitante.")}
-      {interruptor("chuva", "Presentes a cair", "Caem durante uns segundos quando a página inicial abre.")}
       <label className="block">
         <span className="block text-xs font-bold mb-1">Segundos até a janela aparecer</span>
         <input type="number" min={1} max={120} value={c.espera} onChange={(e) => mudar("espera", Number(e.target.value))} className="w-28 h-11 rounded-md border border-border bg-card px-3 text-base" />
@@ -53,7 +52,7 @@ const AdminPresentesTab = () => {
           {guardar.isPending ? "A guardar…" : "Guardar"}
         </button>
         <button onClick={() => setVer(true)} className="h-11 px-5 rounded-md border border-border text-sm font-bold">Ver como fica</button>
-        <button onClick={() => { const novo = { ...c, caixa: false, janela: false, chuva: false }; setC(novo); gravar(novo); }} className="h-11 px-4 rounded-md text-sm font-bold text-destructive">
+        <button onClick={() => { const novo = { ...c, caixa: false, janela: false }; setC(novo); gravar(novo); }} className="h-11 px-4 rounded-md text-sm font-bold text-destructive">
           Desligar tudo
         </button>
       </div>
