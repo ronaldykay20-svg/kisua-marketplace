@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { ArrowDown, Banknote, Flame, Plus, ShoppingCart, Sparkles, Star, Truck } from "lucide-react";
+import { Banknote, Flame, ShoppingCart, Sparkles, Star, Truck } from "lucide-react";
 import { useAddToCart } from "@/hooks/useCartActions";
 import { useAuth } from "@/contexts/AuthContext";
 import Coracao from "@/components/home/Coracao";
@@ -18,7 +18,7 @@ export const useComprar = (id: string) => {
     if (!user) { navigate("/auth"); return; }
     add.mutate({ productId: id, quantity: 1 });
   };
-  return { comprar, ocupado: add.isPending };
+  return { comprar, ocupado: add.isPending, feito: add.isSuccess };
 };
 
 const abrirComTecla = (abrir: () => void) => (e: React.KeyboardEvent) => {
@@ -29,47 +29,6 @@ const Estrelas = ({ p }: { p: P }) =>
   p.total_reviews && p.rating ? (
     <span className="whitespace-nowrap"><span style={{ color: "#F5A623" }}>★</span> {Number(p.rating).toFixed(1)} <span style={{ color: LINK }}>({p.total_reviews})</span></span>
   ) : null;
-
-// ── Cartão das filas: sem moldura, etiqueta por cima da foto, botão por baixo
-const CartaoFila = ({ p }: { p: P }) => {
-  const navigate = useNavigate();
-  const { comprar, ocupado } = useComprar(p.id);
-  const abrir = () => navigate(`/produto/${p.id}`);
-  const desc = p.discount_percent || 0;
-  return (
-    <div role="link" tabIndex={0} onClick={abrir} onKeyDown={abrirComTecla(abrir)}
-      className="flex-shrink-0 w-[166px] md:w-[206px] snap-start cursor-pointer flex flex-col">
-      <div className="h-[28px] flex items-end mb-1">
-        {desc >= 20 ? (
-          <span className="inline-flex items-center gap-1 h-6 px-2 rounded text-[12px] font-extrabold text-white" style={{ background: "#CB3230" }}><ArrowDown className="w-3.5 h-3.5" />Baixou</span>
-        ) : desc > 0 ? (
-          <span className="inline-flex items-center h-6 px-2 rounded border text-[12px] font-bold" style={{ borderColor: "#1D4F91", color: "#1D4F91" }}>Preço reduzido</span>
-        ) : (
-          <span className="inline-flex items-center gap-1 h-6 px-2 rounded text-[12px] font-extrabold" style={{ background: selo(p).fundo, color: selo(p).ponta }}>
-            {(p.sales_count || 0) >= 300 ? "Mais vendido" : p.total_reviews && (p.rating || 0) >= 4.5 ? "Bem avaliado" : p.zonaGratis ? "Entrega grátis" : p.sales_count ? "Pague na entrega" : "Novo"}
-          </span>
-        )}
-      </div>
-      <div className="relative aspect-square">
-        <img src={p.image_url || "/placeholder.svg"} alt={p.title} loading="lazy" draggable={false} className="w-full h-full object-contain mix-blend-multiply" />
-        <Coracao id={p.id} titulo={p.title} className="top-1 right-1" />
-      </div>
-      <button onClick={comprar} disabled={ocupado} aria-label={`Adicionar ${p.title} ao carrinho`}
-        className="self-start mt-2 inline-flex items-center gap-1 h-9 px-4 rounded-full border border-[#2b2b2b] bg-white text-[13.5px] font-bold text-[#1a1a1a] active:scale-95 transition-transform">
-        <Plus className="w-4 h-4" />Adicionar
-      </button>
-      <p className="mt-2 flex items-baseline gap-x-1.5 flex-wrap leading-tight">
-        <span className="text-[18px] font-extrabold whitespace-nowrap" style={{ color: desc ? VERDE : "#111" }}>
-          {!!desc && <span className="text-[14px]">Agora </span>}{kz(p.price)}
-        </span>
-        {!!p.old_price && <span className="text-[12.5px] text-gray-500 line-through whitespace-nowrap">{kz(p.old_price)}</span>}
-      </p>
-      <h3 className="mt-1 text-[13.5px] leading-snug text-gray-800 line-clamp-2">{p.title}</h3>
-      <p className="mt-1 text-[11.5px] leading-tight text-gray-500"><Estrelas p={p} /></p>
-      {p.zonaGratis && <p className="mt-0.5 text-[12px] font-extrabold leading-tight text-[#158A4A]">Entrega grátis {p.zonaGratis.charAt(0).toLowerCase() + p.zonaGratis.slice(1)}</p>}
-    </div>
-  );
-};
 
 // ── Cartão da grelha: todos têm a barra de preço com a ponta em diagonal.
 // A ponta diz o que o produto tem de melhor: desconto, entrega grátis,
@@ -128,6 +87,6 @@ const CartaoGrelha = ({ p }: { p: P }) => {
   );
 };
 
-const Cartao = ({ p, grelha = false }: { p: P; grelha?: boolean }) => (grelha ? <CartaoGrelha p={p} /> : <CartaoFila p={p} />);
+const Cartao = ({ p }: { p: P; grelha?: boolean }) => <CartaoGrelha p={p} />;
 
 export default Cartao;
