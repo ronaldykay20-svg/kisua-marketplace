@@ -379,7 +379,7 @@ const SearchResults = () => {
               <div className="flex items-center justify-between gap-3 mb-2">
                 <h1 className="min-w-0 truncate text-[20px] md:text-[26px] font-extrabold text-[#14100c]" style={display}>{query || "Produtos"}</h1>
                 <div className="flex flex-shrink-0 text-[13px] font-bold border-b border-[#E5DACB]">
-                  {([["produtos", `Produtos ${base.length}`], ["lojas", `Lojas ${lojas.length}`]] as const).map(([id, t]) => (
+                  {([["produtos", data ? `Produtos ${base.length}` : "Produtos"], ["lojas", data ? `Lojas ${lojas.length}` : "Lojas"]] as const).map(([id, t]) => (
                     <button key={id} onClick={() => setAba(id)} aria-pressed={aba === id} className="px-2.5 h-8 border-b-[3px] -mb-px" style={{ borderColor: aba === id ? "#E8531F" : "transparent", color: aba === id ? BROWN : "#8a7d72" }}>{t}</button>
                   ))}
                 </div>
