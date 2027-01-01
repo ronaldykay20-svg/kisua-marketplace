@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import Listagem, { type Grupo } from "@/components/category/Listagem";
 import Cartao from "@/components/home/Cartao";
-import { useVitrine, recorte, kz, type Cat, type P } from "@/components/home/dados";
+import { useVitrine, useCatalogo, recorte, kz, type Cat, type P } from "@/components/home/dados";
 import { DEPARTAMENTOS } from "@/lib/departamentos";
 
 // Página de todas as categorias. No telemóvel: as categorias numa coluna à
@@ -40,6 +40,7 @@ const Categorias = () => {
   const [procura, setProcura] = useState("");
   const { hash } = useLocation();
   const { data, isLoading, isError, refetch } = useVitrine();
+  const { products } = useCatalogo(data);
   const { data: idsPatrocinados } = usePatrocinados();
 
   const maes = useMemo(() => {
@@ -47,14 +48,14 @@ const Categorias = () => {
     return data.cats.filter((c) => !c.parent_id).map((m) => {
       const todasFilhas = data.cats.filter((c) => c.parent_id === m.id);
       const ids = new Set([m.id, ...todasFilhas.map((c) => c.id)]);
-      const produtos = data.products.filter((p) => p.category_id && ids.has(p.category_id));
+      const produtos = products.filter((p) => p.category_id && ids.has(p.category_id));
       const filhas = todasFilhas.filter((c) => produtos.some((p) => p.category_id === c.id))
         .map((c) => ({ c, img: c.image_url || produtos.find((p) => p.category_id === c.id)?.image_url || null }));
       const dep = DEPARTAMENTOS.find((d) => d.slug === m.slug);
       const maisPedidos = [...produtos].sort((a, b) => (b.sales_count || 0) - (a.sales_count || 0)).slice(0, 6);
       return { m, ids, produtos, filhas, dep, maisPedidos, para: dep ? `/departamento/${m.slug}` : `/categoria/${m.slug}` };
     }).filter((x) => x.produtos.length > 0);
-  }, [data]);
+  }, [data, products]);
 
   const grupos: Grupo[] = useMemo(
     () => maes.map((x) => ({ id: x.m.id, nome: x.m.name, tem: (p: P) => !!p.category_id && x.ids.has(p.category_id) })),
@@ -74,7 +75,7 @@ const Categorias = () => {
     novo.set("ver", slug);
     setSp(novo, { replace: true });
   };
-  const patrocinados = (idsPatrocinados || []).map((id) => data?.products.find((p) => p.id === id)).filter(Boolean) as P[];
+  const patrocinados = (idsPatrocinados || []).map((id) => products.find((p) => p.id === id)).filter(Boolean) as P[];
 
   const procurar = (e: React.FormEvent) => {
     e.preventDefault();
@@ -173,7 +174,7 @@ const Categorias = () => {
         </section>
       )}
 
-      {data && data.products.length > 0 && (
+      {data && products.length > 0 && (
         <>
           <div id="todos" className="mt-6 mb-1 flex items-center justify-between gap-3 scroll-mt-28">
             <h2 className="text-[19px] md:text-[23px] font-extrabold text-[#2B1A10]">Todos os produtos</h2>
@@ -181,7 +182,7 @@ const Categorias = () => {
               <Trophy className="w-4 h-4" /> Campeões
             </Link>
           </div>
-          <Listagem products={data.products} lojas={data.todas} grupos={grupos} rotuloGrupo="Categoria" />
+          <Listagem products={products} lojas={data.todas} grupos={grupos} rotuloGrupo="Categoria" />
         </>
       )}
     </div>

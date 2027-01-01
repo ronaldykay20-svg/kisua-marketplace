@@ -4,7 +4,7 @@ import Historias from "@/components/home/Historias";
 import Montras from "@/components/home/Montras";
 import Listagem, { type Grupo } from "@/components/category/Listagem";
 import Subcategorias from "@/components/category/Subcategorias";
-import { useVitrine, recorte } from "@/components/home/dados";
+import { useVitrine, useCatalogo, recorte } from "@/components/home/dados";
 import { DEPARTAMENTOS } from "@/lib/departamentos";
 
 // Página de um departamento: todas as lojas, empresas e vendedores que têm
@@ -13,6 +13,7 @@ const Departamento = () => {
   const { slug } = useParams();
   const navigate = useNavigate();
   const { data, isLoading, isError, refetch } = useVitrine();
+  const catalogo = useCatalogo(data);
   const dep = DEPARTAMENTOS.find((d) => d.slug === slug);
 
   const v = useMemo(() => {
@@ -20,7 +21,7 @@ const Departamento = () => {
     const mae = data.cats.find((c) => c.slug === dep.slug);
     const cats = data.cats.filter((c) => mae && c.parent_id === mae.id);
     const ids = new Set([...cats.map((c) => c.id), ...(mae ? [mae.id] : [])]);
-    const products = data.products.filter((p) => p.category_id && ids.has(p.category_id));
+    const products = catalogo.products.filter((p) => p.category_id && ids.has(p.category_id));
     const lojas = data.todas
       .map((l) => {
         const meus = products.filter((p) => (l.empresa ? p.company_id : p.seller_id) === l.id);
@@ -30,7 +31,7 @@ const Departamento = () => {
       .sort((a, b) => b.n - a.n);
     const subs = cats.filter((c) => products.some((p) => p.category_id === c.id));
     return { products, lojas, subs };
-  }, [data, dep]);
+  }, [data, dep, catalogo.products]);
 
   const grupos: Grupo[] = useMemo(
     () => (v?.subs || []).map((c) => ({ id: c.id, nome: c.name, tem: (p) => p.category_id === c.id })),

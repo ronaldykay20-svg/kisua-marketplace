@@ -4,7 +4,7 @@ import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Camera, ChevronDown, Crop, LayoutGrid, List, Plus, Search, ShoppingCart, Star, X } from "lucide-react";
 import Cartao, { useComprar } from "@/components/home/Cartao";
 import BotaoFoto from "@/components/BotaoFoto";
-import { useVitrine, kz, semExemplo, paginaLoja, type P, type Loja } from "@/components/home/dados";
+import { useVitrine, useCatalogo, kz, semExemplo, paginaLoja, type P, type Loja } from "@/components/home/dados";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -148,7 +148,8 @@ const SearchResults = () => {
     : noSite.startsWith("/") && !noSite.startsWith("//") ? noSite : "";
 
   const { data, isError, refetch } = useVitrine();
-  const { products = [], cats = [], todas = [] } = data || {};
+  const { cats = [], todas = [] } = data || {};
+  const { products, completo } = useCatalogo(data);
   const { user } = useAuth();
   const { data: noCarrinho = 0 } = useQuery({
     queryKey: ["cart_count", user?.id],
@@ -192,13 +193,13 @@ const SearchResults = () => {
   // Analisa a foto assim que os produtos estiverem carregados
   useEffect(() => {
     setAnalise(null); setErroFoto(""); setTipo(""); setSoCor(false);
-    if (!modoImagem || !alvo || !products.length) return;
+    if (!modoImagem || !alvo || !completo || !products.length) return;
     let vivo = true;
     analisar(alvo, products)
       .then((a) => { if (vivo) { setAnalise(a); setTipo(a.certo ? a.tipos[0]?.id || "" : ""); } })
       .catch(() => { if (vivo) setErroFoto("Não conseguimos ler esta foto. Tenta outra."); });
     return () => { vivo = false; };
-  }, [modoImagem, alvo, products.length]);
+  }, [modoImagem, alvo, completo, products.length]);
 
   const achados = useMemo(() => procurar(products, cats, query), [products, cats, query]);
 
@@ -270,7 +271,7 @@ const SearchResults = () => {
   const maisVendidos = useMemo(() => [...products].sort((a, b) => (b.sales_count || 0) - (a.sales_count || 0)).slice(0, 8), [products]);
   const recentes = !query && !modoImagem ? [...new Set(getSearchQueries())].slice(0, 8) : [];
   const inicio = !query && !modoImagem && !condicao;
-  const aCarregar = !data || (modoImagem && !!foto && !analise && !erroFoto);
+  const aCarregar = !completo || (modoImagem && !!foto && !analise && !erroFoto);
   const filtrosLigados = promo || gratis || boas || faixas.length > 0 || !!cat;
   const nomeDoTipo = analise?.tipos.find((t) => t.id === tipo)?.nome;
   const primeiros = filtrados.slice(0, Math.min(visiveis, 6)), resto = filtrados.slice(6, visiveis);

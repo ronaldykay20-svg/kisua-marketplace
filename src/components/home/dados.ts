@@ -19,7 +19,10 @@ export interface Loja {
   is_featured: boolean | null; is_verified: boolean | null; empresa?: boolean;
 }
 
-export interface Vitrine { products: P[]; cats: Cat[]; lojas: Loja[]; todas: Loja[] }
+export interface Vitrine {
+  products: P[]; cats: Cat[]; lojas: Loja[]; todas: Loja[];
+  parcial?: boolean; // há mais produtos na base do que os da montra
+}
 
 export const kz = (n: number) => `${Number(n).toLocaleString("pt-PT", { useGrouping: "always" } as any).replace(/[.\u00a0\u202f]/g, " ")} Kz`;
 export const recorte = (n: string) => `/teste/recortes/${n}.webp`;
@@ -28,7 +31,7 @@ export const paginaLoja = (l: Loja) => (l.empresa ? `/empresa/${l.id}` : `/vende
 
 // A última vitrine fica guardada no telemóvel: na visita seguinte a página
 // aparece logo, e só depois confirma na base se algo mudou.
-const GUARDA = "zangu_vitrine_1";
+const GUARDA = "zangu_vitrine_2";
 function lerGuardada(): { t: number; d: any } | null {
   try {
     const x = JSON.parse(localStorage.getItem(GUARDA) || "null");
@@ -37,7 +40,31 @@ function lerGuardada(): { t: number; d: any } | null {
 }
 
 const COLUNAS = "id,title,price,old_price,discount_percent,image_url,category_id,seller_id,company_id,rating,total_reviews,free_shipping,free_shipping_scope,free_shipping_province_id,stock,sales_count,condition";
-const LIMITE = 600;
+const LIMITE = 900;
+export const POR_LOJA = 80;
+const VAZIO: P[] = [];
+
+// A montra leva no máximo POR_LOJA de cada loja, à vez, para uma loja muito
+// grande não tapar as outras. Sem a função na base, ficam os mais recentes.
+const produtosDaMontra = async () => {
+  const r: any = await (supabase as any).rpc("zg_vitrine", { por_loja: POR_LOJA }).select(COLUNAS);
+  if (!r.error) return r;
+  return supabase.from("products").select(COLUNAS)
+    .eq("is_active", true).order("created_at", { ascending: false }).order("id").limit(LIMITE);
+};
+
+// Todos os produtos à venda, aos bocados de mil.
+const todosOsProdutos = async () => {
+  const linhas: any[] = [];
+  for (let de = 0; de < 8000; de += 1000) {
+    const r = await supabase.from("products").select(COLUNAS)
+      .eq("is_active", true).order("created_at", { ascending: false }).order("id").range(de, de + 999);
+    if (r.error) throw r.error;
+    linhas.push(...r.data);
+    if (r.data.length < 1000) break;
+  }
+  return linhas;
+};
 
 // Miniaturas de 480px das fotos de capa (se falhar, usa-se a grande).
 // Só as das fotos guardadas no nosso lado: os produtos importados já trazem a
@@ -72,8 +99,7 @@ export const useVitrine = () => {
     initialDataUpdatedAt: guardada?.t,
     queryFn: async (): Promise<Vitrine> => {
       const [p, c, s, e, pr, m] = await Promise.all([
-        supabase.from("products").select(COLUNAS)
-          .eq("is_active", true).order("created_at", { ascending: false }).order("id").limit(LIMITE),
+        produtosDaMontra(),
         supabase.from("categories").select("id,name,slug,image_url,color,parent_id").eq("is_active", true).order("sort_order"),
         supabase.from("sellers").select("id,name,slug,logo_url,cover_url,is_featured,is_verified")
           .eq("is_active", true).order("featured_order"),
@@ -85,7 +111,10 @@ export const useVitrine = () => {
       const vendedores = (s.data || []) as Loja[];
       const empresas = ((e.data || []) as Loja[]).map((x) => ({ ...x, empresa: true }));
       const products = preparar((p.data || []) as any[], (pr.data || []) as any[], (m.data || []) as any[]);
+      const porLoja = new Map<string, number>();
+      products.forEach((x) => { const k = x.seller_id || x.company_id || ""; porLoja.set(k, (porLoja.get(k) || 0) + 1); });
       const vitrine: Vitrine = {
+        parcial: products.length >= LIMITE || [...porLoja.values()].some((n) => n >= POR_LOJA),
         products,
         cats: (c.data || []) as Cat[],
         lojas: vendedores.filter((l) => l.is_featured),
@@ -128,11 +157,33 @@ export const useProdutosDaLoja = (coluna: "seller_id" | "company_id", id: string
     },
   });
 
+// Tudo o que há à venda: para pesquisar e para as páginas que listam
+// produtos. Enquanto a montra tiver tudo, usa-a; senão pede o resto à base.
+export const useCatalogo = (vitrine: Vitrine | undefined) => {
+  const { data, isError } = useQuery({
+    queryKey: ["catalogo"],
+    enabled: !!vitrine?.parcial,
+    staleTime: 1000 * 60 * 10,
+    queryFn: async () => {
+      const [p, pr, m] = await Promise.all([
+        todosOsProdutos(),
+        (supabase as any).from("provinces").select("id,name"),
+        pedirMiniaturas(),
+      ]);
+      return preparar(p, (pr.data || []) as any[], (m.data || []) as any[]);
+    },
+  });
+  return {
+    products: (vitrine?.parcial && data) || vitrine?.products || VAZIO,
+    completo: !!vitrine && (!vitrine.parcial || !!data || isError),
+  };
+};
+
 // Os produtos de uma ou várias categorias. Enquanto o site for pequeno já vêm
 // todos na vitrine; quando passar do limite dela, pede-os à base, para não
 // faltar nenhum.
 export const useProdutosDe = (vitrine: Vitrine | undefined, ids: string[]) => {
-  const cheia = (vitrine?.products.length || 0) >= LIMITE;
+  const cheia = !!vitrine?.parcial;
   const chave = ids.join(",");
   const daVitrine = useMemo(
     () => (vitrine?.products || []).filter((p) => p.category_id && chave.split(",").includes(p.category_id)),

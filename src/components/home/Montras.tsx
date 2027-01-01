@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { BadgeCheck } from "lucide-react";
 import { useArrasto } from "@/hooks/useArrasto";
-import { kz, semExemplo, paginaLoja, type Loja, type P } from "@/components/home/dados";
+import { kz, semExemplo, paginaLoja, POR_LOJA, type Loja, type P } from "@/components/home/dados";
 
 // Montra de cada loja, empresa ou vendedor: capa, logótipo e três produtos.
 export interface ItemMontra { l: Loja; n: number; fotos: P[] }
@@ -21,7 +21,7 @@ export const Montra = ({ l, n, fotos, className = "" }: ItemMontra & { className
               <span className="truncate">{semExemplo(l.name)}</span>
               {l.is_verified && <BadgeCheck className="w-4 h-4 flex-shrink-0 text-[#0053E2]" />}
             </span>
-            <span className="block text-[11.5px] leading-tight text-gray-500">{l.empresa ? "Empresa" : "Loja"} · {n} produtos</span>
+            <span className="block text-[11.5px] leading-tight text-gray-500">{l.empresa ? "Empresa" : "Loja"} · {n === POR_LOJA ? `${n}+` : n} produtos</span>
           </span>
         </span>
       </button>

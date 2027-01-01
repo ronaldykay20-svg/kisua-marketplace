@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Flame, Ticket, Truck, Zap, type LucideIcon } from "lucide-react";
 import Cartao from "@/components/home/Cartao";
-import { useVitrine, type Cat, type P } from "@/components/home/dados";
+import { useVitrine, useCatalogo, type Cat, type P } from "@/components/home/dados";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 
@@ -67,13 +67,14 @@ const raiz = (cats: Cat[], id?: string | null) => {
 export const Montra = ({ modo }: { modo: Modo }) => {
   const m = MODOS[modo];
   const { data, isLoading, isError, refetch } = useVitrine();
+  const { products } = useCatalogo(data);
   const { data: fim } = useFim();
   const [ordem, setOrdem] = useState<Ordem>(modo === "frete-gratis" ? "vendidos" : "desconto");
   const [cat, setCat] = useState("");
   const [quantos, setQuantos] = useState(POR_VEZ);
   useEffect(() => { setCat(""); setQuantos(POR_VEZ); setOrdem(modo === "frete-gratis" ? "vendidos" : "desconto"); }, [modo]);
 
-  const todos = useMemo(() => (data?.products || []).filter(m.filtro), [data, modo]);
+  const todos = useMemo(() => products.filter(m.filtro), [products, modo]);
   const cats = useMemo(() => {
     const conta = new Map<string, { nome: string; n: number }>();
     todos.forEach((p) => {
