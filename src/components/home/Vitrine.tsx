@@ -1,12 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { ChevronLeft, ChevronRight, Headphones, Plus, ShieldCheck, ShoppingCart, Truck, Wallet } from "lucide-react";
+import { ChevronLeft, ChevronRight, ShoppingCart } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAddToCart } from "@/hooks/useCartActions";
 import { useAuth } from "@/contexts/AuthContext";
 import { useDeviceLayout } from "@/hooks/useDeviceLayout";
 import megafoneImg from "@/assets/product-page/megafone.webp";
+import entregaMotaImg from "@/assets/product-page/entrega-mota.webp";
+import payEntregaImg from "@/assets/payment-methods/entrega_pgto.webp";
+import garantiaImg from "@/assets/product-badges/garantia.webp";
+import suporteImg from "@/assets/product-badges/suporte.webp";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Vitrine da página inicial: destaque rotativo, categorias com imagem,
@@ -190,6 +194,33 @@ const HeroMovel = ({ lojas, products }: { lojas: Loja[]; products: P[] }) => {
   );
 };
 
+// ── Entrega e pagamento, com as imagens 3D da página do produto ──────────
+// A cor de fundo de cada cartão é a do fundo da imagem, para não se ver a moldura.
+const VANTAGENS = [
+  { img: entregaMotaImg, fundo: "#FFF6E9", t: "Entrega em todo o país", s: "Frete calculado no pedido", para: "/entrega-frete" },
+  { img: payEntregaImg, fundo: "#FFF6E9", t: "Pague na entrega", s: "Ou por telemóvel", para: "/formas-pagamento", recortar: true },
+  { img: garantiaImg, fundo: "#FDF6ED", t: "Compra segura", s: "Sabe como comprar", para: "/como-comprar", soPc: true },
+  { img: suporteImg, fundo: "#FEF8F1", t: "Central de ajuda", s: "Tira as tuas dúvidas", para: "/ajuda", soPc: true },
+];
+
+const Vantagens = ({ className = "" }: { className?: string }) => {
+  const navigate = useNavigate();
+  return (
+    <div className={`grid-cols-2 md:grid-cols-4 gap-2 md:gap-3 ${className}`}>
+      {VANTAGENS.map((v) => (
+        <button key={v.t} onClick={() => navigate(v.para)} style={{ background: v.fundo }}
+          className={`${v.soPc ? "hidden md:flex" : "flex"} flex-col text-left rounded-lg overflow-hidden border-b-[3px] border-[#F97316] active:scale-[0.98] transition-transform`}>
+          <span className="block w-full h-[82px] md:h-[112px] overflow-hidden">
+            <img src={v.img} alt="" draggable={false} className={`w-full h-full object-contain ${v.recortar ? "mix-blend-multiply scale-[1.14]" : ""}`} />
+          </span>
+          <span className="block px-2.5 pt-1 text-[13px] md:text-[15px] font-extrabold leading-tight" style={{ color: BROWN }}>{v.t}</span>
+          <span className="block px-2.5 pt-0.5 pb-2 text-[11.5px] md:text-[13px] leading-tight text-[#75665a]">{v.s}</span>
+        </button>
+      ))}
+    </div>
+  );
+};
+
 // ── Cabeçalho de secção (o mesmo estilo da página do produto) ────────────
 const Titulo = ({ children, img, onMore, more = "Ver tudo" }: { children: React.ReactNode; img?: string | null; onMore?: () => void; more?: string }) => (
   <div className="flex items-center gap-2 rounded-xl bg-[#FDF6E6] pl-1 pr-2.5 py-1 mb-3">
@@ -295,19 +326,16 @@ const Vitrine = () => {
       <>
         <HeroMovel lojas={lojas} products={products} />
         <div className="pdp-body relative z-10 -mt-4 rounded-t-lg bg-background px-3 pt-3">
-          <div className="grid grid-cols-2 rounded-lg border border-[#ead9bd] bg-[#FDF6E6] divide-x divide-[#ead9bd] py-2.5">
-            {[[Truck, "Entrega em todo o país", "Frete calculado no pedido"], [Wallet, "Pague na entrega", "Ou por telemóvel"]].map(([Icon, t, sub]: any) => (
-              <div key={t} className="px-3 min-w-0">
-                <span className="flex items-center gap-1.5 text-[12.5px] font-bold leading-tight" style={{ color: BROWN }}><Icon className="w-4 h-4 flex-shrink-0" style={{ color: FLAME }} />{t}</span>
-                <span className="block text-[11.5px] text-[#75665a] mt-0.5">{sub}</span>
-              </div>
-            ))}
-          </div>
+          <Vantagens className="grid" />
         </div>
       </>
     )}
     <div className="pdp-body px-3 md:px-0 pt-2 md:pt-4">
-      <p className="text-center text-[12px] text-[#6b4a32] bg-[#fdf3e3] rounded-lg py-1.5 px-3 mb-2.5">Site de teste: lojas, fotos e preços de exemplo</p>
+      <p className="flex items-center gap-2 mb-2.5 text-[11.5px] font-semibold text-center leading-tight text-[#8a6a50]">
+        <span aria-hidden className="h-[3px] flex-1 min-w-[12px] rounded-full bg-[#F97316]" />
+        Site de teste: lojas, fotos e preços de exemplo
+        <span aria-hidden className="h-[3px] flex-1 min-w-[12px] rounded-full bg-[#F97316]" />
+      </p>
 
       {!movel && <Destaque lojas={lojas} />}
 
@@ -315,23 +343,18 @@ const Vitrine = () => {
         <Titulo more="Ver todas" onMore={() => navigate("/categorias")}>Categorias</Titulo>
         <div className="grid grid-rows-2 grid-flow-col auto-cols-[104px] md:grid-rows-none md:grid-flow-row md:grid-cols-8 md:auto-cols-auto gap-2 md:gap-3 overflow-x-auto scrollbar-hide snap-x -mx-3 px-3 scroll-px-3 md:mx-0 md:px-0">
           {(cats.length ? cats : Array.from({ length: 10 }, () => null)).map((c, n) => c ? (
-            <button key={c.id} onClick={() => navigate(`/categoria/${encodeURIComponent(c.name)}`)} className="snap-start flex flex-col rounded-lg overflow-hidden border border-gray-200 bg-white group active:scale-[0.97] transition-transform">
-              <span className="relative block w-full aspect-square bg-[#F5F5F5]">
-                <img src={c.image_url!} alt="" loading="lazy" className="absolute left-[8%] top-[8%] w-[84%] h-[84%] object-contain mix-blend-multiply transition-transform duration-300 md:group-hover:scale-110" />
+            <button key={c.id} onClick={() => navigate(`/categoria/${encodeURIComponent(c.name)}`)} className="snap-start flex flex-col rounded-lg overflow-hidden group active:scale-[0.97] transition-transform">
+              <span className="relative block w-full aspect-square overflow-hidden bg-[#FFF3E0]">
+                <span aria-hidden className="absolute inset-[9%] rounded-full bg-[#FDDDB0]" />
+                <img src={c.image_url!} alt="" loading="lazy" className="absolute left-[7%] top-[7%] w-[86%] h-[86%] object-contain drop-shadow-[0_4px_4px_rgba(61,28,8,0.28)] transition-transform duration-300 md:group-hover:scale-110" />
               </span>
-              <span className="flex flex-1 items-center justify-center w-full min-h-[38px] px-1 text-[12px] md:text-[13px] font-semibold text-center leading-tight text-gray-800">{c.name}</span>
+              <span className="flex flex-1 items-center justify-center w-full min-h-[40px] px-1 border-t-[3px] border-[#F97316] bg-[#3D1C08] text-[12px] md:text-[13px] font-bold text-center leading-tight text-white">{c.name}</span>
             </button>
           ) : <span key={n} className="block h-[142px] rounded-lg bg-[#f4ede4]" />)}
         </div>
       </section>
 
-      <section className="hidden md:grid mt-3 md:mt-8 grid-cols-2 md:grid-cols-4 gap-x-3 gap-y-2.5 rounded-2xl bg-[#F7F0E6] p-3.5 md:p-5">
-        {[[Truck, "Entrega em todo o país"], [Wallet, "Pagamento na entrega"], [ShieldCheck, "Compra segura"], [Headphones, "Central de ajuda"]].map(([Icon, t]: any) => (
-          <div key={t} className="flex items-center gap-2 text-[13px] md:text-[15px] font-semibold leading-tight" style={{ color: BROWN }}>
-            <Icon className="w-5 h-5 flex-shrink-0" style={{ color: FLAME }} />{t}
-          </div>
-        ))}
-      </section>
+      <Vantagens className="hidden md:grid md:mt-8" />
 
       {!data && <div className="h-[260px] mt-6 rounded-2xl bg-[#f4ede4]" />}
 
