@@ -128,7 +128,7 @@ const Presentes = () => {
   return (
     <>
       {c.caixa && !escondida && (
-        <div className="zg-anima fixed right-3 bottom-[76px] md:bottom-6 z-[45]" style={{ transform: `translate(${pos.x}px, ${pos.y}px)` }}>
+        <div className="zg-anima fixed right-3 bottom-[calc(76px+env(safe-area-inset-bottom))] md:bottom-6 z-[45]" style={{ transform: `translate(${pos.x}px, ${pos.y}px)` }}>
           <style>{ESTILO}</style>
           <span aria-hidden className="absolute inset-0 rounded-full border-[3px] border-[#F97316] pointer-events-none" style={{ animation: "zg-onda 1.6s ease-out infinite" }} />
           <button aria-label="Abrir presente" style={{ animation: "zg-saltar 1.8s ease-in-out infinite" }} onPointerDown={baixar} onPointerMove={mover} onPointerUp={largar} onPointerCancel={() => { arrasto.current = null; }}

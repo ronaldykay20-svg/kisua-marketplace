@@ -1,5 +1,6 @@
 import { Component, ErrorInfo, ReactNode } from "react";
 import { RefreshCw, Home } from "lucide-react";
+import { NO_TESTE } from "@/lib/telefone";
 
 interface Props {
   children: ReactNode;
@@ -7,6 +8,7 @@ interface Props {
 
 interface State {
   hasError: boolean;
+  detalhe?: string;
 }
 
 // Apanha qualquer erro de render não tratado em qualquer página do site
@@ -15,8 +17,8 @@ interface State {
 class ErrorBoundary extends Component<Props, State> {
   state: State = { hasError: false };
 
-  static getDerivedStateFromError(): State {
-    return { hasError: true };
+  static getDerivedStateFromError(error: Error): State {
+    return { hasError: true, detalhe: String(error?.message || error).slice(0, 160) };
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
@@ -65,6 +67,10 @@ class ErrorBoundary extends Component<Props, State> {
               Ir para o início
             </button>
           </div>
+          {/* No site de teste, uma fotografia deste ecrã já diz o que falhou */}
+          {NO_TESTE && this.state.detalhe && (
+            <p className="mt-5 max-w-sm break-words text-[11px] text-gray-400">Detalhe: {this.state.detalhe}</p>
+          )}
         </div>
       );
     }

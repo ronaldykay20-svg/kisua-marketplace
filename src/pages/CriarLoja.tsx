@@ -49,7 +49,7 @@ export default function CriarLoja() {
 
   // Verificar se já tem loja
   const { data: existingStore } = useQuery({
-    queryKey: ["my_dropship_store", user?.id],
+    queryKey: ["my_dropship_store", user?.id, "resumo"],
     queryFn: async () => {
       const { data } = await supabase
         .from("dropship_stores")

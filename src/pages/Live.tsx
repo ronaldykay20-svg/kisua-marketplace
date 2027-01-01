@@ -1692,7 +1692,7 @@ const WatchModal = ({
   const isOwner = !!sellerId && sellerId === release.seller_id;
 
   const { data: profile } = useQuery({
-    queryKey: ["profile", userId],
+    queryKey: ["perfil_publico", userId],
     queryFn: async () => {
       const { data } = await (supabase as any).from("perfis_publicos").select("full_name, avatar_url, is_verified").eq("id", userId).maybeSingle();
       return data ?? null;

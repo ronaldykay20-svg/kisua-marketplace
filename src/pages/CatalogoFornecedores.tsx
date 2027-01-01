@@ -27,7 +27,7 @@ export default function CatalogoFornecedores() {
 
   // ✅ Buscar loja do dropshipper — dropship_stores
   const { data: myStore } = useQuery({
-    queryKey: ["my_dropship_store", user?.id],
+    queryKey: ["my_dropship_store", user?.id, "catalogo"],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("dropship_stores")
@@ -43,7 +43,7 @@ export default function CatalogoFornecedores() {
   // ✅ Perfil de vendedor (mesma tabela usada no Painel) — para saber se já
   // tem cidade de despacho definida antes de deixar importar produtos.
   const { data: sellerProfile } = useQuery({
-    queryKey: ["my_seller", user?.id],
+    queryKey: ["my_seller", user?.id, "municipio"],
     queryFn: async () => {
       const { data, error } = await (supabase as any)
         .from("sellers")

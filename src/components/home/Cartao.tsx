@@ -82,7 +82,7 @@ const selo = (p: P) => {
   return { tipo: "novo", fundo: "#F1E9FB", preco: "#2E1150", ponta: "#5B2A91", risco: "#C7A3F2", texto: "Novo", Icone: Sparkles, voz: "Novo" };
 };
 
-const CartaoGrelha = ({ p }: { p: P }) => {
+const CartaoGrelha = ({ p, branco }: PropsCartao) => {
   const navigate = useNavigate();
   const { comprar, ocupado, feito } = useComprar(p.id);
   const abrir = () => navigate(`/produto/${p.id}`);
@@ -91,7 +91,7 @@ const CartaoGrelha = ({ p }: { p: P }) => {
   const vendidos = p.sales_count || 0;
   return (
     <div data-produto role="link" tabIndex={0} onClick={abrir} onKeyDown={abrirComTecla(abrir)} className="w-full min-w-0 cursor-pointer group flex flex-col">
-      <div className="relative aspect-square rounded-[4px] overflow-hidden bg-[#F5F5F5]">
+      <div className={`relative aspect-square rounded-[4px] overflow-hidden ${branco ? "bg-white" : "bg-[#F5F5F5]"}`}>
         <img src={p.image_url || "/placeholder.svg"} alt={p.title} loading="lazy" decoding="async" className="w-full h-full object-contain mix-blend-multiply transition-transform duration-300 md:group-hover:scale-105" />
         <Coracao id={p.id} titulo={p.title} className="top-1.5 right-1.5" />
         <button aria-label={`Pôr ${p.title} no carrinho`} onClick={comprar} disabled={ocupado}
@@ -127,6 +127,6 @@ const CartaoGrelha = ({ p }: { p: P }) => {
   );
 };
 
-const Cartao = ({ grelha = false, ...props }: PropsCartao & { grelha?: boolean }) => (grelha ? <CartaoGrelha p={props.p} /> : <CartaoFila {...props} />);
+const Cartao = ({ grelha = false, ...props }: PropsCartao & { grelha?: boolean }) => (grelha ? <CartaoGrelha {...props} /> : <CartaoFila {...props} />);
 
 export default Cartao;

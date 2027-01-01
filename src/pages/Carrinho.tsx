@@ -268,7 +268,7 @@ const Carrinho = () => {
       </div>
 
       {user && linhas.length > 0 && (
-        <div className="fixed bottom-14 md:bottom-0 inset-x-0 z-50 border-t border-[#EFE7DC] bg-white/95 backdrop-blur px-3 py-2.5">
+        <div className="fixed bottom-0 inset-x-0 z-50 border-t border-[#EFE7DC] bg-white px-3 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))]">
           <div className="mx-auto max-w-[1100px] flex items-center gap-3">
             {editar ? (
               <>
