@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
-  BadgePercent, Boxes, ChevronDown, ChevronRight, Crown, Gavel, Heart, LifeBuoy, LogOut, Package,
-  Radio, Shield, ShoppingBag, ShoppingCart, Store, Ticket, User, Users, X, type LucideIcon,
+  Boxes, ChevronRight, Gavel, LogOut, Mail, MapPin, Radio, ShoppingBag, Store, User, X, type LucideIcon,
 } from "lucide-react";
+import { toast } from "sonner";
+import { useSocials } from "@/components/Footer";
+import { CONTACTOS } from "@/lib/contactos";
 import { useAuth } from "@/contexts/AuthContext";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useFeatureAccess } from "@/hooks/useFeatureAccess";
@@ -12,10 +14,22 @@ import { DEPARTAMENTOS } from "@/lib/departamentos";
 import { contacto } from "@/lib/telefone";
 
 const TITULO = { fontFamily: "'Space Grotesk', sans-serif" };
+const CASTANHO = { background: "linear-gradient(180deg,#58210B,#431402)", boxShadow: "inset 0 1px 0 rgba(255,255,255,.07), 0 2px 5px rgba(67,20,2,.22)" };
+// Título branco com contorno castanho, como no desenho
+const LETRA_SECCAO = { ...TITULO, color: "#fff", textShadow: "0 0 1px #4a1a05, 0 0 2px #4a1a05, 0 0 2px #4a1a05, 0 0 4px #4a1a05, 0 2px 6px rgba(74,26,5,.6)" };
+const icone = (nome: string) => `/menu/${nome}.webp`;
+// Recortes do desenho, por departamento
+const RECORTE: Record<string, string> = {
+  electronicos: "dep-electronica", moda: "dep-moda", "dep-casa": "dep-casa", "dep-relogios": "dep-relogios", "dep-beleza": "dep-beleza",
+};
 
-const Seccao = ({ nome, children }: { nome: string; children: React.ReactNode }) => (
-  <section className="pt-5">
-    <h2 className="px-4 pb-2 text-[13px] font-extrabold text-[#2B1A10]" style={TITULO}>{nome}</h2>
+const Seccao = ({ nome, marca, children }: { nome: string; marca: string; children: React.ReactNode }) => (
+  <section className="pt-4">
+    <div className="flex items-center gap-2 pb-2">
+      <img src={icone(marca)} alt="" className="h-7 w-auto" />
+      <h2 className="text-[17px] font-extrabold tracking-wide" style={LETRA_SECCAO}>{nome}</h2>
+      <span aria-hidden className="flex-1 h-[3px] ml-1.5 rounded-full bg-[#F97316]" />
+    </div>
     {children}
   </section>
 );
@@ -34,9 +48,13 @@ const Departamentos = ({ ir }: { ir: (para: string) => void }) => {
       const produtos = data.products.filter((p) => p.category_id && ids.has(p.category_id));
       const dep = DEPARTAMENTOS.find((d) => d.slug === m.slug);
       const foto = (id: string, guardada: string | null) => guardada || data.products.find((p) => p.category_id === id)?.image_url || null;
+      // Uma imagem carregada no painel manda; senão usa-se o recorte do desenho
+      const carregada = m.image_url?.startsWith("http") ? m.image_url : null;
+      const recorte = !carregada && RECORTE[m.slug] ? icone(RECORTE[m.slug]) : null;
+      const img = carregada || recorte || foto(m.id, m.image_url) || produtos[0]?.image_url || null;
       return {
         id: m.id, slug: m.slug, nome: dep?.nome || m.name, total: produtos.length,
-        img: foto(m.id, m.image_url) || produtos[0]?.image_url || null,
+        img, solta: !!img && !carregada && (!!recorte || img.includes("/recortes/")),
         para: dep ? `/departamento/${m.slug}` : `/categoria/${m.slug}`,
         filhas: filhas.filter((c) => produtos.some((p) => p.category_id === c.id))
           .map((c) => ({ id: c.id, slug: c.slug, nome: c.name, img: foto(c.id, c.image_url) })),
@@ -46,45 +64,40 @@ const Departamentos = ({ ir }: { ir: (para: string) => void }) => {
 
   if (!data) {
     return (
-      <div className="px-4 space-y-2" aria-hidden>
-        {[0, 1, 2, 3].map((i) => <div key={i} className="h-14 rounded-[4px] bg-[#F3ECE3] animate-pulse" />)}
+      <div className="space-y-2" aria-hidden>
+        {[0, 1, 2, 3].map((i) => <div key={i} className="h-[58px] rounded-[22px] bg-[#F3ECE3] animate-pulse" />)}
       </div>
     );
   }
 
   return (
-    <ul className="mx-4 rounded-[6px] border border-[#EFE7DC] bg-white divide-y divide-[#F3ECE3] overflow-hidden">
+    <ul className="space-y-2">
       {lista.map((d) => {
         const ligado = aberto === d.id;
         return (
-          <li key={d.id}>
+          <li key={d.id} className="rounded-[22px] overflow-hidden text-white" style={CASTANHO}>
             <button type="button" aria-expanded={d.filhas.length ? ligado : undefined}
               onClick={() => (d.filhas.length ? setAberto(ligado ? null : d.id) : ir(d.para))}
-              className="w-full flex items-center gap-3 p-2 text-left active:bg-[#FFF8F1]">
-              <span className="w-12 h-12 flex-shrink-0 rounded-[4px] bg-[#F6F2EC] p-1">
-                {d.img && <img src={d.img} alt="" loading="lazy" decoding="async" className="w-full h-full object-contain mix-blend-multiply" />}
+              className="w-full h-[58px] flex items-center gap-3 pl-3 pr-3.5 text-left active:bg-white/10">
+              <span className={`w-[62px] h-[50px] flex-shrink-0 flex items-center justify-center ${d.solta ? "" : "rounded-[10px] bg-white p-1"}`}>
+                {d.img && <img src={d.img} alt="" loading="lazy" decoding="async" className="max-w-full max-h-full object-contain" />}
               </span>
-              <span className="flex-1 min-w-0">
-                <span className="block text-[14.5px] font-bold leading-tight text-[#2B1A10]">{d.nome}</span>
-                <span className="block text-[11.5px] text-[#8a6a4a]">{d.total} {d.total === 1 ? "produto" : "produtos"}</span>
-              </span>
-              {d.filhas.length
-                ? <ChevronDown className={`w-4 h-4 mr-1 text-[#8a6a4a] transition-transform ${ligado ? "rotate-180" : ""}`} />
-                : <ChevronRight className="w-4 h-4 mr-1 text-[#8a6a4a]" />}
+              <span className="flex-1 min-w-0 truncate text-[16px] font-bold" style={TITULO}>{d.nome}</span>
+              <ChevronRight className={`w-5 h-5 transition-transform ${ligado ? "rotate-90" : ""}`} strokeWidth={3} />
             </button>
             {ligado && (
-              <div className="px-2 pb-2.5 bg-[#FFF8F1]">
-                <div className="grid grid-cols-3 gap-2 pt-2">
+              <div className="px-2.5 pb-2.5">
+                <div className="grid grid-cols-3 gap-2">
                   {d.filhas.map((f) => (
                     <button key={f.id} type="button" onClick={() => ir(`/categoria/${f.slug}`)} className="min-w-0 text-center">
-                      <span className="block aspect-square rounded-[4px] bg-white p-1.5">
+                      <span className="block aspect-square rounded-[14px] bg-white p-1.5">
                         {f.img && <img src={f.img} alt="" loading="lazy" decoding="async" className="w-full h-full object-contain" />}
                       </span>
-                      <span className="mt-1 block text-[11px] font-semibold leading-tight text-[#2B1A10] line-clamp-2">{f.nome}</span>
+                      <span className="mt-1 block text-[11px] font-semibold leading-tight line-clamp-2">{f.nome}</span>
                     </button>
                   ))}
                 </div>
-                <button type="button" onClick={() => ir(d.para)} className="mt-2.5 w-full h-10 rounded-[4px] bg-white border border-[#F6D3B5] text-[13px] font-bold text-[#B4530A]">
+                <button type="button" onClick={() => ir(d.para)} className="mt-2.5 w-full h-10 rounded-[14px] bg-[#F97316] text-[13px] font-bold">
                   Ver tudo em {d.nome}
                 </button>
               </div>
@@ -98,10 +111,10 @@ const Departamentos = ({ ir }: { ir: (para: string) => void }) => {
 
 const Linha = ({ Icone, nome, onClick }: { Icone: LucideIcon; nome: string; onClick: () => void }) => (
   <li>
-    <button type="button" onClick={onClick} className="w-full flex items-center gap-3 px-3 h-12 text-left active:bg-[#FFF8F1]">
-      <Icone className="w-[18px] h-[18px] text-[#B4530A]" />
-      <span className="flex-1 text-[14px] font-semibold text-[#2B1A10]">{nome}</span>
-      <ChevronRight className="w-4 h-4 text-[#c9b399]" />
+    <button type="button" onClick={onClick} className="w-full h-12 flex items-center gap-3 pl-2 pr-3.5 rounded-[18px] text-left text-white active:opacity-80" style={CASTANHO}>
+      <span className="w-8 h-8 rounded-[10px] flex items-center justify-center bg-[#F97316]"><Icone className="w-4 h-4" /></span>
+      <span className="flex-1 text-[14px] font-bold">{nome}</span>
+      <ChevronRight className="w-4 h-4" strokeWidth={3} />
     </button>
   </li>
 );
@@ -111,6 +124,7 @@ const MenuLateral = ({ fechar, afiliado }: { fechar: () => void; afiliado?: bool
   const { user, userDisplayName, signOut } = useAuth();
   const { isAdmin, isModerator } = useUserRole();
   const { hasAccess: leiloes } = useFeatureAccess("leiloes");
+  const { data: redes = {} } = useSocials();
 
   const ir = (para: string) => { fechar(); navigate(para); };
 
@@ -123,106 +137,134 @@ const MenuLateral = ({ fechar, afiliado }: { fechar: () => void; afiliado?: bool
   }, [fechar]);
 
   const atalhos = [
-    { nome: "Pedidos", para: "/pedidos", Icone: Package },
-    { nome: "Favoritos", para: "/favoritos", Icone: Heart },
-    { nome: "Carrinho", para: "/carrinho", Icone: ShoppingCart },
-    { nome: "Cupões", para: "/cupoes", Icone: Ticket },
+    { nome: "Pedidos", para: "/pedidos", img: "pedidos" },
+    { nome: "Favoritos", para: "/favoritos", img: "favoritos" },
+    { nome: "Carrinho", para: "/carrinho", img: "carrinho" },
+    { nome: "Cupões", para: "/cupoes", img: "cupoes" },
   ];
-  const explorar = [
-    { nome: "Promoções", para: "/promocoes", Icone: BadgePercent, cor: "#E5303F" },
-    { nome: "Lojas", para: "/empresas", Icone: Store, cor: "#A4671F" },
-    { nome: "Vendedores", para: "/vendedores", Icone: Users, cor: "#0053E2" },
+  const explorar: { nome: string; para: string; img?: string; Icone?: LucideIcon; cor?: string }[] = [
+    { nome: "Promoções", para: "/promocoes", img: "promocoes" },
+    { nome: "Lojas", para: "/empresas", img: "lojas" },
+    { nome: "Vendedores", para: "/vendedores", img: "vendedores" },
     { nome: "Live", para: "/live", Icone: Radio, cor: "#7A4299" },
     ...(leiloes ? [{ nome: "Leilão", para: "/leilao", Icone: Gavel, cor: "#158A4A" }] : []),
   ];
+  const sociais = [
+    { nome: "Facebook", chave: "social_facebook_url", img: "facebook" },
+    { nome: "LinkedIn", chave: "social_linkedin_url", img: "linkedin" },
+    { nome: "Instagram", chave: "social_instagram_url", img: "instagram" },
+  ];
+  const abrirRede = (nome: string, chave: string) => {
+    if (redes[chave]) window.open(redes[chave], "_blank", "noopener,noreferrer");
+    else toast(`A nossa página no ${nome} ainda não está ligada.`, isAdmin ? { description: "Junta o link em Administração → Definições." } : undefined);
+  };
 
   return (
     <div className="fixed inset-0 z-[60] flex" role="dialog" aria-modal="true" aria-label="Menu">
       <div className="absolute inset-0 bg-black/50" onClick={fechar} />
-      <div className="relative w-[86%] max-w-[360px] h-full flex flex-col bg-[#FFFBF7] animate-in slide-in-from-left duration-200">
-        <header className="flex-shrink-0 text-white px-4 pb-4" style={{ background: "linear-gradient(120deg,#2B1A10,#6e2718 55%,#cf7436)", paddingTop: "calc(env(safe-area-inset-top) + 16px)" }}>
-          <div className="flex items-center gap-3">
-            <span className="w-12 h-12 flex-shrink-0 rounded-[4px] bg-white text-[#B4530A] flex items-center justify-center text-[22px] font-extrabold" style={TITULO}>
-              {user ? userDisplayName.charAt(0).toUpperCase() : <User className="w-6 h-6" />}
-            </span>
-            <div className="flex-1 min-w-0">
-              <p className="text-[18px] font-extrabold leading-tight truncate" style={TITULO}>Olá, {user ? userDisplayName.split(" ")[0] : "visitante"}</p>
-              <p className="text-[12px] text-white/80 truncate">{user ? contacto(user.email) : "Entra para veres os teus pedidos."}</p>
+      <div className="relative w-[90%] max-w-[380px] h-full overflow-y-auto overscroll-contain bg-white animate-in slide-in-from-left duration-200"
+        style={{ paddingTop: "calc(env(safe-area-inset-top) + 10px)", paddingBottom: "calc(env(safe-area-inset-bottom) + 20px)" }}>
+        <div className="px-3">
+          <header className="relative overflow-hidden rounded-[28px] text-white" style={{ background: "linear-gradient(100deg,#F45D05,#FF7A0C 60%,#FF8E1F)" }}>
+            <svg aria-hidden className="absolute inset-0 w-full h-full" viewBox="0 0 340 96" preserveAspectRatio="none">
+              <defs><linearGradient id="menu-onda" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#B84305" /><stop offset=".55" stopColor="#9E3403" /><stop offset="1" stopColor="#E45805" /></linearGradient></defs>
+              <path d="M0 0H296C324 8 334 26 322 44C292 80 214 84 150 76C94 69 40 66 0 82Z" fill="url(#menu-onda)" />
+            </svg>
+            <div className="relative flex items-center gap-3 p-3 pb-4">
+              <span className="w-[58px] h-[58px] flex-shrink-0 rounded-full bg-[#FBEBD8] text-[#7A3310] flex items-center justify-center text-[30px] font-extrabold" style={{ ...TITULO, boxShadow: "0 3px 10px rgba(60,16,0,.35)" }}>
+                {user ? userDisplayName.charAt(0).toUpperCase() : <User className="w-7 h-7" />}
+              </span>
+              <div className="flex-1 min-w-0">
+                <p className="text-[21px] font-extrabold leading-tight truncate" style={TITULO}>Olá, {user ? userDisplayName.split(" ")[0] : "visitante"}</p>
+                <p className="mt-0.5 flex items-center gap-1.5 text-[12.5px]">
+                  {user && <Mail className="w-4 h-4 flex-shrink-0" />}
+                  <span className="truncate">{user ? contacto(user.email) : "Entra para veres os teus pedidos."}</span>
+                </p>
+              </div>
+              <button type="button" onClick={fechar} aria-label="Fechar o menu" className="w-10 h-10 flex-shrink-0 rounded-full bg-[#6E2604]/85 flex items-center justify-center">
+                <X className="w-5 h-5" strokeWidth={3} />
+              </button>
             </div>
-            <button type="button" onClick={fechar} aria-label="Fechar o menu" className="w-9 h-9 flex-shrink-0 rounded-[4px] bg-white/15 flex items-center justify-center">
-              <X className="w-4 h-4" />
-            </button>
-          </div>
+          </header>
+
           {!user && (
-            <div className="grid grid-cols-2 gap-2 mt-3">
-              <button type="button" onClick={() => ir("/auth")} className="h-10 rounded-[4px] bg-white text-[#2B1A10] text-[13.5px] font-bold">Entrar</button>
-              <button type="button" onClick={() => ir("/auth")} className="h-10 rounded-[4px] border border-white/60 text-[13.5px] font-bold">Criar conta</button>
+            <div className="grid grid-cols-2 gap-2 mt-2">
+              <button type="button" onClick={() => ir("/auth")} className="h-11 rounded-[18px] bg-[#F97316] text-white text-[14px] font-bold">Entrar</button>
+              <button type="button" onClick={() => ir("/auth")} className="h-11 rounded-[18px] text-white text-[14px] font-bold" style={CASTANHO}>Criar conta</button>
             </div>
           )}
-        </header>
 
-        <div className="flex-1 overflow-y-auto overscroll-contain" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 20px)" }}>
           {(isAdmin || isModerator) && (
             <button type="button" onClick={() => ir(isAdmin ? "/admin" : "/painel-moderador")}
-              className="mx-4 mt-4 w-[calc(100%-2rem)] flex items-center gap-3 p-3 rounded-[6px] bg-[#2B1A10] text-white text-left">
-              <span className="w-10 h-10 rounded-[4px] bg-[#F97316] flex items-center justify-center">
-                {isAdmin ? <Crown className="w-5 h-5" /> : <Shield className="w-5 h-5" />}
-              </span>
-              <span className="flex-1 min-w-0">
-                <span className="block text-[14.5px] font-bold">{isAdmin ? "Administração" : "Moderação"}</span>
-                <span className="block text-[11.5px] text-white/70">{isAdmin ? "Gerir o site" : "Produtos e vendedores"}</span>
-              </span>
-              <ChevronRight className="w-4 h-4 text-white/70" />
+              className="relative -mt-1.5 w-full flex items-center gap-3.5 p-2 pr-4 rounded-[26px] text-white text-left active:opacity-90" style={CASTANHO}>
+              <img src={icone("coroa")} alt="" className="h-12 w-auto" />
+              <span className="flex-1 text-[18px] font-extrabold" style={TITULO}>{isAdmin ? "Administração" : "Moderação"}</span>
+              <ChevronRight className="w-5 h-5" strokeWidth={3} />
             </button>
           )}
 
-          <div className="grid grid-cols-4 gap-2 px-4 pt-4">
-            {atalhos.map(({ nome, para, Icone }) => (
-              <button key={nome} type="button" onClick={() => ir(para)} className="flex flex-col items-center gap-1.5 py-3 rounded-[4px] bg-white border border-[#EFE7DC] active:bg-[#FFF1E6]">
-                <Icone className="w-5 h-5 text-[#E8531F]" />
-                <span className="text-[11px] font-bold text-[#2B1A10]">{nome}</span>
+          <div className="grid grid-cols-4 gap-2.5 pt-2.5 px-2">
+            {atalhos.map(({ nome, para, img }) => (
+              <button key={nome} type="button" onClick={() => ir(para)} className="flex flex-col items-center justify-end gap-1 h-[72px] pb-2 rounded-[20px] text-white active:opacity-85" style={CASTANHO}>
+                <img src={icone(img)} alt="" className="h-9 w-auto" />
+                <span className="text-[12px] font-bold">{nome}</span>
               </button>
             ))}
           </div>
 
-          <Seccao nome="Explorar">
-            <div className="flex gap-2 overflow-x-auto scrollbar-hide px-4">
-              {explorar.map(({ nome, para, Icone, cor }) => (
-                <button key={nome} type="button" onClick={() => ir(para)} className="flex-shrink-0 flex items-center gap-2 h-10 pl-1.5 pr-3 rounded-[4px] bg-white border border-[#EFE7DC]">
-                  <span className="w-7 h-7 rounded-[3px] flex items-center justify-center text-white" style={{ background: cor }}><Icone className="w-4 h-4" /></span>
-                  <span className="text-[12.5px] font-bold text-[#2B1A10]">{nome}</span>
-                </button>
-              ))}
+          <Seccao nome="Explorar" marca="explorar">
+            <div className="rounded-[22px] p-1.5 text-white" style={CASTANHO}>
+              <div className="flex items-center justify-between gap-1 overflow-x-auto scrollbar-hide">
+                {explorar.map(({ nome, para, img, Icone, cor }) => (
+                  <button key={nome} type="button" onClick={() => ir(para)} className="flex-shrink-0 flex items-center gap-1 h-9 active:opacity-80">
+                    {img ? <img src={icone(img)} alt="" className="h-[29px] w-auto" />
+                      : Icone && <span className="w-8 h-8 rounded-[10px] flex items-center justify-center" style={{ background: cor }}><Icone className="w-4 h-4" /></span>}
+                    <span className="text-[11.5px] font-bold">{nome}</span>
+                    <ChevronRight className="w-3 h-3" strokeWidth={3} />
+                  </button>
+                ))}
+              </div>
             </div>
           </Seccao>
 
-          <Seccao nome="Departamentos"><Departamentos ir={ir} /></Seccao>
+          <Seccao nome="Departamentos" marca="departamentos"><Departamentos ir={ir} /></Seccao>
 
-          <Seccao nome="A tua conta">
-            <ul className="mx-4 rounded-[6px] border border-[#EFE7DC] bg-white divide-y divide-[#F3ECE3] overflow-hidden">
-              <Linha Icone={User} nome="Minha conta" onClick={() => ir("/conta")} />
-              <Linha Icone={LifeBuoy} nome="Ajuda" onClick={() => ir("/ajuda")} />
-            </ul>
-          </Seccao>
+          <div className="mt-2.5 flex items-center gap-2 p-2 rounded-[22px] text-white" style={CASTANHO}>
+            <button type="button" onClick={() => ir("/ajuda")} className="flex-1 flex items-center gap-2 text-left">
+              <img src={icone("ajuda")} alt="" className="h-7 w-auto" />
+              <span>
+                <span className="block text-[12px] font-bold leading-tight whitespace-nowrap">Precisa de ajuda?</span>
+                <span className="block text-[11px] text-white/85">Fale connosco</span>
+              </span>
+            </button>
+            <span aria-hidden className="w-[2px] h-8 bg-[#F97316]" />
+            <a href={redes.social_whatsapp_url || CONTACTOS.whatsappLink} target="_blank" rel="noopener noreferrer"
+              className="min-w-0 flex items-center gap-1.5 h-11 px-2 rounded-[18px] text-[11px] font-bold leading-tight" style={{ background: "linear-gradient(180deg,#14C455,#00A53C)" }}>
+              <img src={icone("whatsapp")} alt="" className="h-5 w-auto" />
+              Pedir no WhatsApp
+            </a>
+          </div>
 
-          <Seccao nome="Vender no Zangu">
-            <ul className="mx-4 rounded-[6px] border border-[#EFE7DC] bg-white divide-y divide-[#F3ECE3] overflow-hidden">
-              <Linha Icone={Store} nome="Começar a vender" onClick={() => ir("/vender")} />
-              {!afiliado && <Linha Icone={ShoppingBag} nome="Criar loja de revenda" onClick={() => ir("/criar-loja")} />}
-              <Linha Icone={Boxes} nome="Ser fornecedor" onClick={() => ir("/seja-fornecedor")} />
-            </ul>
-          </Seccao>
-
-          {user && (
-            <div className="px-4 pt-5">
-              <button type="button" onClick={async () => { fechar(); await signOut(); navigate("/"); }}
-                className="w-full h-11 rounded-[4px] border border-[#F1C6C6] bg-white text-[#C62828] text-[13.5px] font-bold flex items-center justify-center gap-2">
-                <LogOut className="w-4 h-4" /> Sair da conta
+          <div className="mt-2 flex items-center gap-2.5 p-1.5 pr-3 rounded-[22px] text-white" style={CASTANHO}>
+            {sociais.map((s) => (
+              <button key={s.nome} type="button" aria-label={s.nome} onClick={() => abrirRede(s.nome, s.chave)} className="active:opacity-80">
+                <img src={icone(s.img)} alt="" className="h-10 w-10 object-contain" />
               </button>
-            </div>
-          )}
+            ))}
+            <span aria-hidden className="w-[2px] h-8 mx-1 bg-[#F97316]" />
+            <span className="flex items-center gap-1.5 text-[13px] font-bold whitespace-nowrap"><MapPin className="w-4 h-4 fill-white text-[#431402]" />Luanda – Viana</span>
+          </div>
 
-          <p className="px-4 pt-4 flex gap-4 text-[11.5px] text-[#8a6a4a]">
+          {/* O que não está no desenho, para não se perder */}
+          <ul className="mt-5 space-y-2">
+            {user && <Linha Icone={User} nome="Minha conta" onClick={() => ir("/conta")} />}
+            <Linha Icone={Store} nome="Começar a vender" onClick={() => ir("/vender")} />
+            {!afiliado && <Linha Icone={ShoppingBag} nome="Criar loja de revenda" onClick={() => ir("/criar-loja")} />}
+            <Linha Icone={Boxes} nome="Ser fornecedor" onClick={() => ir("/seja-fornecedor")} />
+            {user && <Linha Icone={LogOut} nome="Sair da conta" onClick={async () => { fechar(); await signOut(); navigate("/"); }} />}
+          </ul>
+
+          <p className="pt-4 flex justify-center gap-4 text-[11.5px] text-[#8a6a4a]">
             <Link to="/termos-uso" onClick={fechar} className="underline underline-offset-2">Termos</Link>
             <Link to="/privacidade" onClick={fechar} className="underline underline-offset-2">Privacidade</Link>
             <Link to="/cookies" onClick={fechar} className="underline underline-offset-2">Cookies</Link>

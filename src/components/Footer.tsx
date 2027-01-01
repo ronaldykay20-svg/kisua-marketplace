@@ -16,7 +16,7 @@ const SOCIAL_DEFS = [
   { key: "social_linkedin_url", label: "LinkedIn", Icon: Linkedin },
 ] as const;
 
-const useSocials = () => {
+export const useSocials = () => {
   return useQuery({
     queryKey: ["site_settings_socials"],
     queryFn: async () => {
