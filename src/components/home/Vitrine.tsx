@@ -404,7 +404,7 @@ const Vitrine = () => {
         <Titulo more="Ver todas" onMore={() => navigate("/categorias")}>Categorias</Titulo>
         <div className="grid grid-rows-2 grid-flow-col auto-cols-[84px] md:grid-rows-none md:grid-flow-row md:grid-cols-10 md:auto-cols-auto gap-2 md:gap-3 overflow-x-auto scrollbar-hide snap-x -mx-3 px-3 scroll-px-3 md:mx-0 md:px-0">
           {(v.folhas.length ? v.folhas : Array.from({ length: 10 }, () => null)).map((c, n) => c ? (
-            <button key={c.id} onClick={() => navigate(`/categoria/${encodeURIComponent(c.name)}`)} aria-label={c.name} title={c.name}
+            <button key={c.id} onClick={() => navigate(`/categoria/${c.slug}`)} aria-label={c.name} title={c.name}
               className="snap-start block aspect-square rounded-lg overflow-hidden bg-[#F5F3F0] p-1.5 group active:scale-[0.96] transition-transform">
               <img src={c.image_url!} alt="" loading="lazy" className="w-full h-full object-contain transition-transform duration-300 md:group-hover:scale-110" />
             </button>
@@ -450,7 +450,7 @@ const Vitrine = () => {
       {resto.map(tema)}
 
       {v.tipos.slice(0, quantosTipos).map((t) => {
-        const abrir = () => navigate(`/categoria/${encodeURIComponent(t.c.name)}`);
+        const abrir = () => navigate(`/categoria/${t.c.slug}`);
         return (
           <QuandoPerto key={t.c.id} id={`tipo-${t.c.id}`} altura={340}>
             <section className="mt-7 md:mt-10" aria-label={t.c.name}>

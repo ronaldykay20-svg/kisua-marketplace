@@ -7,7 +7,7 @@ const FeedInicial = () => {
   if (!data) return null;
   return (
     <div className="pdp-body px-3 md:px-0 mt-6 md:mt-10">
-      <Feed products={data.products} lojas={data.lojas} />
+      <Feed products={data.products} />
     </div>
   );
 };

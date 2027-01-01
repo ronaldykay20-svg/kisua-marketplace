@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -35,8 +35,31 @@ function lerGuardada(): { t: number; d: any } | null {
   } catch { return null; }
 }
 
+const COLUNAS = "id,title,price,old_price,discount_percent,image_url,category_id,seller_id,company_id,rating,total_reviews,free_shipping,free_shipping_scope,free_shipping_province_id,stock,sales_count,condition";
+const LIMITE = 600;
+
+// Miniaturas de 480px das fotos de capa (se falhar, usa-se a grande)
+const pedirMiniaturas = () =>
+  (supabase as any).from("product_media").select("url,thumb_url").eq("is_cover", true).not("thumb_url", "is", null).limit(1000);
+
+function preparar(linhas: any[], provinciasDados: any[], media: any[]): P[] {
+  const miniaturas = new Map(media.map((x) => [x.url as string, x.thumb_url as string]));
+  const provincias = new Map(provinciasDados.map((x) => [String(x.id), x.name as string]));
+  // Só há "entrega grátis" quando o pagamento também a aplica: é preciso
+  // ter uma zona definida, e o cartão diz qual é.
+  return (linhas as P[]).map((x) => {
+    const zona = x.free_shipping && x.free_shipping_scope && x.free_shipping_scope !== "nenhum";
+    const nome = provincias.get(String(x.free_shipping_province_id));
+    const zonaGratis = !zona ? null
+      : x.free_shipping_scope === "toda_provincia" ? (nome ? `Em ${nome}` : "Em algumas zonas")
+      : nome ? `Em alguns municípios de ${nome}` : "Em alguns municípios";
+    const image_url = (x.image_url && miniaturas.get(x.image_url)) || x.image_url;
+    return { ...x, image_url, free_shipping: !!zona, zonaGratis };
+  });
+}
+
 // Produtos, categorias, lojas e empresas que a página inicial e as páginas
-// de departamento usam. É uma só consulta, partilhada entre as duas.
+// de categoria usam. É uma só consulta, partilhada entre todas.
 export const useVitrine = () => {
   const [guardada] = useState(lerGuardada);
   return useQuery({
@@ -46,33 +69,19 @@ export const useVitrine = () => {
     initialDataUpdatedAt: guardada?.t,
     queryFn: async (): Promise<Vitrine> => {
       const [p, c, s, e, pr, m] = await Promise.all([
-        supabase.from("products")
-          .select("id,title,price,old_price,discount_percent,image_url,category_id,seller_id,company_id,rating,total_reviews,free_shipping,free_shipping_scope,free_shipping_province_id,stock,sales_count,condition")
-          .eq("is_active", true).order("created_at", { ascending: false }).order("id").limit(600),
+        supabase.from("products").select(COLUNAS)
+          .eq("is_active", true).order("created_at", { ascending: false }).order("id").limit(LIMITE),
         supabase.from("categories").select("id,name,slug,image_url,color,parent_id").eq("is_active", true).order("sort_order"),
         supabase.from("sellers").select("id,name,slug,logo_url,cover_url,is_featured,is_verified")
           .eq("is_active", true).order("featured_order"),
         (supabase as any).from("companies").select("id,name,slug,logo_url,cover_url,is_featured,is_verified").eq("is_active", true),
         (supabase as any).from("provinces").select("id,name"),
-        // Miniaturas de 480px das fotos de capa (se falhar, usa-se a grande)
-        (supabase as any).from("product_media").select("url,thumb_url").eq("is_cover", true).not("thumb_url", "is", null).limit(1000),
+        pedirMiniaturas(),
       ]);
-      const miniaturas = new Map(((m.data || []) as any[]).map((x) => [x.url as string, x.thumb_url as string]));
       if (p.error) throw p.error;
       const vendedores = (s.data || []) as Loja[];
       const empresas = ((e.data || []) as Loja[]).map((x) => ({ ...x, empresa: true }));
-      // Só há "entrega grátis" quando o pagamento também a aplica: é preciso
-      // ter uma zona definida, e o cartão diz qual é.
-      const provincias = new Map(((pr.data || []) as any[]).map((x) => [String(x.id), x.name as string]));
-      const products = ((p.data || []) as unknown as P[]).map((x) => {
-        const zona = x.free_shipping && x.free_shipping_scope && x.free_shipping_scope !== "nenhum";
-        const nome = provincias.get(String(x.free_shipping_province_id));
-        const zonaGratis = !zona ? null
-          : x.free_shipping_scope === "toda_provincia" ? (nome ? `Em ${nome}` : "Em algumas zonas")
-          : nome ? `Em alguns municípios de ${nome}` : "Em alguns municípios";
-        const image_url = (x.image_url && miniaturas.get(x.image_url)) || x.image_url;
-        return { ...x, image_url, free_shipping: !!zona, zonaGratis };
-      });
+      const products = preparar((p.data || []) as any[], (pr.data || []) as any[], (m.data || []) as any[]);
       const vitrine: Vitrine = {
         products,
         cats: (c.data || []) as Cat[],
@@ -83,4 +92,32 @@ export const useVitrine = () => {
       return vitrine;
     },
   });
+};
+
+// Os produtos de uma ou várias categorias. Enquanto o site for pequeno já vêm
+// todos na vitrine; quando passar do limite dela, pede-os à base, para não
+// faltar nenhum.
+export const useProdutosDe = (vitrine: Vitrine | undefined, ids: string[]) => {
+  const cheia = (vitrine?.products.length || 0) >= LIMITE;
+  const chave = ids.join(",");
+  const daVitrine = useMemo(
+    () => (vitrine?.products || []).filter((p) => p.category_id && chave.split(",").includes(p.category_id)),
+    [vitrine, chave],
+  );
+  const { data } = useQuery({
+    queryKey: ["categoria_produtos", ...ids],
+    enabled: cheia && ids.length > 0,
+    staleTime: 1000 * 60 * 5,
+    queryFn: async () => {
+      const [p, pr, m] = await Promise.all([
+        supabase.from("products").select(COLUNAS).in("category_id", ids)
+          .eq("is_active", true).order("created_at", { ascending: false }).order("id").limit(1000),
+        (supabase as any).from("provinces").select("id,name"),
+        pedirMiniaturas(),
+      ]);
+      if (p.error) throw p.error;
+      return preparar((p.data || []) as any[], (pr.data || []) as any[], (m.data || []) as any[]);
+    },
+  });
+  return cheia && data ? data : daVitrine;
 };

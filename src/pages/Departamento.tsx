@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import Historias from "@/components/home/Historias";
-import Feed, { type Filtro } from "@/components/home/Feed";
-import { Montra } from "@/components/home/Montras";
+import Montras from "@/components/home/Montras";
+import Listagem, { type Grupo } from "@/components/category/Listagem";
+import Subcategorias from "@/components/category/Subcategorias";
 import { useVitrine, recorte } from "@/components/home/dados";
 import { DEPARTAMENTOS } from "@/lib/departamentos";
 
@@ -12,10 +13,7 @@ const Departamento = () => {
   const { slug } = useParams();
   const navigate = useNavigate();
   const { data, isLoading, isError, refetch } = useVitrine();
-  const [filtro, setFiltro] = useState("tudo");
   const dep = DEPARTAMENTOS.find((d) => d.slug === slug);
-
-  useEffect(() => { setFiltro("tudo"); }, [slug]);
 
   const v = useMemo(() => {
     if (!data || !dep) return null;
@@ -34,8 +32,8 @@ const Departamento = () => {
     return { products, lojas, subs };
   }, [data, dep]);
 
-  const extra: Filtro[] = useMemo(
-    () => (v?.subs || []).map((c) => ({ id: c.id, nome: c.name, passa: (p) => p.category_id === c.id })),
+  const grupos: Grupo[] = useMemo(
+    () => (v?.subs || []).map((c) => ({ id: c.id, nome: c.name, tem: (p) => p.category_id === c.id })),
     [v?.subs],
   );
 
@@ -55,13 +53,13 @@ const Departamento = () => {
         ))}
       </nav>
 
-      <header className="relative overflow-hidden rounded-lg h-[170px] md:h-[240px] text-white" style={{ background: dep.fundo }}>
+      <header className="relative overflow-hidden rounded-lg h-[140px] md:h-[220px] text-white" style={{ background: dep.fundo }}>
         <span aria-hidden className="absolute -right-16 -top-16 w-[260px] h-[260px] rounded-full bg-white/10" />
         <div className="relative z-10 p-4 md:p-8">
           <h1 className="text-[27px] md:text-[42px] font-extrabold leading-none" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>{dep.nome}</h1>
           {v && <p className="mt-2 text-[13px] md:text-[16px] text-white/85">{v.lojas.length} {v.lojas.length === 1 ? "loja" : "lojas"} · {v.products.length} produtos</p>}
         </div>
-        <div className="absolute right-2 bottom-2 w-[72%] md:w-[55%] h-[92px] md:h-[200px] flex items-end justify-end gap-1">
+        <div className="absolute right-2 bottom-2 w-[72%] md:w-[55%] h-[76px] md:h-[184px] flex items-end justify-end gap-1">
           {dep.imgs.map((i) => <img key={i} src={recorte(i)} alt="" className="min-w-0 w-1/3 h-full object-contain object-bottom" />)}
         </div>
       </header>
@@ -79,25 +77,18 @@ const Departamento = () => {
       {v && v.products.length > 0 && (
         <>
           {v.subs.length > 1 && (
-            <div className="flex gap-2 overflow-x-auto scrollbar-hide -mx-3 px-3 md:mx-0 md:px-0 mt-3">
-              {v.subs.map((c) => c.image_url && (
-                <button key={c.id} aria-label={c.name} title={c.name} onClick={() => window.dispatchEvent(new CustomEvent("zangu:filtro", { detail: c.id }))}
-                  className="flex-shrink-0 w-[76px] h-[76px] md:w-[96px] md:h-[96px] rounded-lg bg-[#F5F3F0] p-1.5">
-                  <img src={c.image_url} alt="" loading="lazy" className="w-full h-full object-contain" />
-                </button>
-              ))}
-            </div>
+            <Subcategorias className="mt-3" itens={v.subs.map((c) => ({
+              id: c.id, nome: c.name, img: c.image_url || v.products.find((p) => p.category_id === c.id)?.image_url || null, para: `/categoria/${c.slug}`,
+            }))} />
           )}
 
           <Historias soDestas className="mt-3" lojas={v.lojas.filter((x) => !x.l.empresa).map((x) => x.l)} products={v.products} />
 
-          <h2 className="mt-5 mb-3 text-[17px] md:text-[21px] font-extrabold text-[#2B1A10]">Lojas de {dep.nome}</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-            {v.lojas.map((x) => <Montra key={x.l.id} l={x.l} n={x.n} fotos={x.fotos} />)}
-          </div>
+          <h2 className="mt-4 mb-2.5 text-[17px] md:text-[21px] font-extrabold text-[#2B1A10]">Lojas de {dep.nome}</h2>
+          <Montras items={v.lojas} />
 
-          <Feed className="mt-8" titulo={`Produtos de ${dep.nome}`} products={v.products} lojas={v.lojas.map((x) => x.l)}
-            extra={extra} escolhido={filtro} onEscolher={setFiltro} />
+          <h2 className="mt-6 mb-1 text-[19px] md:text-[23px] font-extrabold text-[#2B1A10]">Produtos de {dep.nome}</h2>
+          <Listagem key={dep.slug} products={v.products} lojas={data?.todas} grupos={grupos} />
         </>
       )}
     </div>
