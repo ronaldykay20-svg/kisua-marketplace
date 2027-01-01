@@ -1,4 +1,13 @@
 RewriteRule ^\.builds - [F,L]
+# A página de entrada é sempre confirmada no servidor: sem isto, o telemóvel podia mostrar a versão
+# antiga do site depois de uma actualização ("esta página não existe"). Os ficheiros em assets/ têm
+# nome próprio em cada versão e podem continuar guardados.
+<IfModule mod_headers.c>
+  <FilesMatch "\.html$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
+
 RewriteEngine On
 RewriteBase /
 
