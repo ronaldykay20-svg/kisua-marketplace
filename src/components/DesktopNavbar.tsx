@@ -1,3 +1,4 @@
+import Carro from "@/components/Carro";
 import { useState, useCallback, useRef, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -375,7 +376,7 @@ const DesktopNavbar = () => {
           )}
 
           <IconBtn cesto onClick={() => navigate("/carrinho")} badge={cartCount}>
-            <ShoppingCart className="w-5 h-5" style={{ color: brown }} />
+            <Carro className="h-[23px]" />
           </IconBtn>
 
           <div className="relative">

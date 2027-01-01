@@ -206,7 +206,7 @@ const MenuLateral = ({ fechar, afiliado }: { fechar: () => void; afiliado?: bool
           <div className="grid grid-cols-4 gap-2.5 pt-2.5 px-2">
             {atalhos.map(({ nome, para, img }) => (
               <button key={nome} type="button" onClick={() => ir(para)} className="flex flex-col items-center justify-end gap-1 h-[72px] pb-2 rounded-[20px] text-white active:opacity-85" style={CASTANHO}>
-                <img src={icone(img)} alt="" className="h-9 w-auto" />
+                <img src={img === "carrinho" ? "/carrinho/carrinho.webp" : icone(img)} alt="" className="h-9 w-auto" />
                 <span className="text-[12px] font-bold">{nome}</span>
               </button>
             ))}

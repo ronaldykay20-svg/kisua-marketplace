@@ -1,3 +1,4 @@
+import Carro from "@/components/Carro";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   ArrowLeft, Heart, Share2, ShoppingCart, Star, Truck, Shield,
@@ -327,9 +328,8 @@ const ProductGridCard = ({ product, onClick, onAdd }: { product: any; onClick: (
     <div className="relative flex flex-col min-w-0">
     <div className="absolute inset-x-0 top-0 pointer-events-none" style={{ aspectRatio: "1/1" }}>
     <button onClick={product.options?.hasOptions ? onClick : onAdd} aria-label={product.options?.hasOptions ? "Ver opções" : "Adicionar ao carrinho"}
-      className="pointer-events-auto absolute right-2 bottom-2 z-10 w-9 h-9 rounded-full bg-white shadow-md border flex items-center justify-center active:scale-90 transition-transform"
-      style={{ borderColor: LINK }}>
-      <ShoppingCart className="w-4 h-4" style={{ color: LINK }} />
+      className="pointer-events-auto absolute right-2 bottom-2 z-10 w-10 h-10 rounded-full bg-white shadow-[0_3px_10px_rgba(60,30,5,0.22)] flex items-center justify-center active:scale-90 transition-transform">
+      <Carro tipo="juntar" className="h-[23px]" />
     </button>
     </div>
     <button onClick={onClick} className="text-left flex flex-col min-w-0 active:scale-[0.98] transition-transform">
@@ -480,7 +480,7 @@ const CarouselCard = ({ product, onOpen, onAdd, liked, onLike, bestSeller, showC
       )}
       <button onClick={opt?.hasOptions ? onOpen : onAdd}
         className="self-start mt-2 h-10 px-4 rounded-[4px] text-[14px] font-bold flex items-center gap-1.5 text-white active:scale-[0.96] transition" style={{ background: "#4a2812" }}>
-        {opt?.hasOptions ? "Ver opções" : <><Plus className="w-[18px] h-[18px]" /> Adicionar</>}
+        {opt?.hasOptions ? "Ver opções" : <><Carro className="h-[19px]" /> Adicionar</>}
       </button>
       <button onClick={onOpen} className="text-left mt-2.5">
         <span className="flex items-baseline gap-1 whitespace-nowrap" style={{ color: saving ? N.palm : "#2B1A10", ...display }}>
@@ -1748,8 +1748,8 @@ const ProductDetail = () => {
           </button>
           <button ref={cartIconRef} onClick={() => navigate("/carrinho")} aria-label="Carrinho"
             className="relative w-10 h-10 flex-shrink-0 rounded-2xl flex items-center justify-center active:scale-95 transition-transform"
-            style={{ background: "#4A2E0A", boxShadow: "0 2px 6px rgba(74,46,10,0.25)" }}>
-            <ShoppingCart className="w-5 h-5 text-white" />
+            style={{ background: "#fff", boxShadow: "0 1px 6px rgba(74,46,10,0.15)" }}>
+            <Carro className="h-[25px]" />
             {cartCount > 0 && (
               <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full flex items-center justify-center text-[10px] font-bold text-white leading-none"
                 style={{ background: "#E53935", border: "2px solid #FDF1E2" }}>
@@ -2518,8 +2518,8 @@ const ProductDetail = () => {
           )}
           <button onClick={handleAddToCart} disabled={addToCart.isPending} aria-label="Adicionar ao carrinho"
             className="w-11 h-11 flex-shrink-0 rounded-full border-2 flex items-center justify-center disabled:opacity-60 active:scale-[0.95] transition"
-            style={{ borderColor: "#2B1A10" }}>
-            {addToCart.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShoppingCart className="w-5 h-5" style={{ color: "#2B1A10" }} />}
+            style={{ borderColor: "#F97316", background: "#FFF8F1" }}>
+            {addToCart.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Carro tipo="juntar" className="h-[23px]" />}
           </button>
           <button onClick={handleBuyNow} disabled={buyingNow} aria-label="Comprar agora"
             className="relative w-[40%] max-w-[200px] min-w-0 disabled:opacity-60 active:scale-[0.97] transition">

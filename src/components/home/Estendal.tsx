@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight, Check, Plus } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import Carro from "@/components/Carro";
 import { useComprar } from "@/components/home/Cartao";
 import Coracao from "@/components/home/Coracao";
 import { useArrasto } from "@/hooks/useArrasto";
@@ -72,9 +73,8 @@ const Etiqueta = ({ p, n, tom }: { p: P; n: number; tom: Tom }) => {
             <img src={p.image_url || "/placeholder.svg"} alt={p.title} loading="lazy" decoding="async" draggable={false} className="w-full h-full object-contain p-2" />
             <Coracao id={p.id} titulo={p.title} className="top-1 right-1" />
             <button onClick={comprar} disabled={ocupado} aria-label={`Pôr ${p.title} no carrinho`}
-              className="absolute right-1.5 bottom-1.5 w-9 h-9 rounded-full flex items-center justify-center shadow-[0_3px_10px_rgba(60,30,5,0.22)] active:scale-90 transition-transform"
-              style={{ background: feito ? "#158A4A" : "#fff", color: feito ? "#fff" : tom.tinta }}>
-              {feito ? <Check className="w-[18px] h-[18px]" /> : <Plus className="w-5 h-5" strokeWidth={2.6} />}
+              className="absolute right-1.5 bottom-1.5 w-10 h-10 rounded-full bg-white flex items-center justify-center shadow-[0_3px_10px_rgba(60,30,5,0.22)] active:scale-90 transition-transform">
+              <Carro tipo={feito ? "junto" : "juntar"} className="h-[23px]" />
             </button>
           </div>
           <div className="px-2.5 pt-2">

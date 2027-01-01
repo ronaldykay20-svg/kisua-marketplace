@@ -1,3 +1,4 @@
+import Carro from "@/components/Carro";
 import { useNavigate } from "react-router-dom";
 import { Banknote, Check, Flame, Plus, ShoppingCart, Sparkles, Star, Truck } from "lucide-react";
 import { useAddToCart } from "@/hooks/useCartActions";
@@ -50,9 +51,8 @@ const CartaoFila = ({ p, branco }: PropsCartao) => {
         {desconto > 0 && <span className="zg-brilho absolute left-0 top-2.5 pl-1.5 pr-2 py-0.5 rounded-r-full bg-[#E62E3C] text-white text-[11px] font-extrabold">-{desconto}%</span>}
         <Coracao id={p.id} titulo={p.title} className="top-1 right-1" />
         <button onClick={comprar} disabled={ocupado} aria-label={`Pôr ${p.title} no carrinho`}
-          className="absolute right-1.5 bottom-1.5 w-9 h-9 rounded-full flex items-center justify-center shadow-[0_3px_10px_rgba(60,30,5,0.2)] active:scale-90 transition-transform"
-          style={{ background: feito ? "#158A4A" : "#fff", color: feito ? "#fff" : "#E8531F" }}>
-          {feito ? <Check className="w-[18px] h-[18px]" /> : <Plus className="w-5 h-5" strokeWidth={2.6} />}
+          className="absolute right-1.5 bottom-1.5 w-10 h-10 rounded-full bg-white flex items-center justify-center shadow-[0_3px_10px_rgba(60,30,5,0.2)] active:scale-90 transition-transform">
+          <Carro tipo={feito ? "junto" : "juntar"} className="h-[23px]" />
         </button>
       </div>
       <p className="mt-2 flex items-baseline gap-1.5 whitespace-nowrap">
@@ -83,7 +83,7 @@ const selo = (p: P) => {
 
 const CartaoGrelha = ({ p }: { p: P }) => {
   const navigate = useNavigate();
-  const { comprar, ocupado } = useComprar(p.id);
+  const { comprar, ocupado, feito } = useComprar(p.id);
   const abrir = () => navigate(`/produto/${p.id}`);
   const s = selo(p);
   const restam = p.stock != null && p.stock > 0 && p.stock <= 5 ? p.stock : null;
@@ -94,8 +94,8 @@ const CartaoGrelha = ({ p }: { p: P }) => {
         <img src={p.image_url || "/placeholder.svg"} alt={p.title} loading="lazy" decoding="async" className="w-full h-full object-contain mix-blend-multiply transition-transform duration-300 md:group-hover:scale-105" />
         <Coracao id={p.id} titulo={p.title} className="top-1.5 right-1.5" />
         <button aria-label={`Pôr ${p.title} no carrinho`} onClick={comprar} disabled={ocupado}
-          className="absolute bottom-2 right-2 w-9 h-9 rounded-full bg-white shadow-md border flex items-center justify-center active:scale-90 transition-transform" style={{ borderColor: LINK }}>
-          <ShoppingCart className="w-4 h-4" style={{ color: LINK }} />
+          className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-white shadow-[0_3px_10px_rgba(60,30,5,0.22)] flex items-center justify-center active:scale-90 transition-transform">
+          <Carro tipo={feito ? "junto" : "juntar"} className="h-[23px]" />
         </button>
       </div>
 

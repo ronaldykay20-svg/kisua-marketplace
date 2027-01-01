@@ -1,3 +1,4 @@
+import Carro from "@/components/Carro";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, BadgeCheck, Check, Heart, Minus, Plus, RotateCcw, ShoppingCart, Store, Ticket, Trash2, Truck } from "lucide-react";
@@ -138,7 +139,7 @@ const Carrinho = () => {
 
   const Vazio = ({ t, x, botao, para }: { t: string; x: string; botao: string; para: string }) => (
     <div className="rounded-[6px] border border-[#EFE7DC] bg-white px-4 py-10 text-center">
-      <span className="mx-auto w-20 h-20 rounded-full bg-[#FFF1E6] flex items-center justify-center"><ShoppingCart className="w-9 h-9 text-[#E8531F]" /></span>
+      <Carro tipo="vazio" className="mx-auto h-28" />
       <h2 className="mt-3 text-[18px] font-extrabold text-[#2B1A10]">{t}</h2>
       <p className="text-[13.5px] text-gray-500">{x}</p>
       <div className="mt-4 flex justify-center gap-2">
@@ -153,6 +154,7 @@ const Carrinho = () => {
       <header className="sticky top-0 z-40 border-b border-[#F0E8DD] bg-white/95 backdrop-blur">
         <div className="mx-auto max-w-[1100px] h-14 px-3 flex items-center gap-2.5">
           <button onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/"))} aria-label="Voltar" className="w-9 h-9 rounded-full border border-[#E5DACB] flex items-center justify-center"><ArrowLeft className="w-4 h-4" /></button>
+          {linhas.length > 0 && <Carro tipo="cheio" className="h-10" />}
           <h1 className="flex-1 text-[19px] font-extrabold text-[#2B1A10]" style={titulo}>O meu carrinho{linhas.length > 0 && <span className="text-[14px] text-[#8a6a4a]"> ({linhas.length})</span>}</h1>
           {linhas.length > 0 && <button onClick={() => { setEditar(!editar); setFora(editar ? [] : linhas.map((i) => i.id)); }} className="h-9 px-3 text-[14px] font-extrabold text-[#0053E2]">{editar ? "Concluir" : "Editar"}</button>}
         </div>

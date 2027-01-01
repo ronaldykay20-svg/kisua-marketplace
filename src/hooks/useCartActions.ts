@@ -1,3 +1,4 @@
+import { createElement } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -39,7 +40,10 @@ export const useAddToCart = () => {
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: ["cart"] });
       queryClient.invalidateQueries({ queryKey: ["cart_count"] });
-      toast.success("Adicionado ao carrinho!");
+      toast.success("Adicionado ao carrinho!", {
+        icon: createElement("img", { src: "/carrinho/junto.webp", alt: "", className: "h-6 w-auto max-w-none" }),
+        classNames: { icon: "!w-7 !h-6 !mr-1" },
+      });
       trackEvent("add_to_cart", { productId: variables.productId, metadata: { quantity: variables.quantity } });
     },
     onError: (err: any) => {

@@ -1,3 +1,4 @@
+import Carro from "@/components/Carro";
 import { useNavigate } from "react-router-dom";
 import { Banknote, Check, Flame, Plus, ShoppingCart, Star, Truck } from "lucide-react";
 import Coracao from "@/components/home/Coracao";
@@ -108,9 +109,8 @@ export const CartaoGrade = ({ p, descricao }: { p: P; descricao?: string | null 
           </p>
         </div>
         <button onClick={comprar} disabled={ocupado} aria-label={`Pôr ${p.title} no carrinho`}
-          className="flex-shrink-0 w-9 h-9 rounded-full flex items-center justify-center text-white active:scale-90 transition-transform"
-          style={{ background: feito ? "#158A4A" : "#F97316" }}>
-          {feito ? <Check className="w-5 h-5" /> : <Plus className="w-[22px] h-[22px]" strokeWidth={2.8} />}
+          className="flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center bg-[#FFF1E6] active:scale-90 transition-transform">
+          <Carro tipo={feito ? "junto" : "juntar"} className="h-[23px]" />
         </button>
       </div>
 

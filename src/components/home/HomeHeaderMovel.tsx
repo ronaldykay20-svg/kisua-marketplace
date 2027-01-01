@@ -1,3 +1,4 @@
+import Carro from "@/components/Carro";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Bell, Camera, Heart, Menu, Search, ShoppingCart } from "lucide-react";
@@ -80,7 +81,7 @@ const HomeHeaderMovel = ({ logo, unread, cartCount, onMenu, onBell, onSearch }: 
           </>
         )}
         <Icone label="Favoritos" onClick={() => navigate("/favoritos")}><Heart className="w-6 h-6" /></Icone>
-        <Icone label="Carrinho" onClick={() => navigate("/carrinho")} badge={cartCount}><ShoppingCart className="w-6 h-6" /></Icone>
+        <Icone label="Carrinho" onClick={() => navigate("/carrinho")} badge={cartCount}><Carro className="h-[26px]" /></Icone>
       </div>
 
       {open && !solid && <div className="flex px-3 pb-2">{campo(true)}</div>}
