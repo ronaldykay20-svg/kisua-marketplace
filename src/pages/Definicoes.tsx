@@ -1,93 +1,110 @@
-import { Settings, ChevronLeft, Globe, Moon, Sun, Palette, Banknote, ShieldCheck, Truck } from "lucide-react";
-import { useNavigate } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Banknote, Bell, ChevronRight, Eraser, Globe, Loader2, MapPin, Settings, Shield, Trash2, Truck, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
+import { useAuth } from "@/contexts/AuthContext";
 import { useUserRole } from "@/hooks/useUserRole";
+import { supabase } from "@/integrations/supabase/client";
+import { soNumero } from "@/lib/telefone";
+import { Conta } from "@/components/conta/Conta";
+
+const campo = "w-full h-12 px-3 rounded-[12px] border border-[#E5DACB] bg-white text-[16px] md:text-[14px] text-[#2B1A10] focus:outline-none focus:border-[#F97316]";
+
+const Linha = ({ Icone, nome, texto, para, onClick }: { Icone: LucideIcon; nome: string; texto: string; para?: string; onClick?: () => void }) => {
+  const dentro = (
+    <>
+      <span className="w-10 h-10 flex-shrink-0 rounded-full bg-[#FFF1E6] flex items-center justify-center text-[#E8531F]"><Icone className="w-5 h-5" /></span>
+      <span className="flex-1 min-w-0"><span className="block text-[14px] font-extrabold text-[#2B1A10]">{nome}</span><span className="block text-[12px] text-gray-500">{texto}</span></span>
+      <ChevronRight className="w-4 h-4 text-[#0053E2]" />
+    </>
+  );
+  const classe = "w-full flex items-center gap-3 px-3.5 min-h-[60px] text-left";
+  return para ? <Link to={para} className={classe}>{dentro}</Link> : <button onClick={onClick} className={classe}>{dentro}</button>;
+};
 
 const Definicoes = () => {
   const navigate = useNavigate();
-  const [language, setLanguage] = useState("pt");
-  const [darkMode, setDarkMode] = useState(false);
+  const { user, userDisplayName } = useAuth();
   const { hasRole } = useUserRole();
+  const qc = useQueryClient();
+  const [nome, setNome] = useState("");
+  const [telefone, setTelefone] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  const gestao = hasRole("admin") || hasRole("moderator");
 
-  // Atalho de gestão visível apenas para Admin e Moderador
-  const canManagePayments = hasRole("admin") || hasRole("moderator");
+  const { data: perfil } = useQuery({
+    queryKey: ["meu_perfil", user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      const { data } = await (supabase as any).from("profiles").select("full_name,phone").eq("id", user!.id).maybeSingle();
+      return data as { full_name: string | null; phone: string | null } | null;
+    },
+  });
+  useEffect(() => {
+    if (perfil === undefined) return;
+    setNome(perfil?.full_name || userDisplayName);
+    setTelefone(perfil?.phone || "");
+  }, [perfil, userDisplayName]);
 
-  const toggleDark = () => {
-    setDarkMode(!darkMode);
-    document.documentElement.classList.toggle("dark");
-    toast.success(darkMode ? "Modo claro ativado" : "Modo escuro ativado");
+  const guardar = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (nome.trim().length < 3) return void toast.error("Escreve o teu nome.");
+    if (telefone && soNumero(telefone).length !== 9) return void toast.error("O telemóvel tem 9 algarismos.");
+    setOcupado(true);
+    const dados = { full_name: nome.trim(), phone: telefone ? soNumero(telefone) : null };
+    const { data, error } = await (supabase as any).from("profiles").update(dados).eq("id", user!.id).select("id");
+    const falhou = error || (!data?.length && (await (supabase as any).from("profiles").insert({ id: user!.id, ...dados })).error);
+    if (!falhou) await supabase.auth.updateUser({ data: { full_name: dados.full_name } });
+    setOcupado(false);
+    if (falhou) { toast.error("Não deu para guardar. Tenta de novo."); return; }
+    qc.invalidateQueries({ queryKey: ["meu_perfil"] });
+    toast.success("Dados guardados.");
+  };
+
+  // Apaga só o que está neste aparelho: histórias vistas e a montra guardada.
+  const limpar = () => {
+    try { ["historias_vistas", "zangu_vitrine_1", "recent_viewed_products", "recent_search_queries", "recent_viewed_categories"].forEach((k) => localStorage.removeItem(k)); } catch { /* sem armazenamento */ }
+    qc.clear();
+    toast.success("Histórico deste aparelho apagado.");
+    navigate("/");
   };
 
   return (
-    <div className="min-h-screen bg-background pb-14 md:pb-0">
-      <div className="container mx-auto px-3 py-4 max-w-lg">
-        <button onClick={() => navigate(-1)} className="flex items-center gap-1 text-sm text-muted-foreground mb-4">
-          <ChevronLeft className="w-4 h-4" /> Voltar
+    <Conta titulo="Definições" subtitulo="Os teus dados e as preferências." convite={{ Icone: Settings, texto: "Entra para mudares os teus dados." }}>
+      <form onSubmit={guardar} className="rounded-[14px] border border-[#EFE7DC] bg-white p-3.5 space-y-2.5">
+        <p className="text-[15px] font-extrabold text-[#2B1A10]">Os meus dados</p>
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          <label className="block"><span className="text-[12.5px] font-bold text-[#5b5047]">Nome</span>
+            <input className={campo} value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="name" /></label>
+          <label className="block"><span className="text-[12.5px] font-bold text-[#5b5047]">Telemóvel de contacto</span>
+            <input className={campo} value={telefone} onChange={(e) => setTelefone(e.target.value)} placeholder="923 000 000" inputMode="tel" autoComplete="tel" /></label>
+        </div>
+        <button type="submit" disabled={ocupado} className="w-full sm:w-auto h-11 px-8 rounded-full bg-[#F97316] text-white text-[14px] font-extrabold flex items-center justify-center gap-2">
+          {ocupado && <Loader2 className="w-4 h-4 animate-spin" />} Guardar
         </button>
-        <h1 className="text-lg font-bold text-foreground mb-4 flex items-center gap-2">
-          <Settings className="w-5 h-5 text-primary" /> Definições
-        </h1>
-        <div className="bg-card rounded-lg border border-border divide-y divide-border">
-          <div className="flex items-center gap-3 px-4 py-3">
-            <Globe className="w-5 h-5 text-primary" />
-            <div className="flex-1">
-              <p className="text-sm font-medium text-foreground">Idioma</p>
-              <p className="text-[10px] text-muted-foreground">Escolha o idioma da aplicação</p>
-            </div>
-            <select value={language} onChange={e => { setLanguage(e.target.value); toast.success("Idioma atualizado"); }}
-              className="px-2 py-1 text-xs bg-background border border-border rounded-lg text-foreground">
-              <option value="pt">Português</option>
-              <option value="en">English</option>
-            </select>
-          </div>
-          <div className="flex items-center gap-3 px-4 py-3">
-            {darkMode ? <Moon className="w-5 h-5 text-primary" /> : <Sun className="w-5 h-5 text-primary" />}
-            <div className="flex-1">
-              <p className="text-sm font-medium text-foreground">Modo escuro</p>
-              <p className="text-[10px] text-muted-foreground">Alternar entre claro e escuro</p>
-            </div>
-            <button onClick={toggleDark}
-              className={`w-10 h-6 rounded-full transition-colors relative ${darkMode ? "bg-primary" : "bg-muted"}`}>
-              <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${darkMode ? "translate-x-4" : "translate-x-0.5"}`} />
-            </button>
-          </div>
-        </div>
+      </form>
 
-        {/* Atalho de gestão — só visível para Admin/Moderador, nunca para clientes comuns */}
-        {canManagePayments && (
-          <div className="mt-4">
-            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wide mb-2 px-1">Gestão</p>
-            <button
-              onClick={() => navigate("/admin/contas-pagamento")}
-              className="w-full flex items-center gap-3 px-4 py-3 rounded-lg bg-card border border-border text-left"
-            >
-              <Banknote className="w-5 h-5 text-primary" />
-              <div className="flex-1">
-                <p className="text-sm font-medium text-foreground">Contas de Pagamento</p>
-                <p className="text-[10px] text-muted-foreground">Gerir contas bancárias e Multicaixa Express</p>
-              </div>
-              <ShieldCheck className="w-4 h-4 text-muted-foreground" />
-            </button>
-            <button
-              onClick={() => navigate("/admin/encomendas")}
-              className="w-full flex items-center gap-3 px-4 py-3 rounded-lg bg-card border border-border text-left mt-2"
-            >
-              <Truck className="w-5 h-5 text-primary" />
-              <div className="flex-1">
-                <p className="text-sm font-medium text-foreground">Pedidos Completos</p>
-                <p className="text-[10px] text-muted-foreground">Acompanhar todos os pedidos e a rota de cada produto</p>
-              </div>
-              <ShieldCheck className="w-4 h-4 text-muted-foreground" />
-            </button>
-          </div>
-        )}
-
-        <div className="mt-6 text-center">
-          <p className="text-[10px] text-muted-foreground">Kwanza Store v1.0.0</p>
+      <div className="mt-3 rounded-[14px] border border-[#EFE7DC] bg-white divide-y divide-[#F0E8DD]">
+        <Linha Icone={MapPin} nome="Endereços" texto="Onde entregamos" para="/enderecos" />
+        <Linha Icone={Bell} nome="Notificações" texto="Os avisos dos teus pedidos" para="/notificacoes" />
+        <Linha Icone={Shield} nome="Segurança" texto="Palavra-passe e sessões" para="/seguranca" />
+        <Linha Icone={Eraser} nome="Apagar histórico deste aparelho" texto="Histórias vistas e vistos recentemente" onClick={limpar} />
+        <div className="flex items-center gap-3 px-3.5 min-h-[60px]">
+          <span className="w-10 h-10 rounded-full bg-[#F6F2EC] flex items-center justify-center text-[#8a6a4a]"><Globe className="w-5 h-5" /></span>
+          <span className="flex-1"><span className="block text-[14px] font-extrabold text-[#2B1A10]">Idioma</span><span className="block text-[12px] text-gray-500">O Zangu está em português.</span></span>
         </div>
+        <Linha Icone={Trash2} nome="Eliminar a minha conta" texto="Pede à equipa; confirmamos contigo antes" para="/reportar-problema?tipo=conta" />
       </div>
-    </div>
+
+      {gestao && (
+        <div className="mt-3 rounded-[14px] border border-[#EFE7DC] bg-white divide-y divide-[#F0E8DD]">
+          <Linha Icone={Banknote} nome="Contas de pagamento" texto="Gestão" para="/admin/contas-pagamento" />
+          <Linha Icone={Truck} nome="Pedidos completos" texto="Gestão" para="/admin/encomendas" />
+        </div>
+      )}
+    </Conta>
   );
 };
+
 export default Definicoes;

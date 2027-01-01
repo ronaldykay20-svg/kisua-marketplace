@@ -1,281 +1,113 @@
-import { Heart, ShoppingCart, ShieldCheck, Loader2, Trash2 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
-import { useAuth } from "@/contexts/AuthContext";
-import { useFavoritesPage } from "@/hooks/useFavorites";
-import { useCart } from "@/hooks/useCart";
 import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Check, Heart, ShoppingCart, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { useAuth } from "@/contexts/AuthContext";
+import { useAddToCart } from "@/hooks/useCartActions";
+import { supabase } from "@/integrations/supabase/client";
+import { kz, semExemplo } from "@/components/home/dados";
+import { Conta, Esqueleto, Filtros, Vazio } from "@/components/conta/Conta";
+
+type Ordem = "recentes" | "baratos" | "caros" | "desconto";
+const ORDENS: { id: Ordem; nome: string }[] = [
+  { id: "recentes", nome: "Mais recentes" }, { id: "desconto", nome: "Com desconto" },
+  { id: "baratos", nome: "Mais baratos" }, { id: "caros", nome: "Mais caros" },
+];
 
 const Favoritos = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { favorites, isLoading, removeFavorite } = useFavoritesPage();
-  const { addToCart } = useCart();
+  const qc = useQueryClient();
+  const add = useAddToCart();
+  const [ordem, setOrdem] = useState<Ordem>("recentes");
+  const chave = ["favoritos_pagina", user?.id];
 
-  // ── Sem login ─────────────────────────────────────────────────────────────
-  if (!user) {
-    return (
-      <div className="min-h-screen pb-14 md:pb-0" style={{ background: "#f7f0ea" }}>
-        <div className="container mx-auto px-4 py-16 flex flex-col items-center text-center gap-4">
-          <div className="w-16 h-16 rounded-full flex items-center justify-center" style={{ background: "#f0e0d0" }}>
-            <Heart className="w-7 h-7 text-[#c0522a]" />
-          </div>
-          <h2 className="text-base font-bold text-[#1a0f07]">Faça login para ver os seus favoritos</h2>
-          <p className="text-xs text-[#9a7060]">Guarde os produtos que mais gosta num só lugar.</p>
-          <button
-            onClick={() => navigate("/auth")}
-            className="px-8 py-2.5 text-xs font-bold text-white rounded-md"
-            style={{ background: "#c0522a" }}
-          >
-            Entrar
-          </button>
-        </div>
-      </div>
-    );
-  }
+  const { data: lista = [], isLoading } = useQuery({
+    queryKey: chave,
+    enabled: !!user,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("favorites")
+        .select("id, product_id, created_at, products (id, title, price, old_price, discount_percent, image_url, rating, total_reviews, stock, product_media (url, is_cover))")
+        .eq("user_id", user!.id).order("created_at", { ascending: false });
+      if (error) throw error;
+      return ((data || []) as any[]).filter((f) => f.products);
+    },
+  });
 
-  // ── Loading ───────────────────────────────────────────────────────────────
-  if (isLoading) {
-    return (
-      <div className="min-h-screen pb-14 md:pb-0" style={{ background: "#f7f0ea" }}>
-        <div className="container mx-auto px-3 py-4">
-          <div className="h-6 w-28 rounded mb-3" style={{ background: "#e8d5c4" }} />
-          <div className="flex gap-2.5">
-            <div className="flex-1 flex flex-col gap-2.5">
-              {[0, 1].map(i => <SkeletonCard key={i} />)}
-            </div>
-            <div className="flex-1 flex flex-col gap-2.5">
-              {[0, 1].map(i => <SkeletonCard key={i} />)}
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const refrescar = () => ["favoritos_pagina", "favoritos_ids", "favorites"].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
 
-  // ── Vazio ─────────────────────────────────────────────────────────────────
-  if (favorites.length === 0) {
-    return (
-      <div className="min-h-screen pb-14 md:pb-0" style={{ background: "#f7f0ea" }}>
-        <div className="container mx-auto px-4 py-16 flex flex-col items-center text-center gap-4">
-          <div className="w-16 h-16 rounded-full flex items-center justify-center" style={{ background: "#f0e0d0" }}>
-            <Heart className="w-7 h-7 text-[#c0522a]" />
-          </div>
-          <h3 className="text-sm font-bold text-[#1a0f07]">Nenhum favorito ainda</h3>
-          <p className="text-xs text-[#9a7060]">Toque no coração dos produtos para os guardar aqui.</p>
-          <button
-            onClick={() => navigate("/")}
-            className="px-8 py-2.5 text-xs font-bold text-white rounded-md"
-            style={{ background: "#c0522a" }}
-          >
-            Explorar produtos
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  const col1 = favorites.filter((_: any, i: number) => i % 2 === 0);
-  const col2 = favorites.filter((_: any, i: number) => i % 2 === 1);
-
-  return (
-    <div className="min-h-screen pb-14 md:pb-0" style={{ background: "#f7f0ea" }}>
-      <div className="container mx-auto px-3 py-4">
-        {/* Header */}
-        <div className="flex items-center justify-between mb-3">
-          <h1 className="text-base font-bold text-[#1a0f07]">Favoritos</h1>
-          <span
-            className="text-[10px] font-semibold px-2 py-0.5 rounded-full"
-            style={{ background: "#f0e0d0", color: "#6b3a1f" }}
-          >
-            {favorites.length} {favorites.length === 1 ? "item" : "itens"}
-          </span>
-        </div>
-
-        {/* Grid 2 colunas — mesmo layout do InfiniteProducts */}
-        <div className="flex gap-2.5">
-          <div className="flex-1">
-            {col1.map((fav: any, i: number) => (
-              <FavCard key={fav.id} fav={fav} globalIndex={i * 2} onRemove={removeFavorite} onCart={addToCart} />
-            ))}
-          </div>
-          <div className="flex-1">
-            {col2.map((fav: any, i: number) => (
-              <FavCard key={fav.id} fav={fav} globalIndex={i * 2 + 1} onRemove={removeFavorite} onCart={addToCart} />
-            ))}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-// ── Skeleton ──────────────────────────────────────────────────────────────────
-const SkeletonCard = () => (
-  <div className="overflow-hidden animate-pulse" style={{ borderRadius: "5px", border: "1px solid #ede0d4", background: "#fdf8f4" }}>
-    <div style={{ aspectRatio: "5/4", background: "#f0e0d0" }} />
-    <div className="px-2 pt-1.5 pb-2 flex flex-col gap-1.5">
-      <div className="h-3 rounded w-3/4" style={{ background: "#e8d5c4" }} />
-      <div className="h-3 rounded w-1/2" style={{ background: "#e8d5c4" }} />
-      <div className="h-3.5 rounded w-2/3" style={{ background: "#e8d5c4" }} />
-      <div className="mt-1 pt-1.5 flex justify-end" style={{ borderTop: "1px solid #e8d5c4" }}>
-        <div className="w-7 h-7 rounded-full" style={{ background: "#e8d5c4" }} />
-      </div>
-    </div>
-  </div>
-);
-
-// ── Fav Card ──────────────────────────────────────────────────────────────────
-const FavCard = ({
-  fav, globalIndex, onRemove, onCart,
-}: {
-  fav: any; globalIndex: number;
-  onRemove: (id: string) => void;
-  onCart: (id: string) => void;
-}) => {
-  const navigate = useNavigate();
-  const [pressed, setPressed] = useState(false);
-  const [cartPop, setCartPop] = useState(false);
-  const [removing, setRemoving] = useState(false);
-
-  const p = fav.products;
-  if (!p) return null;
-
-  const coverMedia = p.product_media?.find((m: any) => m.is_cover) || p.product_media?.[0];
-  const img = coverMedia?.url || p.image_url;
-
-  const handleRemove = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    setRemoving(true);
-    setTimeout(() => onRemove(fav.product_id), 250);
+  // Tira da lista e deixa voltar atrás durante uns segundos.
+  const tirar = async (productId: string) => {
+    qc.setQueryData<any[]>(chave, (v = []) => v.filter((f) => f.product_id !== productId));
+    const { error } = await supabase.from("favorites").delete().eq("user_id", user!.id).eq("product_id", productId);
+    refrescar();
+    if (error) { toast.error("Não deu para tirar. Tenta de novo."); return; }
+    toast.success("Tirado dos favoritos", {
+      action: { label: "Anular", onClick: async () => { await supabase.from("favorites").insert({ user_id: user!.id, product_id: productId }); refrescar(); } },
+    });
   };
 
-  const handleCart = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    onCart(p.id);
-    setCartPop(true);
-    setTimeout(() => setCartPop(false), 700);
-  };
+  const preco = (f: any) => Number(f.products.price);
+  const mostrados = [...lista]
+    .filter((f) => ordem !== "desconto" || f.products.discount_percent > 0)
+    .sort((a, b) => ordem === "baratos" ? preco(a) - preco(b) : ordem === "caros" ? preco(b) - preco(a)
+      : ordem === "desconto" ? b.products.discount_percent - a.products.discount_percent : 0);
 
   return (
-    <div
-      onClick={() => navigate(`/produto/${p.id}`)}
-      onPointerDown={() => setPressed(true)}
-      onPointerUp={() => setPressed(false)}
-      onPointerLeave={() => setPressed(false)}
-      className="overflow-hidden cursor-pointer flex flex-col mb-2.5 select-none"
-      style={{
-        borderRadius: "5px",
-        border: "1px solid #ede0d4",
-        background: "#fdf8f4",
-        boxShadow: pressed ? "0 1px 3px rgba(100,50,15,0.10)" : "0 2px 8px rgba(100,50,15,0.09)",
-        transform: removing ? "scale(0.9)" : pressed ? "scale(0.975)" : "scale(1)",
-        opacity: removing ? 0 : 1,
-        transition: "transform 0.13s ease, box-shadow 0.13s ease, opacity 0.22s ease",
-      }}
-    >
-      {/* Imagem quase quadrada */}
-      <div className="relative w-full overflow-hidden" style={{ aspectRatio: "5/4", backgroundColor: "#f5ede4" }}>
-        {img ? (
-          <img src={img} alt={p.title} className="absolute inset-0 w-full h-full object-cover" loading="lazy" />
-        ) : (
-          <div className="absolute inset-0 flex items-center justify-center text-[#c8a882]">
-            <ShoppingCart className="w-6 h-6 opacity-20" />
-          </div>
-        )}
-
-        {p.discount_percent > 0 && (
-          <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 text-[10px] font-black text-white" style={{ background: "#c0522a", borderRadius: "3px" }}>
-            -{p.discount_percent}%
-          </span>
-        )}
-        {p.badge && (
-          <span className="absolute top-1.5 right-8 px-1.5 py-0.5 text-[10px] font-black text-white" style={{ background: "rgba(18,8,2,0.72)", borderRadius: "3px" }}>
-            {p.badge}
-          </span>
-        )}
-
-        {/* Botão remover (coração preenchido) */}
-        <button
-          onClick={handleRemove}
-          className="absolute bottom-1.5 right-1.5 w-7 h-7 rounded-full flex items-center justify-center transition-transform active:scale-90"
-          style={{ background: "rgba(253,248,244,0.92)", boxShadow: "0 1px 4px rgba(0,0,0,0.12)" }}
-          aria-label="Remover dos favoritos"
-        >
-          <Heart className="w-3.5 h-3.5 fill-[#c0522a] text-[#c0522a]" />
-        </button>
-      </div>
-
-      {/* Rodapé */}
-      <div className="flex flex-col px-2 pt-1.5 pb-0" style={{ background: "#fdf8f4" }}>
-        {/* Título castanho */}
-        <h3 className="text-[11px] font-semibold text-[#6b3a1f] line-clamp-2 leading-snug mb-1.5">
-          {p.title}
-        </h3>
-
-        {/* Preço + rating estático (sem rotação nos favoritos — mais limpo) */}
-        <div className="flex flex-col gap-0.5">
-          <div className="flex items-baseline gap-1.5">
-            <span className="text-[14px] font-black text-[#1a0f07] tracking-tight leading-none">
-              {Number(p.price).toLocaleString("pt-AO")} Kz
-            </span>
-            {p.old_price && (
-              <span className="text-[9px] text-[#b09080] line-through">
-                {Number(p.old_price).toLocaleString("pt-AO")} Kz
-              </span>
-            )}
-          </div>
-
-          {/* Pill info — frete grátis > rating > stock */}
-          {p.free_shipping ? (
-            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-[#e8f4ef] text-[#1a5c3a] w-fit">
-              <svg className="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M1 3h15v13H1zM16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
-              Frete grátis
-            </span>
-          ) : p.rating >= 4 ? (
-            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-[#fffbeb] text-[#7a5500] w-fit">
-              ★ {Number(p.rating).toFixed(1)} ({p.total_reviews || 0})
-            </span>
-          ) : p.stock > 0 ? (
-            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-[#f0f8ff] text-[#2a5080] w-fit">
-              {p.stock} em stock
-            </span>
-          ) : null}
-        </div>
-
-        {/* Risco + acções */}
-        <div
-          className="flex items-center justify-between pt-1.5 pb-2 mt-1.5"
-          style={{ borderTop: "1px solid #e8d5c4" }}
-        >
-          {/* Remover (lixo) */}
-          <button
-            onClick={handleRemove}
-            className="flex items-center gap-1 text-[9px] font-semibold text-[#9a7060] active:scale-95 transition-transform"
-            aria-label="Remover"
-          >
-            <Trash2 className="w-3 h-3" />
-            Remover
-          </button>
-
-          {/* Carrinho */}
-          <button
-            onClick={handleCart}
-            className="w-7 h-7 rounded-full flex items-center justify-center"
-            style={{
-              background: cartPop ? "#1a7a44" : "#c0522a",
-              boxShadow: "0 1px 4px rgba(0,0,0,0.14)",
-              transition: "background 0.22s ease, transform 0.13s ease",
-              transform: cartPop ? "scale(1.13)" : "scale(1)",
-            }}
-            aria-label="Adicionar ao carrinho"
-          >
-            {cartPop
-              ? <ShieldCheck className="w-3.5 h-3.5 text-white" />
-              : <ShoppingCart className="w-3.5 h-3.5 text-white" />}
-          </button>
-        </div>
-      </div>
-    </div>
+    <Conta titulo="Favoritos" subtitulo={lista.length ? `${lista.length} ${lista.length === 1 ? "produto guardado" : "produtos guardados"}` : undefined}
+      convite={{ Icone: Heart, texto: "Entra para guardares os produtos de que gostas." }}>
+      {isLoading ? <Esqueleto /> : !lista.length ? (
+        <Vazio Icone={Heart} titulo="Ainda não guardaste nada" texto="Toca no coração de um produto e ele aparece aqui.">
+          <Link to="/categorias" className="h-11 px-6 rounded-full bg-[#F97316] text-white text-[14px] font-extrabold flex items-center">Explorar produtos</Link>
+        </Vazio>
+      ) : (
+        <>
+          <Filtros<Ordem> rotulo="Ordenar" valor={ordem} mudar={setOrdem} opcoes={ORDENS} />
+          {!mostrados.length ? (
+            <Vazio Icone={Heart} titulo="Sem descontos por agora" texto="Nenhum dos teus favoritos está com desconto.">
+              <button onClick={() => setOrdem("recentes")} className="h-11 px-6 rounded-full border border-[#E5DACB] text-[#3D1C08] text-[14px] font-extrabold">Ver todos</button>
+            </Vazio>
+          ) : (
+            <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-2">
+              {mostrados.map((f) => {
+                const p = f.products;
+                const capa = p.product_media?.find((m: any) => m.is_cover) || p.product_media?.[0];
+                const titulo = semExemplo(p.title);
+                const posto = add.isSuccess && add.variables?.productId === p.id;
+                return (
+                  <article key={f.id} className="rounded-[12px] border border-[#EFE7DC] bg-white overflow-hidden flex flex-col">
+                    <div className="relative">
+                      <button onClick={() => navigate(`/produto/${p.id}`)} className="block w-full aspect-square bg-white" aria-label={titulo}>
+                        <img src={capa?.url || p.image_url || "/placeholder.svg"} alt="" loading="lazy" className="w-full h-full object-contain p-2" />
+                      </button>
+                      {p.discount_percent > 0 && <span className="absolute left-0 top-2 pl-1.5 pr-2 py-0.5 rounded-r-full bg-[#E62E3C] text-white text-[11px] font-extrabold">-{p.discount_percent}%</span>}
+                      <button onClick={() => tirar(p.id)} aria-label={`Tirar ${titulo} dos favoritos`} className="absolute top-1.5 right-1.5 w-8 h-8 rounded-full bg-white shadow-md flex items-center justify-center">
+                        <Trash2 className="w-4 h-4 text-[#A5121F]" />
+                      </button>
+                    </div>
+                    <Link to={`/produto/${p.id}`} className="px-2.5 pt-1 flex-1">
+                      <p className="flex items-baseline gap-1.5 flex-wrap">
+                        <span className="text-[17px] font-extrabold text-[#14100c]">{kz(preco(f))}</span>
+                        {p.old_price > p.price && <span className="text-[11px] text-gray-400 line-through">{kz(p.old_price)}</span>}
+                      </p>
+                      <h2 className="text-[13px] leading-snug text-[#4a423c] line-clamp-2">{titulo}</h2>
+                      {p.total_reviews > 0 && <p className="text-[11.5px] text-gray-500"><span className="text-[#F5A623]">★</span> {Number(p.rating).toFixed(1)} <span className="text-[#0053E2]">({p.total_reviews})</span></p>}
+                    </Link>
+                    <div className="p-2.5">
+                      <button onClick={() => add.mutate({ productId: p.id, quantity: 1 })} disabled={add.isPending}
+                        className={`w-full h-9 rounded-full text-[12.5px] font-extrabold flex items-center justify-center gap-1.5 text-white ${posto ? "bg-[#158A4A]" : "bg-[#F97316]"}`}>
+                        {posto ? <><Check className="w-4 h-4" /> No carrinho</> : <><ShoppingCart className="w-4 h-4" /> Carrinho</>}
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </>
+      )}
+    </Conta>
   );
 };
 

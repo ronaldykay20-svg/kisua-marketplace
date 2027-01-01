@@ -1,101 +1,73 @@
-import { CreditCard, Plus, Trash2, ChevronLeft, Smartphone } from "lucide-react";
-import { useNavigate } from "react-router-dom";
-import { useState } from "react";
-import { toast } from "sonner";
+import { Link } from "react-router-dom";
+import { ChevronRight, CreditCard, Landmark, Receipt, ShieldCheck, Ticket, Wallet } from "lucide-react";
+import { useOrders } from "@/hooks/useSupabaseData";
+import { kz } from "@/components/home/dados";
+import { Conta, Esqueleto, Vazio } from "@/components/conta/Conta";
 
-interface PayMethod {
-  id: string;
-  type: "multicaixa" | "unitel" | "visa";
-  label: string;
-  number: string;
-  isDefault: boolean;
-}
+// O que já pagaste e o que falta. Não se guardam cartões: o site não cobra
+// por cartão.
+const situacao = (o: any) => {
+  if (o.status === "cancelled") return { nome: "Cancelado", cor: "#6b6258", fundo: "#F1EDE8" };
+  if (o.payment_rejection_reason) return { nome: "Recusado", cor: "#A5121F", fundo: "#FDECEC" };
+  if (o.payment_verified || o.status === "delivered") return { nome: "Pago", cor: "#0F5C34", fundo: "#E2F4E9" };
+  if (o.payment_method === "cash_on_delivery") return { nome: "Pagas na entrega", cor: "#0B45B5", fundo: "#E6EEFF" };
+  if (o.payment_proof_url) return { nome: "Em verificação", cor: "#B45309", fundo: "#FEF3C7" };
+  return { nome: "Por pagar", cor: "#B45309", fundo: "#FEF3C7" };
+};
+
+const METODOS = [
+  { Icone: Landmark, nome: "Transferência bancária", texto: "Envias o comprovativo ao finalizar." },
+  { Icone: Wallet, nome: "Na entrega", texto: "Em dinheiro, se o vendedor permitir." },
+];
 
 const Pagamentos = () => {
-  const navigate = useNavigate();
-  const [methods, setMethods] = useState<PayMethod[]>([]);
-  const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({ type: "multicaixa" as PayMethod["type"], number: "" });
-
-  const typeLabels: Record<string, string> = { multicaixa: "Multicaixa Express", unitel: "Unitel Money", visa: "Cartão Visa" };
-
-  const handleAdd = () => {
-    if (!form.number) { toast.error("Insira o número"); return; }
-    const m: PayMethod = {
-      id: Date.now().toString(),
-      type: form.type,
-      label: typeLabels[form.type],
-      number: form.number,
-      isDefault: methods.length === 0,
-    };
-    setMethods([...methods, m]);
-    setForm({ type: "multicaixa", number: "" });
-    setShowForm(false);
-    toast.success("Método adicionado");
-  };
-
-  const handleDelete = (id: string) => {
-    setMethods(methods.filter(m => m.id !== id));
-    toast.success("Método removido");
-  };
+  const { data: orders = [], isLoading } = useOrders();
+  const porPagar = orders.filter((o: any) => o.status !== "cancelled" && !o.payment_verified && o.status !== "delivered")
+    .reduce((s: number, o: any) => s + Number(o.total || 0), 0);
 
   return (
-    <div className="min-h-screen bg-background pb-14 md:pb-0">
-      <div className="container mx-auto px-3 py-4 max-w-lg">
-        <button onClick={() => navigate(-1)} className="flex items-center gap-1 text-sm text-muted-foreground mb-4">
-          <ChevronLeft className="w-4 h-4" /> Voltar
-        </button>
-
-        <div className="flex items-center justify-between mb-4">
-          <h1 className="text-lg font-bold text-foreground">Pagamentos</h1>
-          <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-1 px-3 py-1.5 bg-primary text-primary-foreground text-xs font-bold rounded-lg">
-            <Plus className="w-3.5 h-3.5" /> Adicionar
-          </button>
-        </div>
-
-        {showForm && (
-          <div className="bg-card rounded-lg border border-border p-4 mb-4 space-y-3">
-            <div className="flex gap-2">
-              {(["multicaixa", "unitel", "visa"] as const).map(t => (
-                <button key={t} onClick={() => setForm({ ...form, type: t })}
-                  className={`flex-1 py-2 text-xs rounded-lg border text-center ${form.type === t ? "bg-primary text-primary-foreground border-primary" : "border-border text-muted-foreground"}`}>
-                  {typeLabels[t]}
-                </button>
-              ))}
-            </div>
-            <input value={form.number} onChange={e => setForm({ ...form, number: e.target.value })} placeholder={form.type === "visa" ? "Número do cartão" : "Número de telefone"} className="w-full px-3 py-2 text-sm bg-background border border-border rounded-lg text-foreground" />
-            <div className="flex gap-2">
-              <button onClick={handleAdd} className="flex-1 py-2 bg-primary text-primary-foreground text-sm font-bold rounded-lg">Guardar</button>
-              <button onClick={() => setShowForm(false)} className="flex-1 py-2 border border-border text-sm rounded-lg text-muted-foreground">Cancelar</button>
-            </div>
-          </div>
-        )}
-
-        {methods.length === 0 && !showForm ? (
-          <div className="text-center py-12">
-            <CreditCard className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
-            <p className="text-sm text-muted-foreground">Nenhum método de pagamento</p>
-            <p className="text-xs text-muted-foreground/70 mt-1">Adicione Multicaixa, Unitel Money ou Visa</p>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {methods.map(m => (
-              <div key={m.id} className={`bg-card rounded-lg border p-4 flex items-center gap-3 ${m.isDefault ? "border-primary" : "border-border"}`}>
-                <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                  {m.type === "visa" ? <CreditCard className="w-5 h-5 text-primary" /> : <Smartphone className="w-5 h-5 text-primary" />}
-                </div>
-                <div className="flex-1">
-                  <p className="text-sm font-medium text-foreground">{m.label}</p>
-                  <p className="text-xs text-muted-foreground">{m.type === "visa" ? `****${m.number.slice(-4)}` : m.number}</p>
-                </div>
-                {m.isDefault && <span className="px-2 py-0.5 text-[10px] font-bold bg-green-500/10 text-green-500 rounded">Padrão</span>}
-                <button onClick={() => handleDelete(m.id)} className="p-1.5 text-destructive hover:bg-destructive/10 rounded"><Trash2 className="w-3.5 h-3.5" /></button>
-              </div>
-            ))}
-          </div>
-        )}
+    <Conta titulo="Pagamentos" subtitulo="Como pagar e o que já pagaste." convite={{ Icone: CreditCard, texto: "Entra para veres os teus pagamentos." }}>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {METODOS.map(({ Icone, nome, texto }) => (
+          <Link key={nome} to="/formas-pagamento" className="flex items-center gap-3 rounded-[14px] border border-[#EFE7DC] bg-white p-3.5">
+            <span className="w-11 h-11 rounded-full bg-[#FFF1E6] flex items-center justify-center text-[#E8531F]"><Icone className="w-5 h-5" /></span>
+            <span className="flex-1"><span className="block text-[14px] font-extrabold text-[#2B1A10]">{nome}</span><span className="block text-[12px] text-gray-500">{texto}</span></span>
+            <ChevronRight className="w-4 h-4 text-[#0053E2]" />
+          </Link>
+        ))}
       </div>
-    </div>
+      <Link to="/cupoes" className="mt-2 flex items-center gap-3 rounded-[14px] border border-dashed border-[#F97316] bg-[#FFF8F1] p-3.5">
+        <Ticket className="w-6 h-6 text-[#E8531F]" />
+        <span className="flex-1 text-[13.5px] font-bold text-[#2B1A10]">Os meus cupões</span>
+        <ChevronRight className="w-4 h-4 text-[#0053E2]" />
+      </Link>
+
+      <h2 className="mt-5 mb-2 text-[17px] font-extrabold text-[#2B1A10]">Histórico</h2>
+      {porPagar > 0 && <p className="mb-2 text-[13px] text-[#5b5047]">Em pedidos ainda por entregar: <b className="text-[#14100c]">{kz(porPagar)}</b></p>}
+      {isLoading ? <Esqueleto linhas={2} /> : !orders.length ? (
+        <Vazio Icone={Receipt} titulo="Ainda sem pagamentos" texto="Cada compra aparece aqui com o estado do pagamento." />
+      ) : (
+        <div className="rounded-[14px] border border-[#EFE7DC] bg-white divide-y divide-[#F0E8DD]">
+          {orders.map((o: any) => {
+            const s = situacao(o);
+            return (
+              <Link key={o.id} to={`/pedido/${o.id}`} className="flex items-center gap-3 p-3.5">
+                <Receipt className="w-5 h-5 flex-shrink-0 text-[#8a6a4a]" />
+                <span className="flex-1 min-w-0">
+                  <span className="block text-[13.5px] font-extrabold text-[#2B1A10] truncate">{o.order_number || o.id.slice(0, 8)}</span>
+                  <span className="block text-[11.5px] text-gray-500">{new Date(o.created_at).toLocaleDateString("pt-PT")} · {o.payment_method === "bank_transfer" ? "Transferência" : "Na entrega"}</span>
+                </span>
+                <span className="text-right">
+                  <span className="block text-[14px] font-extrabold text-[#14100c]">{kz(Number(o.total || 0))}</span>
+                  <span className="inline-block px-2 py-0.5 rounded-full text-[10.5px] font-extrabold" style={{ color: s.cor, background: s.fundo }}>{s.nome}</span>
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+      )}
+      <p className="mt-3 flex gap-2 text-[12.5px] text-gray-500"><ShieldCheck className="w-4 h-4 flex-shrink-0 text-[#158A4A]" /> O Zangu não guarda dados de cartões.</p>
+    </Conta>
   );
 };
 

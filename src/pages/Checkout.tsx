@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect } from "react";
+import { useEnderecos, type Endereco } from "@/lib/enderecos";
 import { useNavigate, useLocation } from "react-router-dom";
 import { ArrowLeft, MapPin, CreditCard, Truck, CheckCircle, Loader2, ShieldCheck, ImageOff, Upload, FileCheck, X, Building2, Smartphone, Tag, Lock, PackageCheck, Copy, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -178,6 +179,22 @@ const Checkout = () => {
   const municipalities = address.provinceId
     ? getMunicipalitiesByProvince(idGeo(address.provinceId))
     : [];
+
+  // ── Endereços guardados: o principal entra sozinho ──
+  const { lista: guardados, guardar: guardarEndereco } = useEnderecos();
+  const [lembrar, setLembrar] = useState(true);
+  const usarEndereco = (e: Endereco) => {
+    setAddress({
+      name: e.name, phone: e.phone, street: e.street, provinceId: e.province_id || "",
+      provinceName: e.province_name || "", municipalityCode: e.municipality_code, municipalityName: e.municipality_name || "",
+    });
+    setFreightSelections([]);
+    setFreightTotal(0);
+  };
+  useEffect(() => {
+    if (guardados.length && !address.name && !address.street) usarEndereco(guardados[0]);
+  }, [guardados.length]);
+  const jaGuardado = guardados.some((e) => e.street === address.street.trim() && e.municipality_code === address.municipalityCode);
 
   const productIds = cartItems.map((item: any) => item.product_id);
 
@@ -936,6 +953,20 @@ const Checkout = () => {
                   </p>
                 </div>
               </div>
+              {guardados.length > 0 && (
+                <div className="flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 pb-3" aria-label="Endereços guardados">
+                  {guardados.map((e) => {
+                    const este = e.street === address.street && e.municipality_code === address.municipalityCode;
+                    return (
+                      <button type="button" key={e.id} onClick={() => usarEndereco(e)} aria-pressed={este}
+                        className={cn("flex-shrink-0 w-[190px] text-left rounded-xl border p-2.5", este ? "border-[#F97316] bg-[#FFF8F1]" : "border-border bg-white")}>
+                        <span className="block text-xs font-extrabold text-[#2B1A10]">{e.label}{e.is_default ? " · principal" : ""}</span>
+                        <span className="block text-[11px] text-muted-foreground line-clamp-2">{e.street}, {e.municipality_name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
               <div className="space-y-3">
                 <div>
                   <label className="text-xs font-semibold text-muted-foreground">Nome completo</label>
@@ -1015,6 +1046,12 @@ const Checkout = () => {
                     placeholder="Ex: Rua Amílcar Cabral, nº 12, perto do mercado"
                   />
                 </div>
+                {user && !jaGuardado && (
+                  <label className="flex items-center gap-2 text-[12.5px] text-[#2B1A10]">
+                    <input type="checkbox" checked={lembrar} onChange={(e) => setLembrar(e.target.checked)} className="w-4 h-4 accent-[#F97316]" />
+                    Guardar este endereço para a próxima compra
+                  </label>
+                )}
               </div>
             </div>
 
@@ -1060,7 +1097,16 @@ const Checkout = () => {
               </div>
 
               <button
-                onClick={() => setStep("payment")}
+                onClick={() => {
+                  if (user && lembrar && !jaGuardado) {
+                    guardarEndereco.mutate({
+                      label: "Casa", name: address.name.trim(), phone: address.phone.trim(), street: address.street.trim(),
+                      province_id: address.provinceId, province_name: address.provinceName,
+                      municipality_code: address.municipalityCode, municipality_name: address.municipalityName,
+                    });
+                  }
+                  setStep("payment");
+                }}
                 disabled={!address.name || !address.phone || !address.street || !address.municipalityCode || !freightReady}
                 className="w-full py-3.5 rounded-full bg-primary text-primary-foreground font-bold text-sm disabled:opacity-50 disabled:pointer-events-none active:scale-[0.99] transition-transform flex items-center justify-center gap-1.5"
               >

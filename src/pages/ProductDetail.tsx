@@ -1331,6 +1331,18 @@ const ProductDetail = () => {
     document.getElementById(sid)?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
+  // Quem chega por «…#avaliacoes» (do pedido entregue, por exemplo) vai direito lá
+  useEffect(() => {
+    if (window.location.hash !== "#avaliacoes") return;
+    let tentativas = 0;
+    const t = setInterval(() => {
+      const el = document.getElementById("avaliacoes");
+      if (el) el.scrollIntoView({ block: "start" });
+      if (el || ++tentativas > 20) clearInterval(t);
+    }, 250);
+    return () => clearInterval(t);
+  }, [id]);
+
   // Animação "voa para o carrinho": a foto do produto encolhe e voa até ao ícone
   // do carrinho, que dá um pequeno salto. Desligada se o telemóvel pedir menos movimento.
   const flyToCart = (imgUrl: string) => {

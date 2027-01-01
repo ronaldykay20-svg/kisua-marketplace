@@ -1,276 +1,246 @@
 import { useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, Package, Clock, CheckCircle, Truck, MapPin, CreditCard, MessageSquare, Loader2, PartyPopper } from "lucide-react";
+import { Link, useParams } from "react-router-dom";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { CheckCircle2, Copy, CreditCard, Loader2, MapPin, MessageCircle, Package, RotateCcw, RotateCw, Star, XCircle } from "lucide-react";
+import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { CONTACTOS } from "@/lib/contactos";
+import { kz, semExemplo } from "@/components/home/dados";
+import { Conta, Esqueleto, estado, Selo, useCapas, Vazio } from "@/components/conta/Conta";
+import { useRepetir } from "@/pages/Pedidos";
 
-
-
-const statusSteps = [
-  { key: "pending", label: "Pendente", icon: Clock },
-  { key: "confirmed", label: "Confirmado", icon: CheckCircle },
-  { key: "shipped", label: "Enviado", icon: Truck },
-  { key: "delivered", label: "Entregue", icon: Package },
+const PASSOS = [
+  { key: "pending", nome: "Recebido" }, { key: "confirmed", nome: "Confirmado" },
+  { key: "shipped", nome: "A caminho" }, { key: "delivered", nome: "Entregue" },
 ];
+const PAGAMENTO: Record<string, string> = { cash_on_delivery: "Pagamento na entrega", bank_transfer: "Transferência bancária" };
+const quando = (d: string) => new Date(d).toLocaleString("pt-PT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const botao = "h-11 px-4 rounded-full text-[13.5px] font-extrabold flex items-center justify-center gap-1.5";
 
-const statusColors: Record<string, string> = {
-  pending: "text-amber-500",
-  confirmed: "text-blue-500",
-  shipped: "text-purple-500",
-  delivered: "text-green-500",
-  cancelled: "text-destructive",
-};
+const Bloco = ({ titulo, children }: { titulo: string; children: React.ReactNode }) => (
+  <section className="mt-2.5 rounded-[14px] border border-[#EFE7DC] bg-white p-3.5">
+    <h2 className="mb-2.5 text-[15px] font-extrabold text-[#2B1A10]">{titulo}</h2>
+    {children}
+  </section>
+);
 
 const PedidoDetalhe = () => {
   const { id } = useParams();
-  const navigate = useNavigate();
   const { user } = useAuth();
-  const queryClient = useQueryClient();
+  const qc = useQueryClient();
+  const repetir = useRepetir();
+  const [aCancelar, setACancelar] = useState(false);
 
   const { data: order, isLoading } = useQuery({
     queryKey: ["order_detail", id],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("orders")
-        .select("*")
-        .eq("id", id!)
-        .single();
-      if (error) throw error;
-      return data;
-    },
     enabled: !!id && !!user,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("orders").select("*").eq("id", id!).maybeSingle();
+      if (error) throw error;
+      return data as any;
+    },
   });
-
-  const { data: orderItems = [] } = useQuery({
+  const { data: itens = [] } = useQuery({
     queryKey: ["order_items_detail", id],
+    enabled: !!id && !!user,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("order_items")
-        .select("*, products(title, price, image_url)")
-        .eq("order_id", id!);
+      const { data, error } = await supabase.from("order_items").select("*").eq("order_id", id!);
       if (error) throw error;
-
-      // Get cover images
-      const productIds = (data || []).map((i: any) => i.product_id).filter(Boolean);
-      let coverMap: Record<string, string> = {};
-      if (productIds.length > 0) {
-        const { data: media } = await supabase
-          .from("product_media")
-          .select("product_id, url")
-          .in("product_id", productIds)
-          .eq("is_cover", true);
-        (media || []).forEach((m: any) => { coverMap[m.product_id] = m.url; });
-      }
-
-      return (data || []).map((i: any) => ({ ...i, cover_url: coverMap[i.product_id] }));
+      return (data || []) as any[];
     },
-    enabled: !!id,
   });
-
-  const { data: tracking = [] } = useQuery({
+  const { data: rasto = [] } = useQuery({
     queryKey: ["order_tracking", id],
+    enabled: !!id && !!user,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("order_tracking")
-        .select("*")
-        .eq("order_id", id!)
-        .order("created_at", { ascending: true });
+      const { data, error } = await supabase.from("order_tracking").select("*").eq("order_id", id!).order("created_at", { ascending: true });
       if (error) throw error;
-      return data || [];
+      return (data || []) as any[];
     },
-    enabled: !!id,
   });
+  const { data: capas = {} } = useCapas(itens.map((i) => i.product_id));
 
-  const confirmReceipt = useMutation({
+  const refrescar = () => ["order_detail", "order_tracking", "orders"].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
+
+  const confirmar = useMutation({
     mutationFn: async () => {
       const { error } = await supabase.rpc("confirm_order_received", { p_order_id: id! });
       if (error) throw error;
     },
-    onSuccess: () => {
-      toast.success("Receção confirmada! Já pode avaliar o(s) produto(s).");
-      queryClient.invalidateQueries({ queryKey: ["order_detail", id] });
-      queryClient.invalidateQueries({ queryKey: ["order_tracking", id] });
-      queryClient.invalidateQueries({ queryKey: ["orders"] });
+    onSuccess: () => { toast.success("Receção confirmada. Já podes avaliar."); refrescar(); },
+    onError: () => toast.error("Não foi possível confirmar. Tenta de novo."),
+  });
+  const cancelar = useMutation({
+    mutationFn: async () => {
+      const { error } = await (supabase as any).rpc("cancel_order", { p_order_id: id! });
+      if (error) throw error;
     },
-    onError: (e: any) => toast.error(e.message || "Não foi possível confirmar a receção."),
+    onSuccess: () => { toast.success("Pedido cancelado."); setACancelar(false); refrescar(); },
+    onError: () => { toast.error("Não deu para cancelar aqui. Fala connosco pelo WhatsApp."); setACancelar(false); },
   });
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-background pb-14 md:pb-0">
-        
-        <div className="container mx-auto px-3 py-8 text-center">
-          <div className="animate-spin w-8 h-8 border-2 border-primary border-t-transparent rounded-full mx-auto" />
-        </div>
-        
-      </div>
-    );
+  if (!user || isLoading) {
+    return <Conta titulo="Pedido" voltar="/pedidos"><Esqueleto /></Conta>;
   }
-
   if (!order) {
     return (
-      <div className="min-h-screen bg-background pb-14 md:pb-0">
-        
-        <div className="container mx-auto px-3 py-8 text-center">
-          <p className="text-muted-foreground">Pedido não encontrado</p>
-        </div>
-        
-      </div>
+      <Conta titulo="Pedido" voltar="/pedidos">
+        <Vazio Icone={Package} titulo="Pedido não encontrado" texto="Pode ter sido feito noutra conta.">
+          <Link to="/pedidos" className={`${botao} bg-[#F97316] text-white`}>Ver os meus pedidos</Link>
+        </Vazio>
+      </Conta>
     );
   }
 
-  const currentStepIdx = statusSteps.findIndex(s => s.key === order.status);
-  const isCancelled = order.status === "cancelled";
-  const canConfirmReceipt = user?.id === order.user_id && (order.status === "confirmed" || order.status === "shipped");
+  const numero = order.order_number || order.id.slice(0, 8);
+  const passo = estado(order.status).passo;
+  const meu = user.id === order.user_id;
+  const total = Number(order.total || 0);
+  const frete = Number(order.freight_amount ?? order.shipping_cost ?? 0);
+  const desconto = Number(order.discount_amount || 0);
+  const subtotal = Number(order.subtotal || itens.reduce((s, i) => s + Number(i.price ?? i.unit_price ?? 0) * Number(i.quantity), 0));
+  const morada = [order.shipping_address, order.shipping_city, order.shipping_province].filter(Boolean).join(", ");
+
+  const copiar = async () => {
+    try { await navigator.clipboard.writeText(numero); toast.success("Número copiado."); }
+    catch { toast.error("Não deu para copiar."); }
+  };
 
   return (
-    <div className="min-h-screen bg-background pb-14 md:pb-0">
-      <div className="container mx-auto px-3 py-4 max-w-2xl">
-        {/* Header */}
-        <div className="flex items-center gap-2 mb-4">
-          <button onClick={() => navigate("/pedidos")} className="p-1.5 rounded-lg hover:bg-muted">
-            <ArrowLeft className="w-5 h-5 text-foreground" />
-          </button>
-          <div>
-            <h1 className="text-base font-bold text-foreground">Pedido #{order.order_number || order.id.slice(0, 8)}</h1>
-            <p className="text-[10px] text-muted-foreground">{new Date(order.created_at).toLocaleDateString("pt-AO", { day: "2-digit", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })}</p>
-          </div>
+    <Conta titulo="Pedido" voltar="/pedidos" accao={<Selo s={order.status} />}
+      subtitulo={<button onClick={copiar} className="flex items-center gap-1.5 font-bold text-[#0053E2]">{numero} <Copy className="w-3.5 h-3.5" /></button>}>
+
+      {passo < 0 ? (
+        <div className="rounded-[14px] bg-[#FDECEC] border border-[#F5CFD2] p-4 flex items-center gap-3">
+          <XCircle className="w-7 h-7 text-[#A5121F]" />
+          <p className="text-[14px] font-extrabold text-[#A5121F]">Este pedido foi cancelado.</p>
         </div>
-
-        {/* Status Progress */}
-        {!isCancelled ? (
-          <div className="bg-card rounded-xl border border-border p-4 mb-4">
-            <h2 className="text-sm font-bold text-foreground mb-3">Estado do Pedido</h2>
-            <div className="flex items-center justify-between relative">
-              {/* Progress line */}
-              <div className="absolute top-4 left-6 right-6 h-0.5 bg-border" />
-              <div
-                className="absolute top-4 left-6 h-0.5 bg-primary transition-all"
-                style={{ width: `calc(${Math.max(0, currentStepIdx) / (statusSteps.length - 1) * 100}% - 48px)` }}
-              />
-              {statusSteps.map((step, i) => {
-                const isActive = i <= currentStepIdx;
-                const Icon = step.icon;
-                return (
-                  <div key={step.key} className="flex flex-col items-center relative z-10">
-                    <div className={`w-8 h-8 rounded-full flex items-center justify-center border-2 ${isActive ? "bg-primary border-primary" : "bg-card border-border"}`}>
-                      <Icon className={`w-4 h-4 ${isActive ? "text-primary-foreground" : "text-muted-foreground"}`} />
-                    </div>
-                    <span className={`text-[9px] mt-1 font-medium ${isActive ? "text-primary" : "text-muted-foreground"}`}>{step.label}</span>
-                  </div>
-                );
-              })}
-            </div>
-
-            {canConfirmReceipt && (
-              <button
-                onClick={() => confirmReceipt.mutate()}
-                disabled={confirmReceipt.isPending}
-                className="w-full mt-4 py-2.5 rounded-lg text-xs font-bold text-primary-foreground bg-primary disabled:opacity-50 flex items-center justify-center gap-1.5"
-              >
-                {confirmReceipt.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle className="w-3.5 h-3.5" />}
-                Já recebi o meu pedido
-              </button>
-            )}
-            {order.status === "delivered" && (
-              <div className="mt-4 flex items-center justify-center gap-1.5 text-xs font-semibold text-walmart-green">
-                <PartyPopper className="w-3.5 h-3.5" /> Receção confirmada — já pode avaliar o(s) produto(s)
-              </div>
-            )}
-          </div>
-        ) : (
-          <div className="bg-destructive/10 rounded-xl border border-destructive/30 p-4 mb-4 text-center">
-            <p className="text-sm font-bold text-destructive">Pedido Cancelado</p>
-          </div>
-        )}
-
-        {/* Timeline / Tracking */}
-        {tracking.length > 0 && (
-          <div className="bg-card rounded-xl border border-border p-4 mb-4">
-            <h2 className="text-sm font-bold text-foreground mb-3 flex items-center gap-1">
-              <MessageSquare className="w-4 h-4" /> Histórico de Rastreio
-            </h2>
-            <div className="space-y-3">
-              {tracking.map((t: any, i: number) => (
-                <div key={t.id} className="flex gap-3">
-                  <div className="flex flex-col items-center">
-                    <div className={`w-2.5 h-2.5 rounded-full ${i === tracking.length - 1 ? "bg-primary" : "bg-border"}`} />
-                    {i < tracking.length - 1 && <div className="w-px flex-1 bg-border" />}
-                  </div>
-                  <div className="pb-3">
-                    <p className={`text-xs font-bold ${statusColors[t.status] || "text-foreground"}`}>
-                      {statusSteps.find(s => s.key === t.status)?.label || t.status}
-                    </p>
-                    {t.note && <p className="text-[11px] text-muted-foreground mt-0.5">{t.note}</p>}
-                    <p className="text-[9px] text-muted-foreground mt-0.5">
-                      {new Date(t.created_at).toLocaleDateString("pt-AO", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Order Items */}
-        <div className="bg-card rounded-xl border border-border p-4 mb-4">
-          <h2 className="text-sm font-bold text-foreground mb-3">Itens ({orderItems.length})</h2>
-          <div className="space-y-3">
-            {orderItems.map((item: any) => {
-              const img = item.cover_url || item.products?.image_url;
+      ) : (
+        <section className="rounded-[14px] border border-[#EFE7DC] bg-white p-3.5">
+          <ol className="flex">
+            {PASSOS.map((p, i) => {
+              const feito = i <= passo;
               return (
-                <div key={item.id} className="flex gap-3">
-                  <div className="w-14 h-14 rounded-lg bg-muted flex-shrink-0 overflow-hidden">
-                    {img ? <img src={img} alt="" className="w-full h-full object-cover" /> : <Package className="w-6 h-6 m-4 text-muted-foreground" />}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs font-bold text-foreground truncate">{item.products?.title || item.product_title || "Produto"}</p>
-                    {item.variant_info && <p className="text-[10px] text-muted-foreground">{item.variant_info}</p>}
-                    <div className="flex items-center justify-between mt-1">
-                      <span className="text-[10px] text-muted-foreground">Qtd: {item.quantity}</span>
-                      <span className="text-xs font-bold text-primary">{Number(item.unit_price || item.products?.price || 0).toLocaleString("pt-AO")} Kz</span>
-                    </div>
-                  </div>
-                </div>
+                <li key={p.key} className="flex-1 flex flex-col items-center relative">
+                  {i > 0 && <span aria-hidden className="absolute top-[15px] right-1/2 w-full h-1" style={{ background: feito ? "#158A4A" : "#EDE6DC" }} />}
+                  <span className={`relative z-10 w-8 h-8 rounded-full flex items-center justify-center text-[13px] font-extrabold ${feito ? "bg-[#158A4A] text-white" : "bg-[#EDE6DC] text-[#8a7c6d]"}`}>
+                    {feito ? <CheckCircle2 className="w-5 h-5" /> : i + 1}
+                  </span>
+                  <span className={`mt-1 text-[11px] text-center ${feito ? "font-extrabold text-[#2B1A10]" : "text-gray-400"}`}>{p.nome}</span>
+                </li>
               );
             })}
-          </div>
-        </div>
+          </ol>
 
-        {/* Address & Payment */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
-          {order.shipping_address && (
-            <div className="bg-card rounded-xl border border-border p-4">
-              <h3 className="text-xs font-bold text-foreground flex items-center gap-1 mb-2">
-                <MapPin className="w-3.5 h-3.5" /> Endereço
-              </h3>
-              <p className="text-[11px] text-muted-foreground whitespace-pre-line">{order.shipping_address}</p>
-            </div>
-          )}
-          {order.payment_method && (
-            <div className="bg-card rounded-xl border border-border p-4">
-              <h3 className="text-xs font-bold text-foreground flex items-center gap-1 mb-2">
-                <CreditCard className="w-3.5 h-3.5" /> Pagamento
-              </h3>
-              <p className="text-[11px] text-muted-foreground">
-                {order.payment_method === "cash_on_delivery" ? "Pagamento na entrega" : order.payment_method === "bank_transfer" ? "Transferência bancária" : order.payment_method}
-              </p>
-            </div>
-          )}
-        </div>
-
-        {/* Total */}
-        <div className="bg-card rounded-xl border border-border p-4">
-          <div className="flex justify-between items-center">
-            <span className="text-sm font-bold text-foreground">Total</span>
-            <span className="text-lg font-bold text-primary">{Number(order.total_amount || order.total || 0).toLocaleString("pt-AO")} Kz</span>
+          <div className="mt-3.5 grid gap-2">
+            {meu && (order.status === "confirmed" || order.status === "shipped") && (
+              <button onClick={() => confirmar.mutate()} disabled={confirmar.isPending} className={`${botao} bg-[#158A4A] text-white`}>
+                {confirmar.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />} Já recebi o meu pedido
+              </button>
+            )}
+            {meu && order.status === "delivered" && (
+              <Link to={`/reportar-problema?tipo=devolucao&ref=${encodeURIComponent(numero)}`} className={`${botao} border border-[#E5DACB] text-[#3D1C08]`}>
+                <RotateCcw className="w-4 h-4" /> Pedir devolução (até 3 dias)
+              </Link>
+            )}
+            {meu && order.status === "pending" && (aCancelar ? (
+              <div className="rounded-[12px] bg-[#FFF3F3] border border-[#F5CFD2] p-3">
+                <p className="text-[13.5px] font-bold text-[#A5121F]">Cancelar este pedido?</p>
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  <button onClick={() => setACancelar(false)} className={`${botao} border border-[#E5DACB] bg-white text-[#3D1C08]`}>Manter</button>
+                  <button onClick={() => cancelar.mutate()} disabled={cancelar.isPending} className={`${botao} bg-[#C81E2C] text-white`}>
+                    {cancelar.isPending && <Loader2 className="w-4 h-4 animate-spin" />} Sim, cancelar
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button onClick={() => setACancelar(true)} className={`${botao} border border-[#F5CFD2] text-[#A5121F]`}>Cancelar pedido</button>
+            ))}
           </div>
+        </section>
+      )}
+
+      {order.payment_rejection_reason && (
+        <p className="mt-2.5 rounded-[14px] bg-[#FFF3F3] border border-[#F5CFD2] p-3.5 text-[13.5px] text-[#A5121F]">
+          <b>Comprovativo recusado:</b> {order.payment_rejection_reason}
+        </p>
+      )}
+
+      <Bloco titulo={`Produtos (${itens.length})`}>
+        <div className="divide-y divide-[#F0E8DD]">
+          {itens.map((i) => {
+            const titulo = semExemplo(capas[i.product_id]?.title || i.title || i.product_title || "Produto");
+            const preco = Number(i.price ?? i.unit_price ?? 0);
+            return (
+              <div key={i.id} className="py-2.5 first:pt-0 last:pb-0">
+                <Link to={i.product_id ? `/produto/${i.product_id}` : "#"} className="flex gap-3">
+                  <span className="w-[72px] h-[72px] flex-shrink-0 rounded-[8px] border border-[#F0E8DD] overflow-hidden">
+                    <img src={capas[i.product_id]?.url || i.image_url || "/placeholder.svg"} alt="" className="w-full h-full object-contain" />
+                  </span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-[13.5px] leading-snug text-[#0053E2] line-clamp-2">{titulo}</span>
+                    {i.variant_info && <span className="block text-[11.5px] text-gray-500">{i.variant_info}</span>}
+                    <span className="mt-1 flex items-baseline justify-between">
+                      <span className="text-[12px] text-gray-500">{Number(i.quantity)} × {kz(preco)}</span>
+                      <span className="text-[15px] font-extrabold text-[#14100c]">{kz(preco * Number(i.quantity))}</span>
+                    </span>
+                  </span>
+                </Link>
+                {order.status === "delivered" && i.product_id && (
+                  <Link to={`/produto/${i.product_id}#avaliacoes`} className="mt-1.5 ml-[84px] inline-flex items-center gap-1 text-[12.5px] font-extrabold text-[#0053E2]">
+                    <Star className="w-3.5 h-3.5 text-[#F5A623] fill-[#F5A623]" /> Avaliar
+                  </Link>
+                )}
+              </div>
+            );
+          })}
         </div>
+        <button onClick={() => repetir.mutate(itens)} disabled={repetir.isPending || !itens.length} className={`${botao} w-full mt-3 bg-[#F97316] text-white`}>
+          {repetir.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <RotateCw className="w-4 h-4" />} Comprar de novo
+        </button>
+      </Bloco>
+
+      {rasto.length > 0 && (
+        <Bloco titulo="Histórico">
+          <ol>
+            {[...rasto].reverse().map((t, i) => (
+              <li key={t.id} className="relative flex gap-3 pb-3 last:pb-0">
+                {i < rasto.length - 1 && <span aria-hidden className="absolute left-[5px] top-3 bottom-0 w-0.5 bg-[#EDE6DC]" />}
+                <span className="relative z-10 mt-1 w-3 h-3 flex-shrink-0 rounded-full" style={{ background: i === 0 ? "#F97316" : "#D9CEBF" }} />
+                <span>
+                  <span className="block text-[13px] font-extrabold text-[#2B1A10]">{estado(t.status).nome}</span>
+                  {(t.note || t.description) && <span className="block text-[12.5px] text-[#5b5047]">{t.note || t.description}</span>}
+                  <span className="block text-[11px] text-gray-400">{quando(t.created_at)}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </Bloco>
+      )}
+
+      <div className="grid gap-x-2.5 md:grid-cols-2">
+        <Bloco titulo="Entrega">
+          <p className="flex gap-2 text-[13.5px] leading-snug text-[#3f362e]"><MapPin className="w-4 h-4 flex-shrink-0 text-[#E8531F]" />
+            <span>{order.shipping_name && <b className="block">{order.shipping_name} · {order.shipping_phone}</b>}{morada || "Sem morada registada"}</span>
+          </p>
+        </Bloco>
+        <Bloco titulo="Pagamento">
+          <p className="flex gap-2 text-[13.5px] text-[#3f362e]"><CreditCard className="w-4 h-4 flex-shrink-0 text-[#E8531F]" />{PAGAMENTO[order.payment_method] || order.payment_method || "Por definir"}</p>
+          <dl className="mt-2 space-y-1 text-[13px]">
+            <div className="flex justify-between"><dt className="text-gray-500">Produtos</dt><dd>{kz(subtotal)}</dd></div>
+            <div className="flex justify-between"><dt className="text-gray-500">Frete</dt><dd>{frete ? kz(frete) : "Grátis"}</dd></div>
+            {desconto > 0 && <div className="flex justify-between text-[#158A4A]"><dt>Desconto</dt><dd>- {kz(desconto)}</dd></div>}
+            <div className="flex justify-between pt-1.5 border-t border-[#F0E8DD] text-[16px] font-extrabold text-[#14100c]"><dt>Total</dt><dd>{kz(total || subtotal + frete - desconto)}</dd></div>
+          </dl>
+        </Bloco>
       </div>
-      
-    </div>
+
+      <a href={`${CONTACTOS.whatsappLink}?text=${encodeURIComponent(`Olá, preciso de ajuda com o pedido ${numero}.`)}`} target="_blank" rel="noopener noreferrer"
+        className={`${botao} mt-2.5 w-full border border-[#CDEBD9] bg-[#F0FAF4] text-[#0F5C34]`}>
+        <MessageCircle className="w-4 h-4" /> Ajuda com este pedido
+      </a>
+    </Conta>
   );
 };
 
