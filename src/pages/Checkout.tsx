@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect } from "react";
 import { useEnderecos, type Endereco } from "@/lib/enderecos";
 import { useNavigate, useLocation } from "react-router-dom";
-import { ArrowLeft, MapPin, CreditCard, Truck, CheckCircle, Loader2, ShieldCheck, ImageOff, Upload, FileCheck, X, Building2, Smartphone, Tag, Lock, PackageCheck, Copy, Clock } from "lucide-react";
+import { ArrowLeft, MapPin, CreditCard, Truck, CheckCircle, Loader2, ShieldCheck, ImageOff, Upload, FileCheck, X, Building2, Smartphone, Tag, Lock, PackageCheck, Copy, Clock, Banknote } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useCart } from "@/hooks/useSupabaseData";
 import { useClearCart, useRemoveCartItem } from "@/hooks/useCartActions";
@@ -19,6 +19,7 @@ const formatPrice = (price: number) =>
   price.toLocaleString("pt-AO").replace(/,/g, ".") + " Kz";
 
 type Step = "address" | "payment" | "confirm" | "success";
+const PASSOS: { id: Step; nome: string }[] = [{ id: "address", nome: "Entrega" }, { id: "payment", nome: "Pagamento" }, { id: "confirm", nome: "Confirmar" }];
 
 // Métodos que exigem envio de comprovativo antes de confirmar o pedido
 const METHODS_REQUIRING_PROOF = ["bank_transfer"];
@@ -41,19 +42,19 @@ type SoloProductState = {
 const couponErrorMessage = (reason?: string): string => {
   switch (reason) {
     case "not_found":
-      return "Cupom não encontrado.";
+      return "Cupão não encontrado.";
     case "inactive":
-      return "Este cupom já não está activo.";
+      return "Este cupão já não está activo.";
     case "expired":
-      return "Este cupom expirou.";
+      return "Este cupão expirou.";
     case "usage_limit_reached":
-      return "Este cupom atingiu o limite de utilizações.";
+      return "Este cupão atingiu o limite de utilizações.";
     case "user_limit_reached":
-      return "Já utilizou este cupom o número máximo de vezes.";
+      return "Já usaste este cupão o número máximo de vezes.";
     case "min_purchase":
-      return "O valor da compra não atinge o mínimo exigido por este cupom.";
+      return "O valor da compra não chega ao mínimo deste cupão.";
     default:
-      return "Cupom inválido ou expirado.";
+      return "Cupão inválido ou expirado.";
   }
 };
 
@@ -134,6 +135,13 @@ const Checkout = () => {
   const cartLoading = isSoloCheckout ? soloLoading : (isSelectionCheckout ? false : realCartLoading);
 
   const [step, setStep] = useState<Step>("address");
+  useEffect(() => { window.scrollTo(0, 0); }, [step]);
+  const voltar = () => {
+    if (step === "success") navigate("/");
+    else if (step === "confirm") setStep("payment");
+    else if (step === "payment") setStep("address");
+    else navigate(-1);
+  };
   const [address, setAddress] = useState({
     name: "",
     phone: "",
@@ -450,6 +458,16 @@ const Checkout = () => {
     enabled: !!user,
   });
 
+  const { data: cupoesAbertos = [] } = useQuery({
+    queryKey: ["checkout_cupoes_abertos"],
+    queryFn: async () => {
+      const { data } = await (supabase as any).from("coupons")
+        .select("code,discount_type,discount_value,min_purchase_amount,expires_at")
+        .eq("is_active", true).eq("scope", "platform").limit(10);
+      return (data || []).filter((c: any) => !c.expires_at || new Date(c.expires_at) > new Date());
+    },
+  });
+
   useEffect(() => {
     if (appliedCoupon || autoApplyDismissed) return;
     if ((walletCoupons as WalletCoupon[]).length === 0) return;
@@ -478,7 +496,7 @@ const Checkout = () => {
         .then((result) => {
           if (result.valid) {
             setAppliedCoupon(result);
-            toast.success(`Cupom aplicado automaticamente da tua carteira 🎟️`);
+            toast.success(`Cupão da tua carteira aplicado`);
           }
         })
         .catch(() => {/* silencioso — não bloqueia o checkout */});
@@ -487,8 +505,8 @@ const Checkout = () => {
   }, [walletCoupons, cartGroups.length, subtotal, appliedCoupon, autoApplyDismissed]);
 
 
-  const handleApplyCoupon = async () => {
-    const code = couponInput.trim();
+  const handleApplyCoupon = async (escolhido?: string) => {
+    const code = (escolhido ?? couponInput).trim();
     if (!code) return;
     setCouponError("");
     setValidatingCoupon(true);
@@ -505,20 +523,20 @@ const Checkout = () => {
 
       if (elig <= 0) {
         setAppliedCoupon(null);
-        setCouponError("Este cupom não se aplica a nenhum produto no seu carrinho.");
+        setCouponError("Este cupão não se aplica a nenhum dos teus produtos.");
         return;
       }
       if (result.min_purchase_amount && elig < result.min_purchase_amount) {
         setAppliedCoupon(null);
-        setCouponError(`Este cupom exige uma compra mínima de ${formatPrice(result.min_purchase_amount)} nos produtos elegíveis.`);
+        setCouponError(`Este cupão pede uma compra mínima de ${formatPrice(result.min_purchase_amount)} nos produtos elegíveis.`);
         return;
       }
 
       setAppliedCoupon(result);
-      toast.success("Cupom aplicado!");
+      toast.success("Cupão aplicado");
     } catch (e: any) {
       setAppliedCoupon(null);
-      setCouponError("Não foi possível validar o cupom. Tente novamente.");
+      setCouponError("Não foi possível validar o cupão. Tenta de novo.");
     } finally {
       setValidatingCoupon(false);
     }
@@ -884,7 +902,7 @@ const Checkout = () => {
   if (cartLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+        <div className="w-8 h-8 border-4 border-[#F97316] border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
@@ -897,7 +915,7 @@ const Checkout = () => {
         <div>
           <h2 className="text-lg font-bold mb-2 text-foreground">Não foi possível carregar este produto</h2>
           <p className="text-sm text-muted-foreground mb-4">Ele pode ter sido removido ou estar indisponível.</p>
-          <button onClick={() => navigate(-1)} className="text-sm font-semibold text-primary">Voltar</button>
+          <button onClick={() => navigate(-1)} className="text-sm font-semibold text-[#E8531F]">Voltar</button>
         </div>
       </div>
     );
@@ -922,29 +940,40 @@ const Checkout = () => {
     (!isAppypayGpo || appypayPhoneValid);
 
   return (
-    <div className="min-h-screen bg-background pb-14">
-      <button
-        onClick={() => step === "success" ? navigate("/") : navigate(-1)}
-        className="fixed top-3 left-3 z-30 w-9 h-9 flex items-center justify-center rounded-full bg-background/90 backdrop-blur border border-border/60 text-foreground active:bg-muted transition-colors shadow-sm"
-      >
-        <ArrowLeft className="w-5 h-5" />
-      </button>
-
-      {step === "success" && (
-        <div className="container mx-auto px-3 pt-16 max-w-2xl">
-          <span className="text-base font-bold text-foreground">Pedido confirmado</span>
+    <div className="pdp-body min-h-screen bg-white pb-14">
+      <header className="sticky top-0 z-30 border-b border-[#F0E8DD] bg-white/95 backdrop-blur">
+        <div className="mx-auto max-w-2xl px-3 h-14 flex items-center gap-2.5">
+          <button onClick={voltar} aria-label="Voltar" className="w-9 h-9 rounded-full border border-[#E5DACB] flex items-center justify-center flex-shrink-0">
+            <ArrowLeft className="w-4 h-4" />
+          </button>
+          <h1 className="text-[19px] font-extrabold text-[#2B1A10]" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>{step === "success" ? "Pedido feito" : "Finalizar compra"}</h1>
         </div>
-      )}
+        {step !== "success" && (
+          <ol className="mx-auto max-w-2xl px-3 pb-2.5 grid grid-cols-3 gap-1.5">
+            {PASSOS.map((passo, i) => {
+              const actual = PASSOS.findIndex((x) => x.id === step);
+              return (
+                <li key={passo.id}>
+                  <button onClick={() => i < actual && setStep(passo.id)} disabled={i > actual} aria-current={i === actual ? "step" : undefined} className="w-full text-left">
+                    <span className={cn("block h-1.5 rounded-full", i <= actual ? "bg-[#F97316]" : "bg-[#F0E8DD]")} />
+                    <span className={cn("block mt-1 text-[11.5px]", i === actual ? "font-extrabold text-[#2B1A10]" : "text-[#8a6a4a]")}>{i + 1}. {passo.nome}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+      </header>
 
-      <div className="container mx-auto px-3 max-w-2xl pt-14">
+      <div className="container mx-auto px-3 max-w-2xl pt-3">
 
         {/* STEP 1: Endereço */}
         {step === "address" && (
-          <div className="space-y-4 pt-4 pb-44">
-            <div className="bg-card rounded-2xl border border-border shadow-sm p-4">
+          <div className="space-y-3 pb-52">
+            <div className="rounded-[14px] border border-[#EFE7DC] bg-white p-3.5">
               <div className="flex items-center gap-2.5 mb-4">
-                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                  <MapPin className="w-4 h-4 text-primary" />
+                <div className="w-8 h-8 rounded-full bg-[#FFF1E6] flex items-center justify-center shrink-0">
+                  <MapPin className="w-4 h-4 text-[#E8531F]" />
                 </div>
                 <div className="min-w-0">
                   <h3 className="text-sm font-bold text-foreground leading-tight">Endereço de entrega</h3>
@@ -973,7 +1002,7 @@ const Checkout = () => {
                   <input
                     value={address.name}
                     onChange={e => setAddress(p => ({ ...p, name: e.target.value }))}
-                    className="w-full mt-1 px-3 py-2.5 rounded-xl bg-background border border-border text-base md:text-sm text-foreground transition-colors focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+                    className="w-full mt-1 px-3 py-2.5 rounded-xl bg-background border border-border text-base md:text-sm text-foreground transition-colors focus:outline-none focus:ring-2 focus:ring-[#F97316]/30 focus:border-[#F97316]"
                     placeholder="Como aparece no teu B.I."
                   />
                 </div>
@@ -982,7 +1011,7 @@ const Checkout = () => {
                   <input
                     value={address.phone}
                     onChange={e => setAddress(p => ({ ...p, phone: e.target.value }))}
-                    className="w-full mt-1 px-3 py-2.5 rounded-xl bg-background border border-border text-base md:text-sm text-foreground transition-colors focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+                    className="w-full mt-1 px-3 py-2.5 rounded-xl bg-background border border-border text-base md:text-sm text-foreground transition-colors focus:outline-none focus:ring-2 focus:ring-[#F97316]/30 focus:border-[#F97316]"
                     placeholder="+244 9XX XXX XXX"
                   />
                 </div>
@@ -1001,7 +1030,7 @@ const Checkout = () => {
                           municipalityName: "",
                         }));
                       }}
-                      className="w-full mt-1 h-10 px-3 py-1 rounded-xl bg-background border border-border text-base md:text-sm text-foreground appearance-none transition-colors focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+                      className="w-full mt-1 h-10 px-3 py-1 rounded-xl bg-background border border-border text-base md:text-sm text-foreground appearance-none transition-colors focus:outline-none focus:ring-2 focus:ring-[#F97316]/30 focus:border-[#F97316]"
                     >
                       <option value="">Seleccionar…</option>
                       {provinces.map(p => (
@@ -1027,7 +1056,7 @@ const Checkout = () => {
                         setFreightTotal(0);
                       }}
                       disabled={!address.provinceId}
-                      className="w-full mt-1 h-10 px-3 py-1 rounded-xl bg-background border border-border text-base md:text-sm text-foreground appearance-none transition-colors focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary disabled:opacity-50"
+                      className="w-full mt-1 h-10 px-3 py-1 rounded-xl bg-background border border-border text-base md:text-sm text-foreground appearance-none transition-colors focus:outline-none focus:ring-2 focus:ring-[#F97316]/30 focus:border-[#F97316] disabled:opacity-50"
                     >
                       <option value="">Seleccionar…</option>
                       {municipalities.map(m => (
@@ -1042,7 +1071,7 @@ const Checkout = () => {
                     value={address.street}
                     onChange={e => setAddress(p => ({ ...p, street: e.target.value }))}
                     rows={2}
-                    className="w-full mt-1 px-3 py-2.5 rounded-xl bg-background border border-border text-base md:text-sm text-foreground resize-none transition-colors focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+                    className="w-full mt-1 px-3 py-2.5 rounded-xl bg-background border border-border text-base md:text-sm text-foreground resize-none transition-colors focus:outline-none focus:ring-2 focus:ring-[#F97316]/30 focus:border-[#F97316]"
                     placeholder="Ex: Rua Amílcar Cabral, nº 12, perto do mercado"
                   />
                 </div>
@@ -1056,7 +1085,7 @@ const Checkout = () => {
             </div>
 
             <div className="flex items-center gap-2 px-1">
-              <Truck className="w-4 h-4 text-primary" />
+              <Truck className="w-4 h-4 text-[#E8531F]" />
               <h3 className="text-sm font-bold text-foreground">Entrega por loja</h3>
             </div>
 
@@ -1072,21 +1101,6 @@ const Checkout = () => {
         {step === "address" && (
           <div className="fixed bottom-0 inset-x-0 z-[60] bg-card border-t border-border shadow-[0_-6px_20px_-6px_rgba(0,0,0,0.12)]">
             <div className="container mx-auto max-w-2xl px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-              <div className="flex items-center justify-center gap-4 mb-2">
-                <span className="flex items-center gap-1 text-[10px] font-medium text-muted-foreground">
-                  <Lock className="w-3 h-3 text-walmart-green" />
-                  Pagamento seguro
-                </span>
-                <span className="flex items-center gap-1 text-[10px] font-medium text-muted-foreground">
-                  <PackageCheck className="w-3 h-3 text-walmart-green" />
-                  Entrega rastreada
-                </span>
-                <span className="flex items-center gap-1 text-[10px] font-medium text-muted-foreground">
-                  <ShieldCheck className="w-3 h-3 text-walmart-green" />
-                  Compra protegida
-                </span>
-              </div>
-
               <div className="flex items-center justify-between mb-2">
                 <span className="text-xs text-muted-foreground">
                   {freightTotal > 0 ? "Total (produtos + frete)" : "Total"}
@@ -1108,7 +1122,7 @@ const Checkout = () => {
                   setStep("payment");
                 }}
                 disabled={!address.name || !address.phone || !address.street || !address.municipalityCode || !freightReady}
-                className="w-full py-3.5 rounded-full bg-primary text-primary-foreground font-bold text-sm disabled:opacity-50 disabled:pointer-events-none active:scale-[0.99] transition-transform flex items-center justify-center gap-1.5"
+                className="w-full py-3.5 rounded-full bg-[#F97316] text-white font-bold text-sm disabled:opacity-50 disabled:pointer-events-none active:scale-[0.99] transition-transform flex items-center justify-center gap-1.5"
               >
                 Continuar para pagamento
                 <ArrowLeft className="w-4 h-4 rotate-180" />
@@ -1130,15 +1144,15 @@ const Checkout = () => {
         {/* STEP 2: Pagamento */}
         {step === "payment" && (
           <div className="space-y-4">
-            <div className="bg-card rounded-card border border-border p-4">
+            <div className="rounded-[14px] border border-[#EFE7DC] bg-white p-3.5">
               <div className="flex items-center gap-2 mb-4">
-                <CreditCard className="w-5 h-5 text-primary" />
+                <CreditCard className="w-5 h-5 text-[#E8531F]" />
                 <h3 className="text-sm font-bold text-foreground">Método de pagamento</h3>
               </div>
               <div className="space-y-2">
                 {[
-                  { id: "cash_on_delivery", label: "Pagamento na entrega", desc: "Pague em dinheiro ao receber" },
-                  { id: "bank_transfer", label: "Transferência bancária", desc: "Transfira para a conta da Zangu" },
+                  { id: "cash_on_delivery", label: "Pagamento na entrega", desc: "Pagas em dinheiro quando receberes" },
+                  { id: "bank_transfer", label: "Transferência bancária", desc: "Transferes para a conta do Zangu e anexas o comprovativo" },
                   // AppyPay (Multicaixa Express / Referência) temporariamente escondido:
                   // a conta AppyPay ainda está a devolver 401 (Unauthorized) tanto na
                   // integração direta como no widget oficial deles — a reativar assim
@@ -1155,12 +1169,19 @@ const Checkout = () => {
                     <button
                       key={method.id}
                       onClick={() => setPaymentMethod(method.id)}
-                      className={`w-full text-left p-3 rounded-lg border transition ${
-                        paymentMethod === method.id ? "border-primary bg-primary/5" : "border-border hover:border-primary/30"
+                      aria-pressed={paymentMethod === method.id}
+                      className={`w-full text-left flex items-center gap-3 p-3 rounded-[12px] border transition ${
+                        paymentMethod === method.id ? "border-[#F97316] bg-[#FFF8F1]" : "border-[#EFE7DC]"
                       }`}
                     >
-                      <p className="text-sm font-bold text-foreground">{method.label}</p>
-                      <p className="text-xs text-muted-foreground">{method.desc}</p>
+                      <span className="w-10 h-10 rounded-full bg-[#FFF1E6] flex items-center justify-center flex-shrink-0">
+                        {method.id === "cash_on_delivery" ? <Banknote className="w-5 h-5 text-[#E8531F]" /> : <Building2 className="w-5 h-5 text-[#E8531F]" />}
+                      </span>
+                      <span className="flex-1">
+                        <span className="block text-sm font-bold text-foreground">{method.label}</span>
+                        <span className="block text-xs text-muted-foreground">{method.desc}</span>
+                      </span>
+                      <span className={cn("w-5 h-5 rounded-full border-2 flex-shrink-0", paymentMethod === method.id ? "border-[#F97316] border-[6px]" : "border-[#CDBBA3]")} />
                     </button>
                   ))}
               </div>
@@ -1173,9 +1194,9 @@ const Checkout = () => {
 
             {/* Dados da conta bancária (transferência) — geridos pelo Adm */}
             {requiresProof && (
-              <div className="bg-card rounded-card border border-border p-4">
+              <div className="rounded-[14px] border border-[#EFE7DC] bg-white p-3.5">
                 <div className="flex items-center gap-2 mb-3">
-                  <Building2 className="w-4 h-4 text-primary" />
+                  <Building2 className="w-4 h-4 text-[#E8531F]" />
                   <h3 className="text-sm font-bold text-foreground">Dados para pagamento</h3>
                 </div>
 
@@ -1207,9 +1228,9 @@ const Checkout = () => {
 
             {/* Multicaixa Express automático — precisa do número que vai receber o pedido de autorização */}
             {isAppypayGpo && (
-              <div className="bg-card rounded-card border border-border p-4">
+              <div className="rounded-[14px] border border-[#EFE7DC] bg-white p-3.5">
                 <div className="flex items-center gap-2 mb-3">
-                  <Smartphone className="w-4 h-4 text-primary" />
+                  <Smartphone className="w-4 h-4 text-[#E8531F]" />
                   <h3 className="text-sm font-bold text-foreground">Número Multicaixa Express</h3>
                 </div>
                 <input
@@ -1228,9 +1249,9 @@ const Checkout = () => {
 
             {/* Referência Multicaixa — a referência só é gerada depois de confirmar o pedido */}
             {paymentMethod === "appypay_ref" && (
-              <div className="bg-card rounded-card border border-border p-4">
+              <div className="rounded-[14px] border border-[#EFE7DC] bg-white p-3.5">
                 <div className="flex items-center gap-2 mb-2">
-                  <CreditCard className="w-4 h-4 text-primary" />
+                  <CreditCard className="w-4 h-4 text-[#E8531F]" />
                   <h3 className="text-sm font-bold text-foreground">Referência Multicaixa</h3>
                 </div>
                 <p className="text-[11px] text-muted-foreground">
@@ -1245,7 +1266,7 @@ const Checkout = () => {
               <button onClick={() => setStep("address")} className="flex-1 py-3 rounded-full border border-border text-foreground font-bold text-sm">
                 Voltar
               </button>
-              <button onClick={() => setStep("confirm")} className="flex-1 py-3 rounded-full bg-primary text-primary-foreground font-bold text-sm">
+              <button onClick={() => setStep("confirm")} className="flex-1 py-3 rounded-full bg-[#F97316] text-white font-bold text-sm">
                 Continuar
               </button>
             </div>
@@ -1255,13 +1276,13 @@ const Checkout = () => {
         {/* STEP 3: Confirmar */}
         {step === "confirm" && (
           <div className="space-y-4">
-            <div className="bg-card rounded-card border border-border p-4">
+            <div className="rounded-[14px] border border-[#EFE7DC] bg-white p-3.5">
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-2">
-                  <MapPin className="w-4 h-4 text-primary" />
+                  <MapPin className="w-4 h-4 text-[#E8531F]" />
                   <h3 className="text-sm font-bold text-foreground">Entrega</h3>
                 </div>
-                <button onClick={() => setStep("address")} className="text-xs text-primary font-semibold">Editar</button>
+                <button onClick={() => setStep("address")} className="text-xs text-[#E8531F] font-semibold">Editar</button>
               </div>
               <p className="text-xs text-muted-foreground">{address.name} — {address.phone}</p>
               <p className="text-xs text-muted-foreground">
@@ -1269,13 +1290,13 @@ const Checkout = () => {
               </p>
             </div>
 
-            <div className="bg-card rounded-card border border-border p-4">
+            <div className="rounded-[14px] border border-[#EFE7DC] bg-white p-3.5">
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-2">
-                  <CreditCard className="w-4 h-4 text-primary" />
+                  <CreditCard className="w-4 h-4 text-[#E8531F]" />
                   <h3 className="text-sm font-bold text-foreground">Pagamento</h3>
                 </div>
-                <button onClick={() => setStep("payment")} className="text-xs text-primary font-semibold">Editar</button>
+                <button onClick={() => setStep("payment")} className="text-xs text-[#E8531F] font-semibold">Editar</button>
               </div>
               <p className="text-xs text-muted-foreground">
                 {paymentMethod === "cash_on_delivery" ? "Pagamento na entrega" :
@@ -1287,10 +1308,10 @@ const Checkout = () => {
 
             {/* Cupom de desconto — desconta apenas os produtos, nunca o frete.
                 Vive só aqui no checkout (o carrinho não tem campo de cupom). */}
-            <div className="bg-card rounded-card border border-border p-4">
+            <div className="rounded-[14px] border border-[#EFE7DC] bg-white p-3.5">
               <div className="flex items-center gap-2 mb-3">
-                <Tag className="w-4 h-4 text-primary" />
-                <h3 className="text-sm font-bold text-foreground">Cupom de desconto</h3>
+                <Tag className="w-4 h-4 text-[#E8531F]" />
+                <h3 className="text-sm font-bold text-foreground">Cupão de desconto</h3>
               </div>
 
               {!appliedCoupon ? (
@@ -1299,21 +1320,35 @@ const Checkout = () => {
                     <input
                       value={couponInput}
                       onChange={e => setCouponInput(e.target.value.toUpperCase())}
-                      placeholder="Código do cupom"
+                      placeholder="Código do cupão"
                       className="flex-1 px-3 py-2 rounded-lg bg-background border border-border text-base md:text-sm text-foreground font-mono"
                     />
                     <button
-                      onClick={handleApplyCoupon}
+                      onClick={() => handleApplyCoupon()}
                       disabled={!couponInput.trim() || validatingCoupon}
-                      className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-bold disabled:opacity-50 flex items-center justify-center gap-1 min-w-[84px]"
+                      className="px-4 py-2 rounded-lg bg-[#F97316] text-white text-xs font-bold disabled:opacity-50 flex items-center justify-center gap-1 min-w-[84px]"
                     >
                       {validatingCoupon ? <Loader2 className="w-4 h-4 animate-spin" /> : "Aplicar"}
                     </button>
                   </div>
                   {couponError && <p className="text-xs text-red-500 mt-2">{couponError}</p>}
+                  {(cupoesAbertos as any[]).length > 0 && (
+                    <div className="mt-2 flex gap-2 overflow-x-auto scrollbar-hide -mx-3.5 px-3.5">
+                      {(cupoesAbertos as any[]).map((c) => {
+                        const falta = Number(c.min_purchase_amount || 0) - subtotal;
+                        return (
+                          <button key={c.code} type="button" disabled={falta > 0 || validatingCoupon} onClick={() => { setCouponInput(c.code); handleApplyCoupon(c.code); }}
+                            className="flex-shrink-0 rounded-[10px] border border-dashed border-[#F2A66B] bg-[#FFF8F1] px-3 py-1.5 text-left disabled:opacity-55">
+                            <span className="block text-[12px] font-extrabold text-[#2B1A10]">{c.code} · {c.discount_type === "percent" ? `-${c.discount_value}%` : `-${formatPrice(c.discount_value)}`}</span>
+                            <span className="block text-[10.5px] text-[#8a6a4a]">{falta > 0 ? `Faltam ${formatPrice(falta)}` : "Toca para usar"}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </>
               ) : (
-                <div className="flex items-center justify-between p-3 rounded-lg border border-primary/30 bg-primary/5">
+                <div className="flex items-center justify-between p-3 rounded-lg border border-[#F6D3B5] bg-[#FFF8F1]">
                   <div>
                     <p className="text-sm font-bold text-foreground font-mono">{appliedCoupon.code}</p>
                     <p className="text-xs text-muted-foreground">
@@ -1339,15 +1374,15 @@ const Checkout = () => {
 
             {/* Upload do comprovativo — obrigatório para transferência/Multicaixa */}
             {requiresProof && (
-              <div className="bg-card rounded-card border border-border p-4">
+              <div className="rounded-[14px] border border-[#EFE7DC] bg-white p-3.5">
                 <div className="flex items-center gap-2 mb-3">
-                  <Upload className="w-4 h-4 text-primary" />
+                  <Upload className="w-4 h-4 text-[#E8531F]" />
                   <h3 className="text-sm font-bold text-foreground">Comprovativo de pagamento</h3>
                   <span className="text-[10px] font-bold text-red-500 ml-auto">Obrigatório</span>
                 </div>
 
                 {!proofFile ? (
-                  <label className="flex flex-col items-center justify-center gap-2 py-6 rounded-lg border-2 border-dashed border-border cursor-pointer hover:border-primary/40 transition">
+                  <label className="flex flex-col items-center justify-center gap-2 py-6 rounded-lg border-2 border-dashed border-border cursor-pointer hover:border-[#F97316] transition">
                     <Upload className="w-6 h-6 text-muted-foreground" />
                     <span className="text-xs font-semibold text-foreground">Toque para anexar imagem ou PDF</span>
                     <span className="text-[10px] text-muted-foreground">JPG, PNG ou PDF — máx. 8MB</span>
@@ -1364,7 +1399,7 @@ const Checkout = () => {
                       <img src={proofPreviewUrl} alt="Comprovativo" className="w-14 h-14 rounded-lg object-cover flex-shrink-0" />
                     ) : (
                       <div className="w-14 h-14 rounded-lg bg-muted flex items-center justify-center flex-shrink-0">
-                        <FileCheck className="w-6 h-6 text-primary" />
+                        <FileCheck className="w-6 h-6 text-[#E8531F]" />
                       </div>
                     )}
                     <div className="flex-1 min-w-0">
@@ -1385,9 +1420,9 @@ const Checkout = () => {
               </div>
             )}
 
-            <div className="bg-card rounded-card border border-border p-4">
+            <div className="rounded-[14px] border border-[#EFE7DC] bg-white p-3.5">
               <div className="flex items-center gap-2 mb-3">
-                <Truck className="w-4 h-4 text-primary" />
+                <Truck className="w-4 h-4 text-[#E8531F]" />
                 <h3 className="text-sm font-bold text-foreground">Itens ({cartItems.length})</h3>
               </div>
               {isSelectionCheckout && (
@@ -1468,7 +1503,7 @@ const Checkout = () => {
               <button
                 onClick={() => placeOrder.mutate()}
                 disabled={placeOrder.isPending || uploadingProof || !canConfirmOrder}
-                className="flex-1 py-3 rounded-full bg-primary text-primary-foreground font-bold text-sm disabled:opacity-50 flex items-center justify-center gap-2"
+                className="flex-1 py-3 rounded-full bg-[#F97316] text-white font-bold text-sm disabled:opacity-50 flex items-center justify-center gap-2"
               >
                 {(placeOrder.isPending || uploadingProof) ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
                 Confirmar pedido
@@ -1509,9 +1544,9 @@ const Checkout = () => {
             ) : isAppyPay && !appypayConfirmed ? (
               <>
                 {isAppypayGpo ? (
-                  <Smartphone className="w-20 h-20 text-primary mx-auto mb-4" />
+                  <Smartphone className="w-20 h-20 text-[#E8531F] mx-auto mb-4" />
                 ) : (
-                  <Clock className="w-20 h-20 text-primary mx-auto mb-4" />
+                  <Clock className="w-20 h-20 text-[#E8531F] mx-auto mb-4" />
                 )}
                 <h2 className="text-xl font-black text-foreground mb-2">
                   {isAppypayGpo ? "A aguardar autorização" : "A aguardar pagamento"}
@@ -1558,7 +1593,7 @@ const Checkout = () => {
               </>
             ) : (
               <>
-                <CheckCircle className="w-20 h-20 text-primary mx-auto mb-4" />
+                <CheckCircle className="w-20 h-20 text-[#E8531F] mx-auto mb-4" />
                 <h2 className="text-xl font-black text-foreground mb-2">
                   {isAppyPay ? "Pagamento confirmado!" : "Pedido confirmado!"}
                 </h2>
@@ -1572,11 +1607,16 @@ const Checkout = () => {
               </>
             )}
             <div className="flex flex-col gap-3 max-w-xs mx-auto">
-              <button onClick={() => navigate("/pedidos")} className="py-3 rounded-full bg-primary text-primary-foreground font-bold text-sm">
-                Ver meus pedidos
+              {createdOrderId && (
+                <button onClick={() => navigate(`/pedido/${createdOrderId}`)} className="py-3 rounded-full bg-[#F97316] text-white font-bold text-sm">
+                  Acompanhar este pedido
+                </button>
+              )}
+              <button onClick={() => navigate("/pedidos")} className="py-3 rounded-full border border-border text-foreground font-bold text-sm">
+                Ver os meus pedidos
               </button>
-              <button onClick={() => navigate("/")} className="py-3 rounded-full border border-border text-foreground font-bold text-sm">
-                Continuar comprando
+              <button onClick={() => navigate("/")} className="py-3 text-[14px] font-extrabold text-[#0053E2]">
+                Continuar a comprar
               </button>
             </div>
           </div>

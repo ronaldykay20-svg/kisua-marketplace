@@ -1,3 +1,4 @@
+import { kz } from "@/components/home/dados";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useFreight, useCheckoutFreight, DeliveryType, idGeo } from "@/hooks/useFreight";
 import { Badge } from "@/components/ui/badge";
@@ -65,12 +66,7 @@ type CalculateFreightFn = (
 
 // ─── Utilitários ──────────────────────────────────────────────────────────────
 
-const fmtKz = (v: number) =>
-  new Intl.NumberFormat("pt-AO", {
-    style: "currency",
-    currency: "AOA",
-    minimumFractionDigits: 2,
-  }).format(v);
+const fmtKz = (v: number) => kz(v);
 
 const fmtDays = (min?: number, max?: number) => {
   if (min == null || max == null) return "";
