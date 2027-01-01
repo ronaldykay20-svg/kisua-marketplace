@@ -44,6 +44,7 @@ const VendedorPerfil = paginaLazy(() => import("./pages/VendedorPerfil.tsx"));
 const Categorias = paginaLazy(() => import("./pages/Categorias.tsx"));
 const CategoriaDetalhe = paginaLazy(() => import("./pages/CategoriaDetalhe.tsx"));
 const Promocoes = paginaLazy(() => import("./pages/Promocoes.tsx"));
+const ImportaConnosco = paginaLazy(() => import("./pages/ImportaConnosco.tsx"));
 const Campanha = paginaLazy(() => import("./pages/Campanha.tsx"));
 const MinhaConta = paginaLazy(() => import("./pages/MinhaConta.tsx"));
 const Pedidos = paginaLazy(() => import("./pages/Pedidos.tsx"));
@@ -210,6 +211,7 @@ const App = () => (
               <Route path="/departamento/:slug" element={<Departamento />} />
               <Route path="/categoria/:nome" element={<CategoriaDetalhe />} />
               <Route path="/promocoes" element={<Promocoes />} />
+              <Route path="/importa-connosco" element={<ImportaConnosco />} />
               <Route path="/cupoes" element={<Cupoes />} />
               <Route path="/campanha/:slug" element={<Campanha />} />
               <Route path="/conta" element={<ProtectedRoute><MinhaConta /></ProtectedRoute>} />

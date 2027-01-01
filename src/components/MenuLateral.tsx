@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
-  Boxes, ChevronRight, Gavel, LogOut, Radio, ShoppingBag, Store, User, X, type LucideIcon,
-} from "lucide-react";
+  Boxes, ChevronRight, Gavel, LogOut, Radio, ShoppingBag, Store, User, X, type LucideIcon, Plane } from "lucide-react";
 import { toast } from "sonner";
 import { useSocials } from "@/components/Footer";
 import { CONTACTOS } from "@/lib/contactos";
@@ -143,6 +142,7 @@ const MenuLateral = ({ fechar, afiliado }: { fechar: () => void; afiliado?: bool
     { nome: "Cupões", para: "/cupoes", img: "cupoes" },
   ];
   const explorar: { nome: string; para: string; img?: string; Icone?: LucideIcon; cor?: string }[] = [
+    { nome: "Importa Connosco", para: "/importa-connosco", Icone: Plane, cor: "#0053E2" },
     { nome: "Promoções", para: "/promocoes", img: "promocoes" },
     { nome: "Lojas", para: "/empresas", img: "lojas" },
     { nome: "Vendedores", para: "/vendedores", img: "vendedores" },

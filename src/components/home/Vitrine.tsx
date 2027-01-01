@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Camera, ChevronLeft, ChevronRight, LayoutGrid, Percent, Store, Tag, Truck, Wallet } from "lucide-react";
+import { Camera, ChevronLeft, ChevronRight, LayoutGrid, Percent, Plane, Store, Tag, Truck, Wallet } from "lucide-react";
 import Cartao from "@/components/home/Cartao";
 import Estendal, { tomDe } from "@/components/home/Estendal";
 import QuandoPerto from "@/components/home/QuandoPerto";
@@ -208,6 +208,7 @@ const Atalhos = ({ className = "" }: { className?: string }) => {
   const navigate = useNavigate();
   const arrasto = useArrasto<HTMLDivElement>();
   const fichas = [
+    { t: "Importa Connosco", Icone: Plane, cor: "#0053E2", abrir: () => navigate("/importa-connosco") },
     { t: "Promoções", Icone: Percent, cor: "#E62E3C", abrir: () => navigate("/promocoes") },
     { t: "Entrega grátis", Icone: Truck, cor: "#158A4A", abrir: () => filtrar("gratis") },
     { t: "Até 10 000 Kz", Icone: Wallet, cor: "#0053E2", abrir: () => filtrar("barato") },

@@ -22,6 +22,7 @@ import AdminSuppliersTab from "@/components/admin/AdminSuppliersTab";
 import AdminProductImportTab from "@/components/admin/AdminProductImportTab";
 import ImportarLojas from "@/components/admin/ImportarLojas";
 import ComprasOrigem from "@/components/admin/ComprasOrigem";
+import ImportaAdmin from "@/components/admin/ImportaAdmin";
 import AdminPaymentReviewTab from "@/components/admin/AdminPaymentReviewTab";
 import CouponManagerTab from "@/components/coupons/CouponManagerTab";
 import AdminAnalyticsTab from "@/components/admin/AdminAnalyticsTab";
@@ -150,6 +151,7 @@ const AdminPanel = () => {
               {tab === "encomendas"   && <AdminOrdersTab />}
               {tab === "pagamentos"   && <AdminPaymentReviewTab />}
               {tab === "compras"      && <ComprasOrigem />}
+              {tab === "importa" && isAdmin && <ImportaAdmin />}
               {tab === "banners"      && <AdminBannersTab />}
               {tab === "presentes"    && <AdminPresentesTab />}
               {tab === "definicoes"   && <AdminSettingsTab />}
