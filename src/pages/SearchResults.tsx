@@ -1,13 +1,9 @@
-import Carro from "@/components/Carro";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Camera, ChevronDown, Crop, LayoutGrid, List, Plus, Search, ShoppingCart, Star, X } from "lucide-react";
+import { Camera, ChevronDown, Crop, LayoutGrid, List, Plus, Star, X } from "lucide-react";
 import Cartao, { useComprar } from "@/components/home/Cartao";
 import BotaoFoto from "@/components/BotaoFoto";
 import { useVitrine, useCatalogo, kz, semExemplo, paginaLoja, type P, type Loja } from "@/components/home/dados";
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/contexts/AuthContext";
 import { trackSearchQuery, getSearchQueries } from "@/lib/recentBrowsing";
 import { procurar } from "@/lib/busca";
 import { analisar, type Analise } from "@/lib/visual/pesquisa";
@@ -150,14 +146,6 @@ const SearchResults = () => {
   const { data, isError, refetch } = useVitrine();
   const { cats = [], todas = [] } = data || {};
   const { products, completo } = useCatalogo(data);
-  const { user } = useAuth();
-  const { data: noCarrinho = 0 } = useQuery({
-    queryKey: ["cart_count", user?.id],
-    enabled: !!user,
-    queryFn: async () => (await supabase.from("cart_items").select("*", { count: "exact", head: true }).eq("user_id", user!.id)).count || 0,
-  });
-
-  const [texto, setTexto] = useState(query);
   const [aba, setAba] = useState<"produtos" | "lojas">("produtos");
   const [ordem, setOrdem] = useState<string>("rel");
   const [promo, setPromo] = useState(false);
@@ -181,7 +169,6 @@ const SearchResults = () => {
   const limpar = () => { setPromo(false); setGratis(false); setBoas(false); setFaixas([]); setCat(""); };
 
   useEffect(() => {
-    setTexto(query);
     limpar();
     setOrdem("rel");
     setAba("produtos");
@@ -282,26 +269,6 @@ const SearchResults = () => {
 
   return (
     <div className="pdp-body min-h-screen bg-white">
-      <header className="md:hidden sticky top-0 z-40" style={{ background: "#FBF5EC", paddingTop: "env(safe-area-inset-top)", boxShadow: "0 2px 12px rgba(74,46,10,0.12)" }}>
-        <div className="flex items-center gap-1.5 h-14 px-2">
-          <button aria-label="Voltar" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/"))} className="w-9 h-10 flex items-center justify-center" style={{ color: BROWN }}>
-            <ArrowLeft className="w-6 h-6" />
-          </button>
-          <form onSubmit={(e) => { e.preventDefault(); pesquisar(texto); (document.activeElement as HTMLElement)?.blur(); }} className="flex-1 min-w-0 flex items-center gap-2 h-10 rounded-[4px] bg-white border pl-3 pr-1" style={{ borderColor: "#E8D9C4" }}>
-            <Search className="w-4 h-4 flex-shrink-0 text-[#E8531F]" />
-            <input type="search" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={modoImagem ? "Pesquisa por foto" : "Pesquisar no Zangu"} aria-label="Pesquisar no Zangu"
-              className="flex-1 min-w-0 bg-transparent outline-none text-[16px]" style={{ color: BROWN }} />
-            <BotaoFoto className="w-9 h-8 flex-shrink-0 rounded-[3px] flex items-center justify-center bg-[#E8531F]">
-              <Camera className="w-[18px] h-[18px] text-white" />
-            </BotaoFoto>
-          </form>
-          <button aria-label="Carrinho" onClick={() => navigate("/carrinho")} className="relative w-10 h-10 flex items-center justify-center" style={{ color: BROWN }}>
-            <Carro className="h-[24px]" />
-            {!!noCarrinho && <span className="absolute top-0.5 right-0 min-w-[17px] h-[17px] px-1 rounded-full text-[10px] font-bold text-white flex items-center justify-center bg-[#E8531F]">{noCarrinho > 9 ? "9+" : noCarrinho}</span>}
-          </button>
-        </div>
-      </header>
-
       <main className="max-w-[1500px] mx-auto px-3 md:px-8 pt-3 pb-10">
         {isError && (
           <div className="py-10 text-center">

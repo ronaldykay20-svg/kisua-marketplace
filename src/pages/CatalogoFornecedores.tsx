@@ -235,7 +235,7 @@ export default function CatalogoFornecedores() {
     <div className="min-h-screen bg-background pb-14 md:pb-0">
 
       {/* Header fixo */}
-      <div className="bg-background border-b border-border sticky top-0 z-20">
+      <div className="bg-background border-b border-border sticky top-[calc(96px+env(safe-area-inset-top))] md:top-0 z-20">
         <div className="container mx-auto px-3 py-3 max-w-2xl">
           <div className="flex items-center gap-3 mb-3">
             <button

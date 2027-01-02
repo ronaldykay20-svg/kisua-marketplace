@@ -168,7 +168,7 @@ const Layout = () => {
       {!hideHeader && (
         <>
           {/* O painel tem cabeçalho próprio no telemóvel */}
-          {location.pathname !== "/admin" && <div className="md:hidden"><NewNavbar /></div>}
+          {location.pathname !== "/admin" && <div className="contents md:hidden"><NewNavbar /></div>}
           <DesktopNavbar />
         </>
       )}
