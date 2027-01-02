@@ -6,6 +6,7 @@ import { kz, type Oferta } from "@/components/home/dados";
 import { semMovimento } from "@/lib/movimento";
 import { desconto, poupanca } from "./precos";
 import Foto from "./Foto";
+import { Peca } from "./pecas";
 import type { Tema } from "./tema";
 
 // Os intervalos vão crescendo: as fotos passam depressa e abrandam até parar.
@@ -65,6 +66,7 @@ const Sorteio = ({ lista, tema, onFechar }: { lista: Oferta[]; tema: Tema; onFec
     <div role="dialog" aria-modal="true" aria-label="Oferta à sorte" className="fixed inset-0 z-[80] flex items-center justify-center p-5 bg-black/75" onClick={onFechar}>
       <div className="relative w-full max-w-[360px] max-h-[92dvh] overflow-y-auto rounded-[10px] p-4 text-center text-white" style={{ background: tema.heroi }} onClick={(e) => e.stopPropagation()}>
         <button type="button" aria-label="Fechar" onClick={onFechar} className="absolute right-2 top-2 z-10 w-9 h-9 rounded-full bg-black/25 flex items-center justify-center"><X className="w-5 h-5" /></button>
+        <Peca nome="presente" className="mx-auto w-14 h-14 -mt-1" />
         <p className="text-[12px] font-extrabold uppercase tracking-[0.16em] text-[#ffe45c]">{parou ? "Saiu-te esta" : "A sortear…"}</p>
         <div className="relative mt-2 h-[210px] flex items-center justify-center">
           <span aria-hidden className="absolute inset-0" style={{ background: "radial-gradient(closest-side, rgba(255,200,160,0.55), transparent)" }} />

@@ -6,6 +6,7 @@ import { kz, type Oferta } from "@/components/home/dados";
 import { semMovimento } from "@/lib/movimento";
 import { desconto, poupanca, restam } from "./precos";
 import Foto from "./Foto";
+import { Peca } from "./pecas";
 import type { Tema } from "./tema";
 
 const VOLTA = 4500;
@@ -27,7 +28,7 @@ const Accoes = ({ p, tema }: { p: Oferta; tema: Tema }) => {
  * O palco do topo: o produto em destaque, grande, com o preço ao lado, e a
  * fila das ofertas seguintes. Troca sozinho, com o dedo ou pelas miniaturas.
  */
-const Palco = ({ lista, tema, escolhido, cabeca }: { lista: Oferta[]; tema: Tema; escolhido?: string | null; cabeca: React.ReactNode }) => {
+const Palco = ({ lista, tema, maior, escolhido, cabeca }: { lista: Oferta[]; tema: Tema; maior: number; escolhido?: string | null; cabeca: React.ReactNode }) => {
   const navigate = useNavigate();
   const [i, setI] = useState(0);
   const [parado, setParado] = useState(false);
@@ -36,6 +37,13 @@ const Palco = ({ lista, tema, escolhido, cabeca }: { lista: Oferta[]; tema: Tema
   const actual = n ? i % n : 0;
   const p = lista[actual];
   const quieto = parado || semMovimento() || n < 2;
+  // O selo que melhor descreve a oferta, só com o que é verdade.
+  const selo = !p || p.id === escolhido ? null
+    : restam(p) ? ["ultimas-unidades", "Últimas unidades"]
+    : maior > 0 && desconto(p) === maior ? ["maior-desconto", "Maior desconto"]
+    : desconto(p) >= 15 ? ["oferta-relampago", "Oferta relâmpago"]
+    : desconto(p) > 0 ? ["preco-especial", "Preço especial"]
+    : null;
   const ir = (passo: number) => setI((x) => (x + passo + n) % n);
 
   useEffect(() => { setI(0); }, [escolhido]);
@@ -78,7 +86,9 @@ const Palco = ({ lista, tema, escolhido, cabeca }: { lista: Oferta[]; tema: Tema
             </div>
 
             <div key={`i-${p.id}`} className="zg-entrar mt-2 lg:mt-0">
-              <p className="text-[11.5px] font-extrabold uppercase tracking-[0.12em] text-[#ffe45c]">{p.id === escolhido ? "A oferta em que tocaste" : restam(p) ? "Últimas unidades" : "Em destaque"}</p>
+              {selo
+                ? <Peca nome={selo[0]} alt={selo[1]} className="block h-[30px] md:h-[38px] -ml-0.5" />
+                : <p className="text-[11.5px] font-extrabold uppercase tracking-[0.12em] text-[#ffe45c]">{p.id === escolhido ? "A oferta em que tocaste" : "Em destaque"}</p>}
               <h2 className="mt-0.5 text-[16px] md:text-[22px] font-extrabold leading-snug line-clamp-1 lg:line-clamp-3">{p.title}</h2>
               <p className="mt-1 flex flex-wrap items-baseline gap-x-2.5">
                 <span className="text-[34px] md:text-[46px] font-black leading-none whitespace-nowrap" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>{kz(p.price)}</span>

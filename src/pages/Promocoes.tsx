@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigationType, useSearchParams } from "react-router-dom";
 import CartaoPromo from "@/components/promo/CartaoPromo";
 import FaixaCupoes from "@/components/promo/FaixaCupoes";
-import Foto from "@/components/promo/Foto";
+import { Peca } from "@/components/promo/pecas";
 import Palco from "@/components/promo/Palco";
 import Relogio from "@/components/promo/Relogio";
 import Rio from "@/components/promo/Rio";
@@ -27,10 +27,10 @@ const MODOS: Record<Modo, { titulo: string; tema: Tema; tipo: "desconto" | "fret
 };
 
 const ATALHOS = [
-  { id: "forte", grande: "20%+", nome: "de desconto", filtro: (p: Oferta) => desconto(p) >= 20 },
-  { id: "barato", grande: "10 mil", nome: "Kz ou menos", filtro: (p: Oferta) => p.price <= 10000 },
-  { id: "gratis", grande: "Grátis", nome: "a entrega", filtro: (p: Oferta) => !!p.zonaGratis },
-  { id: "ultimas", grande: "Últimas", nome: "unidades", filtro: (p: Oferta) => !!restam(p) },
+  { id: "forte", icone: "percentagem", grande: "20%+", nome: "de desconto", filtro: (p: Oferta) => desconto(p) >= 20 },
+  { id: "barato", icone: "carteira", grande: "10 mil", nome: "Kz ou menos", filtro: (p: Oferta) => p.price <= 10000 },
+  { id: "gratis", icone: "local", grande: "Grátis", nome: "a entrega", filtro: (p: Oferta) => !!p.zonaGratis },
+  { id: "ultimas", icone: "caixa", grande: "Últimas", nome: "unidades", filtro: (p: Oferta) => !!restam(p) },
 ];
 
 const ORDENS = {
@@ -96,15 +96,10 @@ export const Montra = ({ modo }: { modo: Modo }) => {
   const todos = useMemo(() => (data?.produtos || []).filter(m.filtro).map(comRecorte), [data, m, comRecorte]);
   const destaques = useMemo(() => escolherDestaques(todos, data?.cats || [], tocado, (meus.data || []).map(comRecorte)), [todos, data, tocado, meus.data, comRecorte]);
   const vendidos = useMemo(() => [...todos].sort(ORDENS.vendidos.ordem), [todos]);
-  const atalhos = useMemo(() => {
-    const usados = new Set<string>();
-    return ATALHOS.map((a) => {
-      const dele = todos.filter(a.filtro);
-      const cara = dele.find((p) => recorteDe(p) && !usados.has(p.id)) || dele.find((p) => !usados.has(p.id));
-      if (cara) usados.add(cara.id);
-      return { ...a, n: dele.length, cara };
-    }).filter((a) => a.n > 0 && a.n < todos.length);
-  }, [todos]);
+  const atalhos = useMemo(
+    () => ATALHOS.map((a) => ({ ...a, n: todos.filter(a.filtro).length })).filter((a) => a.n > 0 && a.n < todos.length),
+    [todos],
+  );
 
   const atalho = ATALHOS.find((a) => a.id === so);
   const doAtalho = atalho ? todos.filter(atalho.filtro) : todos;
@@ -176,7 +171,8 @@ export const Montra = ({ modo }: { modo: Modo }) => {
     </div>
   );
 
-  const botaoBranco = "h-11 rounded-[5px] bg-white border flex items-center justify-center px-1 text-center text-[12.5px] md:text-[14px] font-extrabold leading-tight active:scale-95 transition-transform";
+  const botaoBranco = "min-h-[72px] md:min-h-[64px] rounded-[9px] border flex flex-col md:flex-row items-center justify-center gap-1 md:gap-3 px-1 py-1.5 text-center text-[11.5px] md:text-[15px] font-extrabold leading-tight active:scale-95 transition-transform";
+  const iconeBotao = "w-9 h-9 md:w-11 md:h-11";
 
   // Espera pelas escolhas do painel, para o palco não trocar à vista.
   if (isLoading || guardado.isLoading || meus.isLoading) {
@@ -203,8 +199,9 @@ export const Montra = ({ modo }: { modo: Modo }) => {
       <header className="relative overflow-hidden text-white" style={{ background: tema.heroi }}>
         <span aria-hidden className="zg-luz absolute -top-24 right-[-20%] w-[80%] h-[420px] rounded-full" style={{ background: "radial-gradient(closest-side, rgba(255,150,110,0.45), transparent)" }} />
         <div className="relative mx-auto max-w-[1920px] px-3 md:px-6 pt-4 pb-3 md:py-6">
-          <Palco lista={destaques} tema={tema} escolhido={tocado} cabeca={cabeca} />
+          <Palco lista={destaques} tema={tema} maior={maior} escolhido={tocado} cabeca={cabeca} />
         </div>
+        <span aria-hidden className="absolute left-0 bottom-0 z-10 h-9 w-12 flex items-center justify-center" style={{ background: tema.faixa }}><Peca nome="megafone" className="w-8 h-8" /></span>
         <div className="zg-faixa relative" style={{ background: tema.faixa }}>
           <div className="zg-correr flex w-max py-2" style={{ animationDuration: `${noticias.length * 7}s` }}>
             {[0, 1].map((copia) => (
@@ -222,29 +219,32 @@ export const Montra = ({ modo }: { modo: Modo }) => {
 
       <div className="mx-auto max-w-[1920px] px-3 md:px-6">
         <nav aria-label="Mais ofertas" className="mt-3 grid grid-cols-4 gap-2">
-          <button type="button" onClick={() => setSorteio(true)} className="h-11 rounded-[5px] bg-[#ffe45c] px-1 text-[12.5px] md:text-[14px] font-black leading-tight active:scale-95 transition-transform" style={{ color: tema.escuro }}>
-            Sortear oferta
+          <button type="button" onClick={() => setSorteio(true)} className={botaoBranco} style={{ background: tema.inactivo.background, borderColor: tema.activo.borderColor, color: tema.inactivo.color }}>
+            <Peca nome="presente" className={iconeBotao} />Sortear oferta
           </button>
-          <Link to="/cupoes" className={botaoBranco} style={{ borderColor: tema.borda, color: tema.forte }}>Cupões</Link>
-          <Link to={modo === "ofertas-relampago" ? "/promocoes" : "/campanha/ofertas-relampago"} className={botaoBranco} style={{ borderColor: tema.borda, color: tema.forte }}>{modo === "ofertas-relampago" ? "Promoções" : "Relâmpago"}</Link>
-          <Link to={modo === "frete-gratis" ? "/promocoes" : "/campanha/frete-gratis"} className={botaoBranco} style={{ borderColor: tema.borda, color: tema.forte }}>{modo === "frete-gratis" ? "Promoções" : "Entrega grátis"}</Link>
+          <Link to="/cupoes" className={botaoBranco} style={tema.inactivo}><Peca nome="etiqueta" className={iconeBotao} />Cupões</Link>
+          <Link to={modo === "ofertas-relampago" ? "/promocoes" : "/campanha/ofertas-relampago"} className={botaoBranco} style={tema.inactivo}>
+            <Peca nome={modo === "ofertas-relampago" ? "saco" : "raio"} className={iconeBotao} />{modo === "ofertas-relampago" ? "Promoções" : "Relâmpago"}
+          </Link>
+          <Link to={modo === "frete-gratis" ? "/promocoes" : "/campanha/frete-gratis"} className={botaoBranco} style={tema.inactivo}>
+            <Peca nome={modo === "frete-gratis" ? "saco" : "camiao"} className={iconeBotao} />{modo === "frete-gratis" ? "Promoções" : "Entrega grátis"}
+          </Link>
         </nav>
 
         {!filtrado && <Rio lista={vendidos.slice(0, 28)} tema={tema} />}
 
         {atalhos.length > 0 && (
-          <div className={`mt-3 grid grid-cols-2 gap-2 md:gap-3 ${atalhos.length === 3 ? "md:grid-cols-3" : "md:grid-cols-4"}`}>
+          <div className={`mt-3 grid grid-cols-2 gap-2 md:gap-3 ${["md:grid-cols-1", "md:grid-cols-2", "md:grid-cols-3", "md:grid-cols-4"][atalhos.length - 1]}`}>
             {atalhos.map((a, k) => {
               const activo = so === a.id;
               return (
                 <button key={a.id} type="button" aria-pressed={activo} onClick={() => { mudar({ so: activo ? "" : a.id, cat: "" }); if (!activo) aosResultados(); }}
-                  className={`relative h-[108px] md:h-[150px] overflow-hidden rounded-[6px] p-2.5 md:p-4 text-left text-white active:scale-[0.98] transition-transform ${activo ? "ring-4 ring-[#ffe45c]" : ""} ${atalhos.length === 3 && k === 2 ? "col-span-2 md:col-span-1" : ""}`}
-                  style={{ background: tema.azulejos[k % tema.azulejos.length] }}>
-                  <span aria-hidden className="absolute -right-6 -bottom-8 w-40 h-40 rounded-full bg-white/15 blur-xl" />
-                  {a.cara && <span aria-hidden className="absolute right-1 bottom-1 top-3 w-[46%] flex items-end justify-end"><Foto p={a.cara} sombra="0 8px 10px rgba(30,0,4,0.45)" /></span>}
-                  <span className="relative block text-[25px] md:text-[38px] font-black leading-none" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>{a.grande}</span>
-                  <span className="relative block text-[12.5px] md:text-[15px] font-bold leading-tight">{a.nome}</span>
-                  <span className="relative mt-2 md:mt-4 inline-block rounded-[3px] bg-white px-1.5 py-0.5 text-[11.5px] font-black" style={{ color: tema.forte }}>{activo ? "A mostrar ✓" : `${a.n} ofertas`}</span>
+                  className={`relative h-[112px] md:h-[150px] overflow-hidden rounded-[10px] border p-2.5 md:p-4 text-left active:scale-[0.98] transition-transform ${activo ? "ring-4 ring-[#ff7a1a]" : ""} ${atalhos.length % 2 && k === atalhos.length - 1 ? "col-span-2 md:col-span-1" : ""}`}
+                  style={tema.inactivo}>
+                  <Peca nome={a.icone} className={`absolute right-1 bottom-1 w-[46%] max-w-[118px] h-[84%] object-right-bottom drop-shadow-[0_8px_8px_rgba(90,40,0,0.22)]`} />
+                  <span className="relative block text-[25px] md:text-[38px] font-black leading-none" style={{ fontFamily: "'Space Grotesk', sans-serif", color: tema.forte }}>{a.grande}</span>
+                  <span className="relative block max-w-[62%] text-[12.5px] md:text-[15px] font-bold leading-tight">{a.nome}</span>
+                  <span className="absolute left-2.5 bottom-2.5 md:left-4 md:bottom-4 rounded-[5px] px-2 py-0.5 text-[11.5px] font-black text-white" style={{ background: tema.activo.background }}>{activo ? "A mostrar ✓" : `${a.n} ofertas`}</span>
                 </button>
               );
             })}
@@ -255,31 +255,33 @@ export const Montra = ({ modo }: { modo: Modo }) => {
 
         {!filtrado && levados.length >= 4 && (
           <section className="mt-5">
-            <h2 className="text-[20px] md:text-[24px] font-black" style={{ color: tema.escuro }}>Os que mais saem</h2>
+            <h2 className="flex items-center gap-2 text-[20px] md:text-[24px] font-black" style={{ color: tema.escuro }}><Peca nome="subida" className="w-9 h-9 md:w-11 md:h-11" />Os que mais saem</h2>
             <div className="mt-2 flex gap-2 overflow-x-auto scrollbar-hide -mx-3 px-3 md:mx-0 md:px-0 md:grid md:grid-cols-4 xl:grid-cols-8 md:gap-3">
               {levados.map((p, i) => (
-                <div key={p.id} className="w-[158px] flex-shrink-0 md:w-auto flex"><CartaoPromo p={p} tema={tema} extras={extras[p.id]} lugar={i + 1} /></div>
+                <div key={p.id} className="w-[172px] flex-shrink-0 md:w-auto flex"><CartaoPromo p={p} tema={tema} extras={extras[p.id]} lugar={i + 1} /></div>
               ))}
             </div>
           </section>
         )}
 
         <div ref={ancora} className="scroll-mt-[96px] md:scroll-mt-[112px]" />
-        <h2 className="mt-5 text-[20px] md:text-[24px] font-black" style={{ color: tema.escuro }}>
-          {atalho ? `${atalho.grande} ${atalho.nome}` : "Todas as ofertas"} <span className="text-[14px] font-bold opacity-60">{lista.length}</span>
+        <h2 className="mt-5 flex items-center gap-2 text-[20px] md:text-[24px] font-black" style={{ color: tema.escuro }}>
+          <Peca nome="percentagem" className="w-9 h-9 md:w-11 md:h-11" />
+          {atalho ? `${atalho.grande} ${atalho.nome}` : "Todas as ofertas"}
+          <span className="min-w-[34px] rounded-[8px] border-2 border-[#ecd9c2] px-1.5 py-0.5 text-center text-[14px] font-black leading-tight text-white" style={{ background: tema.activo.background }}>{lista.length}</span>
         </h2>
         <div className="sticky top-[calc(96px+env(safe-area-inset-top))] md:top-[112px] z-30 -mx-3 px-3 md:-mx-6 md:px-6 py-2" style={{ background: tema.pagina }}>
           <div className="flex gap-1.5 overflow-x-auto scrollbar-hide">
             <select aria-label="Ordenar" value={ordem} onChange={(e) => mudar({ ordem: e.target.value })}
-              className="flex-shrink-0 h-10 rounded-[4px] px-2 text-[13px] font-extrabold text-white outline-none" style={{ background: tema.escuro }}>
+              className="flex-shrink-0 h-10 rounded-[8px] border-2 px-2 text-[13px] font-extrabold outline-none" style={tema.ordem}>
               {(Object.keys(ORDENS) as Ordem[]).filter((o) => m.tipo !== "frete" || o === "vendidos" || o === "barato").map((o) => <option key={o} value={o}>{ORDENS[o].nome}</option>)}
             </select>
             {[["", { nome: "Tudo", n: doAtalho.length }] as const, ...categorias].map(([id, c]) => {
               const activo = cat === id;
               return (
                 <button key={id || "tudo"} type="button" aria-pressed={activo} onClick={() => mudar({ cat: activo ? "" : id })}
-                  className="flex-shrink-0 h-10 px-3.5 rounded-[4px] border text-[13px] font-extrabold whitespace-nowrap"
-                  style={activo ? { background: tema.forte, borderColor: tema.forte, color: "#fff" } : { background: "#fff", borderColor: tema.borda, color: tema.escuro }}>
+                  className="flex-shrink-0 h-10 px-3.5 rounded-[8px] border text-[13px] font-extrabold whitespace-nowrap"
+                  style={activo ? tema.activo : tema.inactivo}>
                   {c.nome} <span className="opacity-60">{c.n}</span>
                 </button>
               );

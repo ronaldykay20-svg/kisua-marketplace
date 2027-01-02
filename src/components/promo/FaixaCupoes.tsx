@@ -7,6 +7,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useCupoes, type Cupao } from "@/hooks/useCupoes";
 import { collectCoupon, fetchWalletCoupons } from "@/lib/coupons";
 import { kz } from "@/components/home/dados";
+import { Peca } from "./pecas";
 import type { Tema } from "./tema";
 
 const valor = (c: Cupao) => (c.discount_type === "percent" ? `${c.discount_value}%` : kz(c.discount_value));
@@ -44,8 +45,8 @@ const FaixaCupoes = ({ tema }: { tema: Tema }) => {
   if (!cupoes.length) return null;
   return (
     <section aria-label="Cupões" className="mt-4">
-      <div className="flex items-baseline justify-between">
-        <h2 className="text-[18px] font-black" style={{ color: tema.escuro }}>Cupões para juntar ao desconto</h2>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 text-[18px] font-black leading-tight" style={{ color: tema.escuro }}><Peca nome="saco" className="w-10 h-10 shrink-0" />Cupões para juntar ao desconto</h2>
         <Link to="/cupoes" className="text-[13px] font-extrabold text-[#0053E2] whitespace-nowrap">Ver todos</Link>
       </div>
       <div className={`mt-2 flex gap-2.5 overflow-x-auto scrollbar-hide -mx-3 px-3 md:mx-0 md:px-0 md:grid ${Math.min(cupoes.length, 6) % 3 === 0 ? "md:grid-cols-3" : "md:grid-cols-2"}`}>

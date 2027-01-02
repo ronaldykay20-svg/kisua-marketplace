@@ -8,7 +8,10 @@ export const VERMELHO = {
   escuro: "#7a0010",
   borda: "#ffd0d4",
   suave: "#fff6f6",
-  azulejos: ["#b00018", "#e0112b", "#7a0010", "#f0433a"],
+  // Os botões de ordenar e de categoria.
+  ordem: { background: "linear-gradient(160deg,#6a2504,#3f1603)", borderColor: "#ff7a1a", color: "#fff" },
+  activo: { background: "linear-gradient(150deg,#ff5f0d,#c81f00)", borderColor: "#ff9a4d", color: "#fff" },
+  inactivo: { background: "linear-gradient(180deg,#fbf0e3,#f4e3cf)", borderColor: "#dcc5a8", color: "#3f1c05" },
 };
 
 export const VERDE_TEMA: typeof VERMELHO = {
@@ -20,7 +23,9 @@ export const VERDE_TEMA: typeof VERMELHO = {
   escuro: "#06351d",
   borda: "#c7e8d5",
   suave: "#f4fbf7",
-  azulejos: ["#0b5a31", "#158a4a", "#06351d", "#2a9d62"],
+  ordem: { background: "linear-gradient(160deg,#0b4a2a,#052a17)", borderColor: "#2a9d62", color: "#fff" },
+  activo: { background: "linear-gradient(150deg,#1ba35a,#0b5a31)", borderColor: "#6fd3a0", color: "#fff" },
+  inactivo: { background: "linear-gradient(180deg,#fbf0e3,#f4e3cf)", borderColor: "#dcc5a8", color: "#06351d" },
 };
 
 export type Tema = typeof VERMELHO;
