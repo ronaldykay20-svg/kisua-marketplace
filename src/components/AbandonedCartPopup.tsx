@@ -1,354 +1,258 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { X, ImageOff, ShoppingBag, Truck, ShieldCheck, AlertTriangle } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { Check, MapPin, PackageCheck, ShoppingBag, Truck, Wallet, X } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useEscolhas } from "@/lib/consentimento";
 import { useCart } from "@/hooks/useSupabaseData";
 import { useFreeShippingThreshold } from "@/hooks/useFreight";
+import { supabase } from "@/integrations/supabase/client";
+import { lerCompra, limparCompra, type CompraPendente, type Passo } from "@/lib/compraPendente";
 
-// ── Constantes de comportamento ─────────────────────────────────────────────
-const SHOWN_KEY_PREFIX = "zg_abandoned_cart_last_shown";
-const COOLDOWN_MS = 6 * 60 * 60 * 1000; // 6h — evita repetir o lembrete na mesma sessão/dia
-const IDLE_MS = 3 * 60 * 1000; // 3 minutos parado
-const IDLE_MIN = IDLE_MS / 60000;
+// ── Compra por terminar ──────────────────────────────────────────────────
+// Primeiro aparece um cartão pequeno por cima do menu de baixo, sem tapar a
+// página. Ao tocar, abre o detalhe com o percurso da compra.
+const FECHADO_KEY = "zg_compra_aviso_fechado";
+const PAUSA = 6 * 60 * 60 * 1000; // depois de fechado, só volta 6 h depois
+const PARADO = 3 * 60 * 1000;     // carrinho cheio e a pessoa parada
+const FORA = [/^\/checkout/, /^\/carrinho/, /^\/auth/, /^\/produto\//, /^\/pagamento\//, /^\/admin/, /^\/painel-/, /^\/equipa\//];
 
-// Rotas onde o lembrete não faz sentido: o utilizador já está a finalizar
-// a compra, ou ainda nem tem sessão iniciada.
-const EXCLUDED_PATH_PREFIXES = ["/checkout", "/auth"];
+const kz = (n: number) => `${Math.round(n).toLocaleString("pt-AO").replace(/,/g, " ")} Kz`;
 
-// ── Paleta — mesma linguagem visual usada no Carrinho.tsx, para o lembrete
-// não parecer um componente à parte, desligado do resto da app ──────────────
-const brown       = "#4A2E0A";
-const sand        = "#D4B896";
-const sandDark    = "#B8956A";
-const brownLight  = "rgba(74,46,10,0.08)";
-const danger      = "#E53935";
-const green       = "#1E9E4E";
-const greenBg     = "#E8F7EE";
-const gold        = "#F0A93A";
-const goldBg      = "#FFF3DE";
-const blue        = "#2E6BE0";
-const blueBg      = "#E8F0FE";
-const pink        = "#E0508A";
-const cardShadow  = "0 -8px 32px rgba(26,15,7,0.18)";
+const ETAPAS = [
+  { nome: "Carrinho", Icone: ShoppingBag },
+  { nome: "Entrega", Icone: MapPin },
+  { nome: "Pagamento", Icone: Wallet },
+  { nome: "Receber", Icone: PackageCheck },
+];
+const INDICE: Record<Passo, number> = { address: 1, payment: 2, confirm: 2 };
+const TITULO: Record<Passo | "carrinho", string> = {
+  carrinho: "O teu carrinho está guardado",
+  address: "Ficaste na entrega",
+  payment: "Ficaste no pagamento",
+  confirm: "Só falta confirmar",
+};
 
-const formatPrice = (price: number) =>
-  price.toLocaleString("pt-AO").replace(/,/g, " ") + " Kz";
+interface Artigo { id: string; nome: string; preco: number; antigo?: number | null; foto?: string | null; qtd: number; opcao?: string; stock?: number | null }
 
 const AbandonedCartPopup = () => {
   const { user } = useAuth();
-  const location = useLocation();
+  const { pathname } = useLocation();
   const navigate = useNavigate();
-  const { data: cartItems = [] } = useCart();
-  const [visible, setVisible] = useState(false);
   const autorizou = !!useEscolhas()?.marketing;
-  const [closing, setClosing] = useState(false);
-  const [expanded, setExpanded] = useState(false);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { data: carrinho = [] } = useCart();
+  const { threshold } = useFreeShippingThreshold();
 
-  // ── Dados reais do carrinho ────────────────────────────────────────────────
-  const items = cartItems as any[];
-  const itemCount = items.length;
+  const [modo, setModo] = useState<"nada" | "cartao" | "detalhe">("nada");
+  const anterior = useRef(pathname);
 
-  const subtotal = items.reduce(
-    (sum, item) => sum + (item.products?.price || 0) * item.quantity,
-    0
-  );
+  const compra: CompraPendente | null = user ? lerCompra(user.id) : null;
+  const solo = compra?.solo;
 
-  // Poupança real — soma de (preço antigo − preço actual) × quantidade,
-  // só para itens que realmente têm desconto activo (old_price > price).
-  const totalSavings = items.reduce((sum, item) => {
-    const p = item.products;
-    if (!p || !p.old_price || p.old_price <= p.price) return sum;
-    return sum + (p.old_price - p.price) * item.quantity;
-  }, 0);
+  // "Comprar agora" não passa pelo carrinho: vai buscar esse produto.
+  const { data: avulso } = useQuery({
+    queryKey: ["compra_pendente_avulsa", solo?.productId],
+    enabled: !!solo?.productId && autorizou,
+    queryFn: async () => {
+      const [{ data: p }, { data: capa }] = await Promise.all([
+        supabase.from("products").select("*").eq("id", solo!.productId).maybeSingle(),
+        supabase.from("product_media").select("url").eq("product_id", solo!.productId).eq("is_cover", true).maybeSingle(),
+      ]);
+      return p ? ({ ...p, cover_url: capa?.url || (p as any).image_url } as any) : null;
+    },
+  });
 
-  // Aviso de stock baixo — usa o campo real `products.stock`, o mesmo que o
-  // ProductDetail.tsx usa para mostrar "Restam X". Nunca inventa números.
-  const lowStockItems = items.filter(
-    (item) => item.products?.stock != null && item.products.stock > 0 && item.products.stock <= 3
-  );
+  const artigos: Artigo[] = (solo
+    ? (avulso ? [{ id: solo.productId, quantity: solo.quantity, products: avulso }] : [])
+    : (carrinho as any[])
+  ).filter((i: any) => i.products).map((i: any) => ({
+    id: i.id,
+    nome: i.products.title,
+    preco: Number(i.products.price) || 0,
+    antigo: i.products.old_price,
+    foto: i.products.cover_url || i.products.image_url,
+    qtd: i.quantity || 1,
+    opcao: i.opcao,
+    stock: i.products.stock,
+  }));
 
-  // Frete grátis — mesmo hook real usado no Carrinho.tsx
-  // (freight_settings.free_shipping_threshold, configurado pelo Admin).
-  const { threshold: freeShippingThreshold, loading: thresholdLoading } = useFreeShippingThreshold();
-  const shippingRemaining = freeShippingThreshold ? Math.max(0, freeShippingThreshold - subtotal) : 0;
-  const shippingAchieved = !!freeShippingThreshold && shippingRemaining <= 0;
-  const shippingProgress = freeShippingThreshold
-    ? Math.min(100, (subtotal / freeShippingThreshold) * 100)
-    : 0;
+  const unidades = artigos.reduce((n, a) => n + a.qtd, 0);
+  const total = artigos.reduce((n, a) => n + a.preco * a.qtd, 0);
+  const poupa = artigos.reduce((n, a) => n + (a.antigo && a.antigo > a.preco ? (a.antigo - a.preco) * a.qtd : 0), 0);
+  const falta = threshold ? Math.max(0, threshold - total) : 0;
 
-  const VISIBLE_LIMIT = 3;
-  const visibleItems = expanded ? items : items.slice(0, VISIBLE_LIMIT);
-  const hiddenCount = Math.max(0, itemCount - VISIBLE_LIMIT);
+  const permitido = autorizou && !!user && artigos.length > 0 && !FORA.some((r) => r.test(pathname));
 
-  const eligible =
-    autorizou &&
-    !!user &&
-    itemCount > 0 &&
-    !EXCLUDED_PATH_PREFIXES.some((p) => location.pathname.startsWith(p));
-
-  // ── Detecção de inactividade — inalterada, já funcionava bem ───────────────
-  useEffect(() => {
-    if (!eligible) {
-      if (timerRef.current) clearTimeout(timerRef.current);
-      return;
-    }
-
-    const resetTimer = () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-      timerRef.current = setTimeout(() => {
-        const shownKey = `${SHOWN_KEY_PREFIX}:${user?.id ?? "guest"}`;
-        const lastShown = Number(localStorage.getItem(shownKey) || 0);
-        if (Date.now() - lastShown < COOLDOWN_MS) return;
-        setVisible(true);
-        localStorage.setItem(shownKey, String(Date.now()));
-      }, IDLE_MS);
-    };
-
-    const events: (keyof WindowEventMap)[] = ["touchstart", "mousemove", "keydown", "scroll", "click"];
-    events.forEach((e) => window.addEventListener(e, resetTimer, { passive: true }));
-    resetTimer();
-
-    return () => {
-      events.forEach((e) => window.removeEventListener(e, resetTimer));
-      if (timerRef.current) clearTimeout(timerRef.current);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [eligible, location.pathname]);
-
-  useEffect(() => {
-    if (!eligible) {
-      setVisible(false);
-      setClosing(false);
-      setExpanded(false);
-    }
-  }, [eligible]);
-
-  const handleClose = () => {
-    setClosing(true);
-    // Espera a animação de saída terminar antes de desmontar
-    setTimeout(() => {
-      setVisible(false);
-      setClosing(false);
-      setExpanded(false);
-    }, 220);
+  const fechadoEm = () => Number(localStorage.getItem(`${FECHADO_KEY}:${user?.id}`) || 0);
+  const podeMostrar = () => {
+    const f = fechadoEm();
+    if (compra && compra.t > f) return true; // deixou uma compra depois de fechar o aviso
+    return Date.now() - f > PAUSA;
   };
 
-  const handleContinue = () => {
-    handleClose();
-    navigate("/carrinho");
-  };
+  // Saiu da finalização sem terminar (ou voltou ao site com uma compra a meio)
+  useEffect(() => {
+    const vinhaDaCompra = anterior.current.startsWith("/checkout") && !pathname.startsWith("/checkout");
+    anterior.current = pathname;
+    if (pathname.startsWith("/checkout")) { setModo("nada"); return; }
+    if (!permitido || !compra || modo !== "nada" || !podeMostrar()) return;
+    const t = setTimeout(() => setModo("cartao"), vinhaDaCompra ? 900 : 4000);
+    return () => clearTimeout(t);
+  }, [pathname, permitido, compra?.t]);
 
-  if (!visible || !eligible) return null;
+  // Só carrinho: espera que a pessoa fique parada
+  useEffect(() => {
+    if (!permitido || compra || modo !== "nada") return;
+    let t: ReturnType<typeof setTimeout>;
+    const repor = () => { clearTimeout(t); t = setTimeout(() => { if (podeMostrar()) setModo("cartao"); }, PARADO); };
+    const eventos = ["touchstart", "mousemove", "keydown", "scroll", "click"] as const;
+    eventos.forEach((e) => window.addEventListener(e, repor, { passive: true }));
+    repor();
+    return () => { clearTimeout(t); eventos.forEach((e) => window.removeEventListener(e, repor)); };
+  }, [permitido, !!compra, modo, pathname]);
+
+  useEffect(() => {
+    document.body.style.overflow = modo === "detalhe" && permitido ? "hidden" : "";
+    return () => { document.body.style.overflow = ""; };
+  }, [modo, permitido]);
+
+  if (modo === "nada" || !permitido) return null;
+
+  const passo = compra?.passo;
+  const etapa = passo ? INDICE[passo] : 0;
+  const titulo = TITULO[passo ?? "carrinho"];
+
+  const fechar = () => {
+    localStorage.setItem(`${FECHADO_KEY}:${user!.id}`, String(Date.now()));
+    setModo("nada");
+  };
+  const terminar = () => {
+    fechar();
+    if (!compra) navigate("/carrinho");
+    else if (compra.solo) navigate("/checkout", { state: { soloProduct: compra.solo } });
+    else navigate(compra.selecao ? "/carrinho" : "/checkout");
+  };
+  const verCarrinho = () => { fechar(); if (compra?.solo) limparCompra(user!.id); navigate("/carrinho"); };
+
+  const estilo = (
+    <style>{`
+      @keyframes zgc-subir { from { transform: translateY(110%); } to { transform: translateY(0); } }
+      @keyframes zgc-anel { 0% { box-shadow: 0 0 0 0 rgba(232,83,31,.45); } 100% { box-shadow: 0 0 0 10px rgba(232,83,31,0); } }
+      .zgc-subir { animation: zgc-subir .42s cubic-bezier(.16,1,.3,1) both; }
+      .zgc-anel { animation: zgc-anel 1.6s ease-out infinite; }
+      @media (prefers-reduced-motion: reduce) { .zgc-subir, .zgc-anel { animation: none; } }
+    `}</style>
+  );
+
+  if (modo === "cartao") {
+    const fotos = artigos.slice(0, 3);
+    return (
+      <div role="region" aria-label="Compra por terminar"
+        className="zgc-subir fixed inset-x-2.5 bottom-[calc(66px+env(safe-area-inset-bottom))] md:left-auto md:right-6 md:bottom-6 md:w-[420px] z-[60]">
+        {estilo}
+        <button onClick={fechar} aria-label="Fechar aviso" className="absolute -top-2.5 -right-1 z-10 w-7 h-7 rounded-full bg-white border border-[#E5DACB] shadow flex items-center justify-center text-[#2B1A10]">
+          <X className="w-4 h-4" />
+        </button>
+        <div className="rounded-[8px] overflow-hidden text-white shadow-[0_14px_34px_rgba(27,14,6,0.42)]" style={{ background: "linear-gradient(120deg,#2B1A10,#4A2812)" }}>
+          <div className="flex gap-1 pl-3 pr-9 pt-2.5" aria-hidden>
+            {ETAPAS.map((e, i) => (
+              <span key={e.nome} className="h-[3px] flex-1 rounded-full" style={{ background: i <= etapa ? "#F97316" : "rgba(255,255,255,0.18)" }} />
+            ))}
+          </div>
+          <div className="flex items-center gap-2.5 p-3">
+            <button onClick={() => setModo("detalhe")} className="flex-1 min-w-0 flex items-center gap-2.5 text-left">
+              <span className="flex -space-x-3 flex-shrink-0">
+                {fotos.map((a, i) => (
+                  <span key={a.id} className="w-11 h-11 rounded-full bg-white overflow-hidden ring-2 ring-[#3a2010]" style={{ zIndex: 3 - i }}>
+                    {a.foto && <img src={a.foto} alt="" className="w-full h-full object-cover" />}
+                  </span>
+                ))}
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[13.5px] font-extrabold leading-tight">{titulo}</span>
+                <span className="block text-[12px] text-[#E9D8C4] mt-0.5 whitespace-nowrap">{kz(total)} · {unidades} {unidades === 1 ? "artigo" : "artigos"}</span>
+                <span className="block text-[11px] text-[#F9A35C] font-bold underline underline-offset-2">Ver detalhes</span>
+              </span>
+            </button>
+            <button onClick={terminar} className="flex-shrink-0 h-11 px-4 rounded-[4px] bg-[#F97316] text-[13.5px] font-extrabold active:scale-95 transition-transform">
+              Terminar
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div
-      className="fixed inset-0 z-[100] flex items-end justify-center px-3 pb-3"
-      style={{
-        background: closing ? "rgba(0,0,0,0)" : "rgba(26,15,7,0.4)",
-        transition: "background 220ms ease",
-      }}
-      onClick={handleClose}
-    >
-      <style>{`
-        @keyframes zg-sheet-up { from { transform: translateY(24px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-        @keyframes zg-sheet-down { from { transform: translateY(0); opacity: 1; } to { transform: translateY(24px); opacity: 0; } }
-        @keyframes zg-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
-        .zg-abandoned-sheet { animation: zg-sheet-up 320ms cubic-bezier(0.16, 1, 0.3, 1) both; }
-        .zg-abandoned-sheet.closing { animation: zg-sheet-down 200ms ease both; }
-        .zg-bag-pulse { animation: zg-pulse 1.8s ease-in-out infinite; }
-        @media (prefers-reduced-motion: reduce) {
-          .zg-abandoned-sheet, .zg-abandoned-sheet.closing, .zg-bag-pulse { animation: none; }
-        }
-      `}</style>
-
-      <div
-        className={`zg-abandoned-sheet${closing ? " closing" : ""} w-full max-w-md rounded-3xl overflow-hidden`}
-        style={{ background: "#fff", boxShadow: cardShadow }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Alça visual no topo, como as bottom sheets nativas */}
-        <div className="flex justify-center pt-2.5 pb-1">
-          <div className="w-9 h-1 rounded-full" style={{ background: sand }} />
-        </div>
-
-        {/* ── Cabeçalho ── */}
-        <div className="flex items-start justify-between px-5 pt-2 gap-3">
-          <div className="flex items-start gap-2.5">
-            <div
-              className="zg-bag-pulse w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5"
-              style={{ background: `linear-gradient(135deg, ${gold}, ${pink})` }}
-            >
-              <ShoppingBag className="w-4 h-4 text-white" />
-            </div>
+    <div className="fixed inset-0 z-[100] flex items-end md:items-center justify-center bg-black/55" onClick={() => setModo("cartao")}>
+      {estilo}
+      <div role="dialog" aria-modal="true" aria-label={titulo} onClick={(e) => e.stopPropagation()}
+        className="zgc-subir w-full md:max-w-[480px] max-h-[88vh] overflow-y-auto scrollbar-hide bg-white rounded-t-[10px] md:rounded-[8px] pb-[calc(16px+env(safe-area-inset-bottom))]">
+        <div className="px-4 pt-4 pb-5 text-white" style={{ background: "linear-gradient(120deg,#2B1A10,#5a2f12)" }}>
+          <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-[15px] font-black leading-tight" style={{ color: brown }}>
-                Esqueceste-te de algo?
-              </p>
-              <p className="text-xs mt-0.5" style={{ color: sandDark }}>
-                Paraste há uns {IDLE_MIN} minutos — {itemCount} {itemCount === 1 ? "item à espera" : "itens à espera"}
-              </p>
+              <h2 className="text-[20px] font-extrabold leading-tight" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>{titulo}</h2>
+              <p className="text-[12.5px] text-[#E9D8C4] mt-0.5">A tua compra está guardada. Continua quando quiseres.</p>
             </div>
+            <button onClick={fechar} aria-label="Fechar" className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center flex-shrink-0"><X className="w-4 h-4" /></button>
           </div>
-          <button
-            onClick={handleClose}
-            className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0"
-            style={{ background: brownLight }}
-            aria-label="Fechar"
-          >
-            <X className="w-3.5 h-3.5" style={{ color: brown }} />
-          </button>
+
+          <ol className="relative grid grid-cols-4 mt-5" aria-label="Percurso da compra">
+            <span aria-hidden className="absolute left-[12.5%] right-[12.5%] top-[17px] h-[3px] bg-white/15" />
+            <span aria-hidden className="absolute left-[12.5%] top-[17px] h-[3px] bg-[#F97316]" style={{ width: `${etapa * 25}%` }} />
+            {ETAPAS.map(({ nome, Icone }, i) => (
+              <li key={nome} aria-current={i === etapa ? "step" : undefined} className="relative flex flex-col items-center gap-1.5">
+                <span className={`w-9 h-9 rounded-full flex items-center justify-center ${i === etapa ? "zgc-anel" : ""}`}
+                  style={{ background: i <= etapa ? "#F97316" : "#4a2a16", color: i <= etapa ? "#fff" : "#bfa58c" }}>
+                  {i < etapa ? <Check className="w-4 h-4" /> : <Icone className="w-4 h-4" />}
+                </span>
+                <span className={`text-[11px] ${i === etapa ? "font-extrabold text-white" : "text-[#cdb59c]"}`}>{nome}</span>
+              </li>
+            ))}
+          </ol>
         </div>
 
-        {/* ── Faixa de poupança real — só aparece se houver desconto real ── */}
-        {totalSavings > 0 && (
-          <div className="mx-5 mt-3.5 rounded-2xl px-3.5 py-2.5 flex items-center gap-2.5" style={{ background: greenBg }}>
-            <span className="text-base leading-none">💰</span>
-            <p className="text-[12px] font-bold" style={{ color: green }}>
-              Estás a poupar {formatPrice(totalSavings)} se levares agora
-            </p>
-          </div>
-        )}
-
-        {/* ── Aviso de stock baixo — dado real (products.stock ≤ 3) ── */}
-        {lowStockItems.length > 0 && (
-          <div className="mx-5 mt-2.5 rounded-2xl px-3.5 py-2.5 flex items-center gap-2.5" style={{ background: goldBg }}>
-            <AlertTriangle className="w-4 h-4 flex-shrink-0" style={{ color: gold }} />
-            <p className="text-[12px] font-bold" style={{ color: gold }}>
-              {lowStockItems.length === 1
-                ? "1 dos teus itens está quase a esgotar"
-                : `${lowStockItems.length} dos teus itens estão quase a esgotar`}
-            </p>
-          </div>
-        )}
-
-        {/* ── Lista real de produtos — com preço, desconto e stock ── */}
-        <div className="px-5 pt-4 space-y-2.5 max-h-[38vh] overflow-y-auto">
-          {visibleItems.map((item) => {
-            const p = item.products;
-            if (!p) return null;
-            const img = p.cover_url || p.image_url || null;
-            const hasDiscount = p.old_price && p.old_price > p.price;
-            const discountPct = hasDiscount ? Math.round(((p.old_price - p.price) / p.old_price) * 100) : 0;
-            const isLow = p.stock != null && p.stock > 0 && p.stock <= 3;
-
-            return (
-              <div
-                key={item.id}
-                className="flex items-center gap-3 rounded-2xl p-2"
-                style={{ background: "#FBF3E7" }}
-              >
-                <div className="relative w-14 h-14 rounded-xl overflow-hidden flex-shrink-0" style={{ background: brownLight }}>
-                  {img ? (
-                    <img src={img} alt={p.title || ""} className="w-full h-full object-cover" />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center">
-                      <ImageOff className="w-5 h-5" style={{ color: sandDark }} />
-                    </div>
-                  )}
-                  {hasDiscount && (
-                    <span
-                      className="absolute bottom-0 left-0 right-0 text-[8px] font-black text-center py-[1px]"
-                      style={{ background: danger, color: "#fff" }}
-                    >
-                      -{discountPct}%
-                    </span>
-                  )}
-                </div>
-
-                <div className="flex-1 min-w-0">
-                  <p className="text-[11.5px] font-semibold line-clamp-1" style={{ color: brown }}>
-                    {p.title}
-                  </p>
-                  <div className="flex items-baseline gap-1.5 mt-0.5">
-                    <span className="text-[13px] font-black" style={{ color: brown }}>
-                      {formatPrice(p.price)}
-                    </span>
-                    {hasDiscount && (
-                      <span className="text-[10px] line-through" style={{ color: sandDark }}>
-                        {formatPrice(p.old_price)}
-                      </span>
-                    )}
-                    {item.quantity > 1 && (
-                      <span className="text-[10px] font-semibold" style={{ color: sandDark }}>
-                        × {item.quantity}
-                      </span>
-                    )}
-                  </div>
-                  {isLow && (
-                    <p className="text-[9.5px] font-bold mt-0.5" style={{ color: gold }}>
-                      Restam {p.stock}
-                    </p>
-                  )}
-                </div>
+        <div className="flex gap-2.5 overflow-x-auto scrollbar-hide px-4 scroll-px-4 py-3.5 snap-x">
+          {artigos.map((a) => (
+            <div key={a.id} className="snap-start flex-shrink-0 w-[112px]">
+              <div className="relative w-[112px] h-[112px] rounded-[6px] bg-[#F7F2EB] overflow-hidden">
+                {a.foto && <img src={a.foto} alt="" className="w-full h-full object-cover" />}
+                {a.qtd > 1 && <span className="absolute top-1 right-1 min-w-[20px] h-5 px-1 rounded-full bg-[#2B1A10] text-white text-[11px] font-bold flex items-center justify-center">{a.qtd}</span>}
               </div>
-            );
-          })}
+              <p className="mt-1 text-[12px] leading-tight text-[#2B1A10] line-clamp-2">{a.nome}</p>
+              {a.opcao && <p className="text-[11px] text-gray-500 truncate">{a.opcao}</p>}
+              <p className="text-[13px] font-extrabold text-[#2B1A10]">{kz(a.preco)}</p>
+              {a.stock != null && a.stock > 0 && a.stock <= 3 && <p className="text-[11px] font-bold text-[#C2410C]">Restam {a.stock}</p>}
+            </div>
+          ))}
+        </div>
 
-          {!expanded && hiddenCount > 0 && (
-            <button
-              onClick={() => setExpanded(true)}
-              className="w-full text-center text-[11px] font-bold py-2 rounded-xl"
-              style={{ background: brownLight, color: brown }}
-            >
-              Ver mais {hiddenCount} {hiddenCount === 1 ? "item" : "itens"}
-            </button>
+        <div className="px-4">
+          {!!threshold && threshold > 0 && !compra?.solo && (
+            <div className="mb-3">
+              <p className="text-[12px] font-bold flex items-center gap-1.5 text-[#2B1A10]">
+                <Truck className="w-3.5 h-3.5 text-[#E8531F]" />
+                {falta > 0 ? <>Faltam {kz(falta)} para a entrega grátis</> : <>Já tens entrega grátis</>}
+              </p>
+              <div className="mt-1.5 h-1.5 rounded-full bg-[#F3E8DB] overflow-hidden">
+                <div className="h-full rounded-full bg-[#F97316]" style={{ width: `${Math.min(100, (total / threshold) * 100)}%` }} />
+              </div>
+            </div>
           )}
-        </div>
-
-        {/* ── Garantia de frete grátis — mesmo dado real usado no Carrinho ── */}
-        {!thresholdLoading && freeShippingThreshold && freeShippingThreshold > 0 && (
-          <div className="px-5 pt-4">
-            <div className="rounded-2xl px-3.5 py-3" style={{ background: blueBg }}>
-              <div className="flex items-center justify-between gap-2 mb-1.5">
-                <p className="text-[11px] font-bold flex items-center gap-1.5" style={{ color: shippingAchieved ? green : blue }}>
-                  <Truck className="w-3 h-3" />
-                  {shippingAchieved
-                    ? "Já garantiste frete grátis"
-                    : `Falta ${formatPrice(shippingRemaining)} p/ frete grátis`}
-                </p>
-              </div>
-              <div className="w-full h-1.5 rounded-full overflow-hidden" style={{ background: "rgba(46,107,224,0.15)" }}>
-                <div
-                  className="h-full rounded-full transition-all duration-500 ease-out"
-                  style={{
-                    width: `${shippingProgress}%`,
-                    background: shippingAchieved ? green : `linear-gradient(90deg, ${blue}, ${pink})`,
-                  }}
-                />
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ── Subtotal ── */}
-        <div className="px-5 pt-4">
-          <div className="flex items-center justify-between py-3 px-4 rounded-2xl" style={{ background: "#FBF3E7" }}>
-            <span className="text-xs font-semibold flex items-center gap-1.5" style={{ color: sandDark }}>
-              <ShieldCheck className="w-3.5 h-3.5" style={{ color: green }} />
-              Subtotal ({itemCount} {itemCount === 1 ? "item" : "itens"})
+          <div className="flex items-end justify-between border-t border-[#EFE7DC] pt-3">
+            <span className="text-[13px] text-gray-600">
+              {unidades} {unidades === 1 ? "artigo" : "artigos"}
+              {poupa > 0 && <span className="block text-[12px] font-bold text-[#15803D]">Poupas {kz(poupa)}</span>}
             </span>
-            <span className="text-base font-black" style={{ color: brown }}>{formatPrice(subtotal)}</span>
+            <span className="text-[22px] font-extrabold text-[#2B1A10] leading-none">{kz(total)}</span>
           </div>
-        </div>
-
-        {/* ── Acções ── */}
-        <div className="px-5 pt-4 pb-6 space-y-2">
-          <button
-            onClick={handleContinue}
-            className="w-full py-3.5 rounded-2xl font-black text-sm text-white"
-            style={{ background: `linear-gradient(135deg, ${sandDark} 0%, ${brown} 100%)`, boxShadow: `0 10px 24px -8px ${brown}66` }}
-          >
-            Continuar compra
+          <button onClick={terminar} className="mt-3 w-full h-12 rounded-[4px] bg-[#F97316] text-white text-[15px] font-extrabold active:scale-[0.98] transition-transform">
+            Terminar a compra
           </button>
-          <button
-            onClick={handleClose}
-            className="w-full py-2.5 rounded-2xl font-bold text-xs"
-            style={{ color: sandDark }}
-          >
-            Talvez mais tarde
-          </button>
+          <div className="mt-1 flex items-center justify-center gap-6">
+            <button onClick={verCarrinho} className="h-10 text-[13px] font-bold text-[#0053E2]">Ver o carrinho</button>
+            <button onClick={fechar} className="h-10 text-[13px] font-bold text-gray-500">Agora não</button>
+          </div>
         </div>
       </div>
     </div>

@@ -17,6 +17,7 @@ import { useFreight, idGeo } from "@/hooks/useFreight";
 import { validateCouponCode, redeemCouponCode, fetchWalletCoupons, markWalletCouponUsed, ValidateCouponResult, WalletCoupon } from "@/lib/coupons";
 import { trackEvent } from "@/lib/analytics";
 import { isFreeShippingEligible } from "@/lib/freeShipping";
+import { marcarCompra, limparCompra } from "@/lib/compraPendente";
 
 const formatPrice = (price: number) =>
   price.toLocaleString("pt-AO").replace(/,/g, ".") + " Kz";
@@ -144,6 +145,12 @@ const Checkout = () => {
 
   const [step, setStep] = useState<Step>("address");
   useEffect(() => { window.scrollTo(0, 0); }, [step]);
+  // Lembra onde a compra ficou, para o aviso de compra por terminar.
+  useEffect(() => {
+    if (!user) return;
+    if (step === "success") limparCompra(user.id);
+    else marcarCompra(user.id, { passo: step, solo: soloProduct as any, selecao: isSelectionCheckout });
+  }, [user?.id, step]);
   const voltar = () => {
     if (step === "success") navigate("/");
     else if (step === "confirm") setStep("payment");
