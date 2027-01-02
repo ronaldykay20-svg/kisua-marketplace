@@ -2934,7 +2934,7 @@ const ProductReviewsSection = ({ productId, product, dbReviews, userOrders, pend
         <p className="text-xs mb-2 text-gray-400">Confirme que recebeu o produto para poder avaliá-lo.</p>
       )}
 
-      <div className="lg:grid lg:grid-cols-[minmax(340px,420px)_minmax(0,1fr)] lg:gap-6 lg:items-start">
+      <div className={totalReviews > 0 ? "lg:grid lg:grid-cols-[minmax(340px,420px)_minmax(0,1fr)] lg:gap-6 lg:items-start" : ""}>
       <div className="min-w-0 lg:sticky lg:top-[124px] lg:max-h-[calc(100vh-132px)] lg:overflow-y-auto scrollbar-hide">
       {hasExamples && (
         <p className="mb-3 rounded-lg px-3 py-2 text-[12.5px] font-semibold" style={{ background: "#FFF1D6", color: "#7A4A00" }}>
@@ -2989,7 +2989,7 @@ const ProductReviewsSection = ({ productId, product, dbReviews, userOrders, pend
 
       {!canReview && (
         <button onClick={() => { if (alreadyReviewed) toast("Já avaliou este produto."); else if (!user) toast("Entre na sua conta para avaliar."); else toast("Pode avaliar depois de receber a sua compra."); }}
-          className="block mb-3 py-1 text-[14px] font-semibold underline underline-offset-2" style={{ color: LINK }}>
+          className={`block mb-3 py-1 text-[14px] font-semibold underline underline-offset-2 ${totalReviews === 0 ? "md:hidden" : ""}`} style={{ color: LINK }}>
           Escrever avaliação
         </button>
       )}
@@ -3180,9 +3180,29 @@ const ProductReviewsSection = ({ productId, product, dbReviews, userOrders, pend
           )}
         </div>
       ) : (
-        <div className="text-center pb-2">
-          <img src={semAvaliacoesImg} alt="Seja o primeiro a avaliar" className="w-full max-w-[360px] h-auto mx-auto rounded-2xl" draggable={false} />
-          <p className="text-xs mt-2 text-gray-500">Pode avaliar depois de receber a sua compra.</p>
+        <div className="text-center pb-2 md:text-left md:flex md:items-center md:gap-8 md:rounded-[8px] md:border md:border-[#EFE7DC] md:bg-white md:p-5">
+          <img src={semAvaliacoesImg} alt="Seja o primeiro a avaliar" className="w-full max-w-[360px] md:max-w-[300px] md:flex-shrink-0 h-auto mx-auto md:mx-0 rounded-2xl" draggable={false} />
+          <p className="md:hidden text-xs mt-2 text-gray-500">Pode avaliar depois de receber a sua compra.</p>
+          {/* No computador o espaço ao lado explica como se avalia */}
+          <div className="hidden md:block flex-1 min-w-0">
+            <p className="text-[22px] font-extrabold text-[#14100c]">Ainda ninguém avaliou este produto</p>
+            <p className="mt-1 text-[14px] text-gray-600">A sua opinião ajuda quem vai comprar a seguir.</p>
+            <ol className="mt-4 grid grid-cols-3 gap-3">
+              {[["Compre e receba", "Só avalia quem recebeu a encomenda."], ["Dê as estrelas", "De 1 a 5, e conte o que achou."], ["Junte fotografias", "Mostre o produto como chegou."]].map(([t, d], i) => (
+                <li key={t} className="rounded-[8px] bg-[#FBF6EF] p-3">
+                  <span className="w-7 h-7 rounded-full bg-[#F97316] text-white text-[13px] font-extrabold flex items-center justify-center">{i + 1}</span>
+                  <span className="mt-2 block text-[14.5px] font-extrabold text-[#14100c]">{t}</span>
+                  <span className="block text-[12.5px] leading-snug text-gray-600">{d}</span>
+                </li>
+              ))}
+            </ol>
+            {!canReview && (
+              <button onClick={() => { if (alreadyReviewed) toast("Já avaliou este produto."); else if (!user) toast("Entre na sua conta para avaliar."); else toast("Pode avaliar depois de receber a sua compra."); }}
+                className="mt-4 h-11 px-6 rounded-[6px] text-[14px] font-extrabold text-white" style={{ background: "#2B1A10" }}>
+                Escrever avaliação
+              </button>
+            )}
+          </div>
         </div>
       )}
       </div>
