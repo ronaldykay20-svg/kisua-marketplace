@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Cartao from "@/components/home/Cartao";
 import { useFotosExtra } from "@/components/home/fotos";
 import { getViewedCategories } from "@/lib/recentBrowsing";
-import type { P } from "@/components/home/dados";
+import type { Cat, Loja, P } from "@/components/home/dados";
+import { montarQuadros, QuadroGrande } from "@/components/home/Quadros";
+import { useDeviceLayout } from "@/hooks/useDeviceLayout";
 import { useColunas } from "@/hooks/useColunas";
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -37,7 +39,7 @@ function misturar(items: P[], vistas: string[]) {
   return [...dePerto, ...out.filter((p) => !dePerto.includes(p))];
 }
 
-const Feed = ({ products, titulo = "Mais para descobrir" }: { products: P[]; titulo?: string }) => {
+const Feed = ({ products, titulo = "Mais para descobrir", cats, lojas }: { products: P[]; titulo?: string; cats?: Cat[]; lojas?: Loja[] }) => {
   const [id, escolher] = useState("tudo");
   const [n, setN] = useState(PASSO);
   const [vistas] = useState(getViewedCategories);
@@ -69,8 +71,18 @@ const Feed = ({ products, titulo = "Mais para descobrir" }: { products: P[]; tit
   // No computador só linhas completas: nada de buracos no fim
   const [medir, cols] = useColunas(200, 12);
   const grande = typeof window !== "undefined" && window.innerWidth >= 768;
-  const mostrados = lista.slice(0, n);
-  const visiveis = grande && cols && mostrados.length >= cols ? mostrados.slice(0, Math.floor(mostrados.length / cols) * cols) : mostrados;
+  // No computador é um mosaico: quadros grandes (2×2) no meio dos produtos
+  const pc = useDeviceLayout() === "desktop";
+  const quadros = useMemo(() => (pc && cats && lojas ? montarQuadros(products, cats, lojas) : []), [pc, products, cats, lojas]);
+  const mostrados = lista.slice(0, quadros.length && cols >= 5 ? n * 2 : n);
+  let nQuadros = 0;
+  if (filtro.id === "tudo" && cols >= 5) {
+    while (nQuadros < quadros.length && Math.floor((mostrados.length + 4 * (nQuadros + 1)) / cols) >= 3 * (nQuadros + 1) - 1) nQuadros++;
+  }
+  const cabem = cols ? Math.floor((mostrados.length + 4 * nQuadros) / cols) * cols - 4 * nQuadros : 0;
+  const visiveis = grande && cols && mostrados.length >= cols ? mostrados.slice(0, cabem) : mostrados;
+  // Os quadros alternam: à direita, à esquerda e ao meio
+  const colunaDo = (k: number) => [cols - 1, 1, Math.floor(cols / 2)][k % 3];
   const extras = useFotosExtra(visiveis.map((p) => p.id));
 
   if (!products.length) return null;
@@ -92,9 +104,14 @@ const Feed = ({ products, titulo = "Mais para descobrir" }: { products: P[]; tit
       </div>
       {!lista.length && <p className="py-8 text-center text-[14px] text-gray-500">Não há produtos neste filtro.</p>}
       <div ref={medir} style={grande && cols ? { gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` } : undefined} className="grid grid-cols-2 sm:grid-cols-3 gap-x-2 gap-y-4 md:gap-x-3">
+        {quadros.slice(0, nQuadros).map((q, k) => (
+          <div key={`q-${k}`} className="relative overflow-hidden rounded-[10px] min-h-[560px]" style={{ gridColumn: `${colunaDo(k)} / span 2`, gridRow: `${1 + k * 3} / span 2` }}>
+            <QuadroGrande q={q} n={k} />
+          </div>
+        ))}
         {visiveis.map((p) => <Cartao key={p.id} p={p} grelha branco extras={extras[p.id]} />)}
       </div>
-      {n < lista.length
+      {mostrados.length < lista.length
         ? <div ref={setFim} className="py-6 text-center text-[13px] text-gray-400">A carregar mais…</div>
         : lista.length > PASSO && <p className="py-6 text-center text-[13px] text-gray-400">Viste tudo.</p>}
     </section>

@@ -7,6 +7,8 @@ import QuandoPerto from "@/components/home/QuandoPerto";
 import VideoVendedor from "@/components/home/VideoVendedor";
 import Montras from "@/components/home/Montras";
 import MontraViva from "@/components/home/MontraViva";
+import Kits from "@/components/home/Kits";
+import Espreitar from "@/components/home/Espreitar";
 import Blocos from "@/components/home/Blocos";
 import { Banner } from "@/components/home/Cenas";
 import Bolso from "@/components/home/Bolso";
@@ -476,8 +478,10 @@ const Vitrine = () => {
       <section className="mt-4 md:mt-6" aria-label="Categorias">
         <Titulo more="Ver todas" onMore={() => navigate("/categorias")}>Categorias</Titulo>
         <div ref={medirCats} style={!movel && colsCats ? { gridTemplateColumns: `repeat(${colsCats}, minmax(0, 1fr))` } : undefined}
-          className="grid grid-rows-2 grid-flow-col auto-cols-[84px] md:grid-rows-none md:grid-flow-row md:auto-cols-auto gap-2 md:gap-3 overflow-x-auto scrollbar-hide snap-x -mx-3 px-3 scroll-px-3 md:mx-0 md:px-0">
-          {(v.folhas.length ? (!movel && colsCats && v.folhas.length >= colsCats ? v.folhas.slice(0, Math.floor(v.folhas.length / colsCats) * colsCats) : v.folhas) : Array.from({ length: 10 }, () => null)).map((c, n) => c ? (
+          className={`grid grid-rows-2 grid-flow-col auto-cols-[84px] md:grid-rows-none md:grid-flow-row md:auto-cols-auto gap-2 md:gap-3 snap-x -mx-3 px-3 scroll-px-3 md:mx-0 md:px-0 ${pc ? "" : "overflow-x-auto scrollbar-hide"}`}>
+          {pc && colsCats && v.folhas.length >= colsCats
+            ? <Espreitar folhas={v.folhas.slice(0, Math.floor(v.folhas.length / colsCats) * colsCats)} products={products} cols={colsCats} />
+            : (v.folhas.length ? (!movel && colsCats && v.folhas.length >= colsCats ? v.folhas.slice(0, Math.floor(v.folhas.length / colsCats) * colsCats) : v.folhas) : Array.from({ length: 10 }, () => null)).map((c, n) => c ? (
             <button key={c.id} onClick={() => navigate(`/categoria/${c.slug}`)} aria-label={c.name} title={c.name}
               className="snap-start block aspect-square rounded-lg overflow-hidden bg-[#F5F3F0] p-1.5 group active:scale-[0.96] transition-transform">
               <img src={c.image_url!} alt="" loading="lazy" className="w-full h-full object-contain transition-transform duration-300 md:group-hover:scale-110" />
@@ -488,7 +492,8 @@ const Vitrine = () => {
 
       {!data && <div className="h-[260px] mt-6 rounded-lg bg-[#f4ede4]" />}
 
-      {blocos.length > 0 && <section className="mt-6 md:mt-10"><Blocos blocos={blocos} /></section>}
+      {pc && data && <div className="mt-8"><Kits products={products} cats={cats} /></div>}
+      {!pc && blocos.length > 0 && <section className="mt-6 md:mt-10"><Blocos blocos={blocos} /></section>}
 
       {v.fio.length >= 3 && (
         <section className="mt-7 md:mt-10" aria-label="Roupas no fio">
@@ -496,6 +501,8 @@ const Vitrine = () => {
           <Estendal items={v.fio.slice(0, 14)} tom={(p) => tomDe(TOM_ROUPA[v.slugDe.get(p.category_id || "") || ""] || "moda")} />
         </section>
       )}
+
+      {pc && blocos.length > 0 && <section className="mt-10"><Blocos blocos={blocos} /></section>}
 
       <VideoVendedor className="mt-7 md:mt-10" cabecalho={<Titulo sub="Vê o produto na mão antes de comprar">Visto em vídeo</Titulo>} />
 
