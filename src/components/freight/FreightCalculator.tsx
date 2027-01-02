@@ -38,6 +38,9 @@ interface CartGroup {
   }[];
   subtotal: number;
   totalWeightKg?: number;
+  /** Entrega grátis anunciada nos produtos, ou só ficheiros: não se cobra frete. */
+  freeShippingEligible?: boolean;
+  soDigital?: boolean;
 }
 
 interface FreightSelection {
@@ -249,6 +252,29 @@ function AlternativeRoutes({
           Sem rotas alternativas na mesma província.
         </p>
       )}
+    </div>
+  );
+}
+
+// ─── Loja sem frete a cobrar ─────────────────────────────────────────────────
+
+function GratisRow({ group, destino, onSelect }: { group: CartGroup; destino: string | null; onSelect: (selection: FreightSelection) => void }) {
+  // Volta a avisar quando o destino muda, porque a página limpa o frete nesse momento.
+  useEffect(() => {
+    onSelect({ sellerId: group.seller.sellerId, deliveryType: "standard", price: 0, daysMin: 0, daysMax: 0, source: "seller_free" });
+  }, [group.seller.sellerId, destino, onSelect]);
+  return (
+    <div className="px-4 py-3.5 flex items-center gap-2.5 text-xs">
+      <span className="flex items-center justify-center w-8 h-8 rounded-full bg-muted shrink-0">
+        {group.soDigital ? <Package className="w-3.5 h-3.5 text-muted-foreground" /> : <Gift className="w-3.5 h-3.5 text-muted-foreground" />}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-semibold text-foreground truncate">{group.seller.sellerName}</span>
+        <span className="block text-muted-foreground">
+          {group.soDigital ? "Produto digital: o vendedor envia o ficheiro, sem entrega." : "Entrega grátis nos produtos desta loja."}
+        </span>
+      </span>
+      <span className="font-semibold text-sm text-green-500">Grátis</span>
     </div>
   );
 }
@@ -802,6 +828,7 @@ export default function FreightCalculator({
   const clusters: ShipmentCluster[] = useMemo(() => {
     const map = new Map<number, CartGroup[]>();
     for (const g of cartGroups) {
+      if (g.freeShippingEligible) continue;
       const mun = municipalities.find(
         (m: any) => m.code === g.seller.originMunicipalityCode
       );
@@ -815,6 +842,8 @@ export default function FreightCalculator({
       members,
     }));
   }, [cartGroups, municipalities]);
+
+  const gratis = cartGroups.filter((g) => g.freeShippingEligible);
 
   const clustersKey = clusters
     .map(
@@ -923,7 +952,7 @@ export default function FreightCalculator({
         />
       )}
 
-      {!destCode ? (
+      {!destCode && !(gratis.length === cartGroups.length) ? (
         <div className="rounded-2xl border border-dashed border-border p-6 text-center flex flex-col items-center gap-2">
           <MapPin className="w-5 h-5 text-muted-foreground opacity-40" />
           <p className="text-sm text-muted-foreground">
@@ -932,7 +961,10 @@ export default function FreightCalculator({
         </div>
       ) : (
         <div className="rounded-2xl border border-border bg-card overflow-hidden divide-y divide-border">
-          {clusters.map((cluster) => {
+          {gratis.map((member) => (
+            <GratisRow key={member.seller.sellerId} group={member} destino={destCode} onSelect={handleSelect} />
+          ))}
+          {destCode && clusters.map((cluster) => {
             if (cluster.provinceId === -1 || cluster.members.length === 1) {
               return cluster.members.map((member) => (
                 <SellerFreightRow
@@ -986,7 +1018,7 @@ export default function FreightCalculator({
               <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                 <Truck className="w-3.5 h-3.5" />
                 Total de frete
-                <span className="opacity-70">· {clusters.length} {clusters.length === 1 ? "envio" : "envios"}</span>
+                <span className="opacity-70">· {clusters.length + gratis.filter((g) => !g.soDigital).length} {clusters.length + gratis.filter((g) => !g.soDigital).length === 1 ? "envio" : "envios"}</span>
               </span>
               <span className="shrink-0">
                 {!allSelected ? (

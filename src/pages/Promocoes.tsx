@@ -95,7 +95,8 @@ export const Montra = ({ modo }: { modo: Modo }) => {
   const cats = data?.cats || [];
   const comRecorte = useCallback((p: Oferta) => (p.id in palco.recortes ? { ...p, recorte: palco.recortes[p.id] } : p), [palco]);
   const todos = useMemo(() => (data?.produtos || []).filter(m.filtro).map(comRecorte), [data, m, comRecorte]);
-  const destaques = useMemo(() => escolherDestaques(todos, data?.cats || [], tocado, (meus.data || []).map(comRecorte)), [todos, data, tocado, meus.data, comRecorte]);
+  // Nas promoções só entra o que tem desconto verdadeiro, mesmo escolhido no painel.
+  const destaques = useMemo(() => escolherDestaques(todos, data?.cats || [], tocado, (meus.data || []).filter((p) => desconto(p) > 0).map(comRecorte)), [todos, data, tocado, meus.data, comRecorte]);
   const vendidos = useMemo(() => [...todos].sort(ORDENS.vendidos.ordem), [todos]);
   const atalhos = useMemo(
     () => ATALHOS.map((a) => ({ ...a, n: todos.filter(a.filtro).length })).filter((a) => a.n > 0 && a.n < todos.length),

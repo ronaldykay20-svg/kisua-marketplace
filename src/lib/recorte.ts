@@ -80,6 +80,42 @@ const desfocar = (a: Uint8ClampedArray, w: number, h: number) => {
   return para;
 };
 
+// A sombra que o produto faz no chão da fotografia: uma faixa fina, cinzenta,
+// mesmo por baixo e quase da largura do produto. Tudo o que for mais grosso ou
+// mais estreito (uma bracelete de metal, um tecido claro) fica como está.
+const apagarSombra = (d: Uint8ClampedArray, alfa: Uint8ClampedArray, w: number, h: number) => {
+  let cima = h, baixo = -1, esq = w, dir = -1;
+  for (let i = 0; i < alfa.length; i++) {
+    if (!alfa[i]) continue;
+    const x = i % w, y = (i / w) | 0;
+    if (y < cima) cima = y;
+    if (y > baixo) baixo = y;
+    if (x < esq) esq = x;
+    if (x > dir) dir = x;
+  }
+  if (baixo < 0) return;
+  const alto = baixo - cima + 1;
+  const grossa = Math.max(3, Math.round(alto * 0.09));
+  const chao = baixo - Math.round(alto * 0.16);
+  const cinzenta = (i: number) => {
+    const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2], soma = r + g + b;
+    return Math.max(r, g, b) - Math.min(r, g, b) <= 22 && soma >= 405 && soma <= 696;
+  };
+  const sombra: number[] = [];
+  let colunas = 0;
+  for (let x = esq; x <= dir; x++) {
+    let y = baixo;
+    while (y >= chao && !alfa[y * w + x]) y--;
+    if (y < chao) continue;
+    const desta: number[] = [];
+    while (y >= 0 && alfa[y * w + x] && cinzenta(y * w + x) && desta.length <= grossa) desta.push(y-- * w + x);
+    if (!desta.length || desta.length > grossa) continue;
+    colunas++;
+    sombra.push(...desta);
+  }
+  if (colunas >= (dir - esq + 1) * 0.55) sombra.forEach((i) => { alfa[i] = 0; });
+};
+
 /** A transparência de cada ponto: 0 é fundo, 255 é produto. */
 export const cortar = (foto: ImageData, forca = 1): { alfa: Uint8ClampedArray; estado: Estado } => {
   const { width: w, height: h, data: d } = foto;
@@ -193,6 +229,7 @@ export const cortar = (foto: ImageData, forca = 1): { alfa: Uint8ClampedArray; e
     alfa[i] = fora ? 0 : 255;
   }
   if (apagados < total * 0.02) return { alfa: inteiro(), estado: "dificil" };
+  apagarSombra(d, alfa, w, h);
   alfa = desfocar(janela(alfa, w, h, 1, false), w, h);
   return { alfa, estado: "cortado" };
 };

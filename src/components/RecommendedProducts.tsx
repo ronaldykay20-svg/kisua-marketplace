@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useDigitais } from "@/lib/digitais";
 import { useNavigate } from "react-router-dom";
 import { useRef } from "react";
 import { Sparkles, Star, Heart } from "lucide-react";
@@ -128,7 +129,8 @@ const RecommendedProducts = () => {
     },
   });
 
-  const products = result?.products ?? [];
+  const digitais = useDigitais();
+  const products = (result?.products ?? []).filter((p) => !digitais.has(p.id));
   const basedOnCategory = result?.basedOnCategory ?? null;
 
   if (!user || products.length < MIN_TO_SHOW) return null;

@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useSiteSetting } from "@/hooks/useSiteSettings";
 import { CHAVE_PALCO, LUGARES, lerPalco, type PalcoGuardado } from "@/lib/palco";
+import { CHAVE_CAMPANHA, CORES, LUGARES_CAMPANHA, lerCampanha } from "@/lib/campanha";
 import { recorteDe } from "@/components/promo/recortes";
 import { kz, type Oferta } from "@/components/home/dados";
 import Retocar, { type ProdutoFoto } from "./Retocar";
@@ -13,14 +14,14 @@ import Lote from "./Lote";
 // O topo da página de promoções: o administrador escolhe os produtos e o
 // fundo das fotos sai sozinho.
 
-const COLUNAS = "id,title,price,discount_percent,image_url,stock,is_active";
+const COLUNAS = "id,title,price,old_price,discount_percent,image_url,stock,is_active";
 const POR_LOTE = 30;
 
-interface Linha { id: string; title: string; price: number; discount_percent: number | null; image_url: string | null; stock: number | null; is_active: boolean }
+export interface Linha { id: string; title: string; price: number; old_price: number | null; discount_percent: number | null; image_url: string | null; stock: number | null; is_active: boolean }
 
 const comoFoto = (p: Linha): ProdutoFoto => ({ id: p.id, title: p.title, foto: p.image_url || "" });
 
-const Procurar = ({ fora, onEscolher, onFechar }: { fora: string[]; onEscolher: (p: Linha) => void; onFechar: () => void }) => {
+export const Procurar = ({ fora, titulo = "Juntar produto ao palco", onEscolher, onFechar }: { fora: string[]; titulo?: string; onEscolher: (p: Linha) => void; onFechar: () => void }) => {
   const [texto, setTexto] = useState("");
   const termo = texto.trim();
   const achados = useQuery({
@@ -41,7 +42,7 @@ const Procurar = ({ fora, onEscolher, onFechar }: { fora: string[]; onEscolher: 
       <div className="sticky top-0 z-10 bg-background border-b border-border px-3 py-3">
         <div className="max-w-2xl mx-auto">
           <div className="flex items-center justify-between gap-2 mb-2">
-            <p className="font-bold text-sm">Juntar produto ao palco</p>
+            <p className="font-bold text-sm">{titulo}</p>
             <button type="button" onClick={onFechar} aria-label="Fechar" className="p-2 -m-2"><X className="w-5 h-5" /></button>
           </div>
           <input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Procurar qualquer produto pelo nome"
@@ -65,6 +66,42 @@ const Procurar = ({ fora, onEscolher, onFechar }: { fora: string[]; onEscolher: 
           </div>
         )}
       </div>
+    </div>
+  );
+};
+
+// Produto sem desconto: escreve-se o preço novo e o antigo fica riscado.
+const Desconto = ({ p, onFeito }: { p: Linha; onFeito: () => void }) => {
+  const [aberto, setAberto] = useState(false);
+  const [preco, setPreco] = useState("");
+  const [aGuardar, setAGuardar] = useState(false);
+  const novo = Number(preco.replace(/[^\d]/g, ""));
+  const pct = novo > 0 && novo < p.price ? Math.round((1 - novo / p.price) * 100) : 0;
+  const com = Number(p.discount_percent) > 0 && !!p.old_price && p.old_price > p.price;
+
+  const gravar = async (dados: Record<string, number | null>, aviso: string) => {
+    setAGuardar(true);
+    const r = await (supabase as any).from("products").update(dados).eq("id", p.id).select("id");
+    setAGuardar(false);
+    if (r.error || !r.data?.length) { toast.error("Não consegui mudar o preço."); return; }
+    toast.success(aviso);
+    setAberto(false); setPreco("");
+    onFeito();
+  };
+
+  if (com) return (
+    <button type="button" disabled={aGuardar} onClick={() => gravar({ price: p.old_price!, old_price: null, discount_percent: 0 }, "Desconto retirado.")}
+      className="h-8 px-3 rounded-[4px] bg-muted text-[12px] font-bold disabled:opacity-50">Tirar o desconto</button>
+  );
+  if (!aberto) return <button type="button" onClick={() => setAberto(true)} className="h-8 px-3 rounded-[4px] bg-[#b30a22] text-white text-[12px] font-bold">Dar desconto</button>;
+  return (
+    <div className="w-full flex flex-wrap items-center gap-2">
+      <input autoFocus inputMode="numeric" value={preco} onChange={(e) => setPreco(e.target.value)} placeholder="Preço novo em Kz"
+        className="h-9 w-40 rounded-[4px] border border-border bg-background px-2.5 text-base" />
+      <button type="button" disabled={!pct || aGuardar} onClick={() => gravar({ price: novo, old_price: p.price, discount_percent: pct }, `Desconto de ${pct}% aplicado.`)}
+        className="h-9 px-3 rounded-[4px] bg-[#b30a22] text-white text-[12.5px] font-bold disabled:opacity-40">{pct ? `Aplicar -${pct}%` : "Aplicar"}</button>
+      <button type="button" onClick={() => { setAberto(false); setPreco(""); }} className="h-9 px-2 text-[12px] font-bold text-muted-foreground">Cancelar</button>
+      {novo >= p.price && <p className="w-full text-[11.5px] text-destructive">Tem de ser menor que {kz(p.price)}.</p>}
     </div>
   );
 };
@@ -121,6 +158,19 @@ const AdminPalco = () => {
   }));
   const tirar = (id: string) => tentar(() => mudar((g) => ({ ...g, escolhidos: g.escolhidos.filter((i) => i !== id) })));
 
+  const paraHome = (p: Linha) => tentar(async () => {
+    const r = await supabase.from("site_settings").select("value").eq("key", CHAVE_CAMPANHA).maybeSingle();
+    if (r.error) throw r.error;
+    const lista = lerCampanha(r.data?.value);
+    if (lista.some((f) => f.id === p.id)) { toast.success("Já está no banner da página inicial."); return; }
+    if (lista.length >= LUGARES_CAMPANHA) { toast.error("O banner está cheio: tira um primeiro."); return; }
+    const g = await supabase.from("site_settings").upsert({ key: CHAVE_CAMPANHA, value: JSON.stringify([...lista, { id: p.id, cor: CORES[lista.length % CORES.length].id }]), updated_at: new Date().toISOString() }, { onConflict: "key" });
+    if (g.error) throw g.error;
+    await qc.invalidateQueries({ queryKey: ["site_settings", CHAVE_CAMPANHA] });
+    await mudar((x) => ({ ...x, escolhidos: x.escolhidos.filter((i) => i !== p.id) }));
+    toast.success("Passou para o banner da página inicial.");
+  });
+
   const cortarOfertas = () => tentar(async () => {
     const r = await (supabase as any).from("products").select(COLUNAS).eq("is_active", true).gt("stock", 0)
       .gt("discount_percent", 0).not("image_url", "is", null).order("discount_percent", { ascending: false }).order("id").limit(1000);
@@ -158,7 +208,14 @@ const AdminPalco = () => {
                   <p className="text-[12.5px] font-semibold leading-tight line-clamp-2">{p.title}</p>
                   <p className="text-[12px] text-muted-foreground">{kz(p.price)} · {Number(p.discount_percent) > 0 ? `-${p.discount_percent}%` : "sem desconto"}</p>
                   {(!p.is_active || !p.stock) && <p className="text-[11.5px] font-bold text-destructive">{!p.is_active ? "Escondido: não aparece" : "Sem stock"}</p>}
-                  <button type="button" onClick={() => setARetocar(comoFoto(p))} className="mt-1 h-8 px-3 rounded-[4px] border border-border text-[12px] font-bold">{recorte ? "Mudar a foto" : "Tirar o fundo"}</button>
+                  {!(Number(p.discount_percent) > 0) && <p className="text-[11.5px] font-bold text-[#b30a22]">Sem desconto: não passa nas Promoções.</p>}
+                  <div className="mt-1 flex flex-wrap gap-1.5">
+                    <button type="button" onClick={() => setARetocar(comoFoto(p))} className="h-8 px-3 rounded-[4px] border border-border text-[12px] font-bold">{recorte ? "Mudar a foto" : "Tirar o fundo"}</button>
+                    <Desconto p={p} onFeito={() => { qc.invalidateQueries({ queryKey: ["palco_meus"] }); qc.invalidateQueries({ queryKey: ["ofertas"] }); qc.invalidateQueries({ queryKey: ["palco_produtos"] }); }} />
+                    {!(Number(p.discount_percent) > 0) && (
+                      <button type="button" disabled={ocupado} onClick={() => paraHome(p)} className="h-8 px-3 rounded-[4px] bg-muted text-[12px] font-bold">Pôr na página inicial</button>
+                    )}
+                  </div>
                 </div>
                 <div className="flex flex-col gap-1">
                   <button type="button" aria-label="Subir" disabled={ocupado || i === 0} onClick={() => mover(p.id, -1)} className="w-8 h-8 grid place-items-center rounded-[4px] border border-border disabled:opacity-30"><ArrowUp className="w-4 h-4" /></button>

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Estante from "@/components/ebook/Estante";
+import FaixaDestaque from "./FaixaDestaque";
 import { useNavigate } from "react-router-dom";
 import { Camera, ChevronLeft, ChevronRight, LayoutGrid, Percent, Plane, Store, Tag, Truck, Wallet } from "lucide-react";
 import Cartao from "@/components/home/Cartao";
@@ -464,6 +466,7 @@ const Vitrine = ({ antes, lateral, anuncios = [] }: PropsPC) => {
     </section>
   );
   const secBlocos = blocos.length > 0 && <section className="mt-6 md:mt-10"><Blocos blocos={blocos} /></section>;
+  const secLivraria = <Estante className="mt-6 md:mt-10" />;
   const secVideo = <VideoVendedor className="mt-7 md:mt-10" cabecalho={<Titulo sub="Vê o produto na mão antes de comprar">Visto em vídeo</Titulo>} />;
   const secVistos = v.vistos.length > 1 && (
     <section className="mt-6 md:mt-10">
@@ -492,7 +495,7 @@ const Vitrine = ({ antes, lateral, anuncios = [] }: PropsPC) => {
 
   // No computador: banner do painel, secção, banner, secção…
   const seccoes: Intervalo[] = pc ? ([
-    ["vistos", secVistos], ["fio", secFio], ["blocos", secBlocos], ["video", secVideo],
+    ["vistos", secVistos], ["fio", secFio], ["blocos", secBlocos], ["livraria", secLivraria], ["video", secVideo],
     ["tema1", primeiro && tema(primeiro)], ["bolso", secBolso], ["tema2", segundo && tema(segundo)],
     ["montras", secMontras], ...resto.map((t) => [t.id, tema(t)]), ...v.tipos.map((t) => [t.c.id, secTipo(t)]),
   ] as [string, React.ReactNode][]).filter(([, el]) => !!el).map(([id, el]) => ({ id, el })) : [];
@@ -524,8 +527,11 @@ const Vitrine = ({ antes, lateral, anuncios = [] }: PropsPC) => {
 
       {pc ? (data ? <Capa porDep={v.porDep} products={products} ofertas={v.ofertas} /> : <div className="h-[440px] 2xl:h-[500px] rounded-[10px] bg-[#f4ede4]" />) : !movel && <Destaque />}
       {!movel && <Vantagens fino={pc} className={pc ? "mt-4" : "grid mt-4"} />}
+      {!movel && <FaixaDestaque className="mt-4" />}
       {!movel && <Historias lojas={lojas} products={products} className="mt-4" />}
       {!movel && !pc && <FaixaOfertas items={v.ofertas} className="mt-3" />}
+
+      {movel && <FaixaDestaque className="mt-4" />}
 
       <section className="mt-4 md:mt-6" aria-label="Categorias">
         <Titulo more="Ver todas" onMore={() => navigate("/categorias")}>Categorias</Titulo>
@@ -556,6 +562,7 @@ const Vitrine = ({ antes, lateral, anuncios = [] }: PropsPC) => {
       ) : (
         <>
           {secBlocos}
+          {secLivraria}
           {secFio}
           {secVideo}
           {secVistos}

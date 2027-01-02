@@ -8,6 +8,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import Coracao from "@/components/home/Coracao";
 import { FotoViva } from "@/components/home/fotos";
 import { kz, type P } from "@/components/home/dados";
+import CartaoEbook from "@/components/ebook/CartaoEbook";
+import { useDigitais } from "@/lib/digitais";
 
 const LINK = "#0053E2";
 const RED = "#E62E3C";
@@ -129,6 +131,10 @@ const CartaoGrelha = ({ p, branco, extras }: PropsCartao) => {
   );
 };
 
-const Cartao = ({ grelha = false, ...props }: PropsCartao & { grelha?: boolean }) => (grelha ? <CartaoGrelha {...props} /> : <CartaoFila {...props} />);
+const Cartao = ({ grelha = false, ...props }: PropsCartao & { grelha?: boolean }) => {
+  const digitais = useDigitais();
+  if (digitais.has(props.p.id)) return <CartaoEbook p={props.p} className={grelha ? "w-full" : "flex-shrink-0 w-[140px] md:w-[var(--w,180px)] snap-start"} />;
+  return grelha ? <CartaoGrelha {...props} /> : <CartaoFila {...props} />;
+};
 
 export default Cartao;

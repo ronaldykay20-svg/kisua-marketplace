@@ -240,7 +240,7 @@ const Checkout = () => {
         .select(`
           id, title, price, image_url, seller_id, company_id, weight_kg,
           free_shipping, free_shipping_scope, free_shipping_province_id, free_shipping_municipality_ids,
-          cod_disabled, supplier_product_id,
+          cod_disabled, supplier_product_id, is_digital,
           sellers(id, name, municipality_code, logo_url, cover_url, cod_enabled),
           companies(id, name, municipality_code, logo_url, banner_url, cod_enabled),
           supplier_products(supplier_id, suppliers(cod_enabled))
@@ -394,6 +394,7 @@ const Checkout = () => {
       const group = map.get(entityId)!;
       group.items.push({
         id: item.id,
+        digital: !!prod.is_digital,
         name: prod.title,
         quantity: item.quantity,
         price: item.products?.price ?? prod.price,
@@ -421,13 +422,16 @@ const Checkout = () => {
   // itens no carrinho tiverem frete grátis para o município de destino —
   // caso contrário o frete continua a ser calculado normalmente.
   for (const group of cartGroups as any[]) {
+    // Um e-book não é transportado, por isso nunca paga frete.
     const eligibleItems = group.items.filter((it: any) =>
-      isFreeShippingEligible(it.freeShipping ?? {}, destMunicipalityId, allMunicipalities)
+      it.digital || isFreeShippingEligible(it.freeShipping ?? {}, destMunicipalityId, allMunicipalities)
     );
+    group.soDigital = group.items.length > 0 && group.items.every((it: any) => it.digital);
     group.freeShippingEligible =
-      destMunicipalityId !== null &&
-      group.items.length > 0 &&
-      eligibleItems.length === group.items.length;
+      group.soDigital ||
+      (destMunicipalityId !== null &&
+        group.items.length > 0 &&
+        eligibleItems.length === group.items.length);
     // "Parcial" = há pelo menos um produto com frete grátis para este
     // município, mas não todos — o frete continua a ser cobrado, e por isso
     // mostramos um aviso a explicar porquê.
@@ -437,6 +441,9 @@ const Checkout = () => {
       eligibleItems.length < group.items.length;
     group.freeShippingEligibleItemNames = eligibleItems.map((it: any) => it.name);
   }
+
+  // Carrinho só com e-books: não há nada para entregar, só contactos para o envio do ficheiro.
+  const soEbooks = cartGroups.length > 0 && (cartGroups as any[]).every((g) => g.soDigital);
 
   const subtotal = cartItems.reduce((sum: number, item: any) => {
     return sum + (item.products?.price || 0) * item.quantity;
@@ -1027,9 +1034,9 @@ const Checkout = () => {
                   <MapPin className="w-4 h-4 text-[#E8531F]" />
                 </div>
                 <div className="min-w-0">
-                  <h3 className="text-sm font-bold text-foreground leading-tight">Endereço de entrega</h3>
+                  <h3 className="text-sm font-bold text-foreground leading-tight">{soEbooks ? "Os teus dados" : "Endereço de entrega"}</h3>
                   <p className="text-[11px] text-muted-foreground leading-tight mt-0.5">
-                    Para onde enviamos o teu pedido
+                    {soEbooks ? "Para o vendedor te enviar o e-book" : "Para onde enviamos o teu pedido"}
                   </p>
                 </div>
               </div>
@@ -1137,7 +1144,7 @@ const Checkout = () => {
 
             <div className="flex items-center gap-2 px-1">
               <Truck className="w-4 h-4 text-[#E8531F]" />
-              <h3 className="text-sm font-bold text-foreground">Entrega por loja</h3>
+              <h3 className="text-sm font-bold text-foreground">{soEbooks ? "Sem entrega nem frete" : "Entrega por loja"}</h3>
             </div>
 
             <FreightCalculator

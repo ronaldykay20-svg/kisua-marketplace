@@ -1,5 +1,5 @@
 import { IMPORTA_LIGADO } from "@/components/importa/ligado";
-import {
+import { BookOpen,
   LayoutDashboard, ShoppingBag, Banknote, Ticket, Gavel, Wallet, FolderTree, FileSpreadsheet, Building2,
   UsersRound, Crown, Store, UserCheck, Truck, Gift, PackageCheck, ImageIcon, Megaphone, PartyPopper,
   CheckCircle, TrendingUp, MousePointerClick, Settings, FlaskConical, ListOrdered, Globe, ShoppingCart, Plane, type LucideIcon,
@@ -64,7 +64,8 @@ export const GRUPOS: Grupo[] = [
     nome: "Montra",
     seccoes: [
       { key: "banners", label: "Banners", desc: "Cartões do topo e imagens da página inicial.", icon: ImageIcon },
-      { key: "palco", label: "Palco das promoções", desc: "Escolhe os produtos do topo das promoções.", icon: ImageIcon },
+      { key: "palco", label: "Destaques", desc: "Palco das promoções e banner da página inicial.", icon: ImageIcon },
+      { key: "ebooks", label: "E-books", desc: "O que se mostra como livro.", icon: BookOpen },
       { key: "publicidade", label: "Publicidade", desc: "Anúncios dentro do site.", icon: Megaphone },
       { key: "presentes", label: "Presentes no ecrã", desc: "O movimento festivo que aparece no site.", icon: PartyPopper },
       { key: "aprovacoes", label: "Aprovações", desc: "Alterações feitas pela equipa.", icon: CheckCircle },

@@ -49,16 +49,16 @@ const VAZIO: P[] = [];
 const produtosDaMontra = async () => {
   const r: any = await (supabase as any).rpc("zg_vitrine", { por_loja: POR_LOJA }).select(COLUNAS);
   if (!r.error) return r;
-  return supabase.from("products").select(COLUNAS)
-    .eq("is_active", true).order("created_at", { ascending: false }).order("id").limit(LIMITE);
+  return (supabase as any).from("products").select(COLUNAS)
+    .eq("is_active", true).eq("is_digital", false).order("created_at", { ascending: false }).order("id").limit(LIMITE);
 };
 
 // Todos os produtos à venda, aos bocados de mil.
 const todosOsProdutos = async () => {
   const linhas: any[] = [];
   for (let de = 0; de < 8000; de += 1000) {
-    const r = await supabase.from("products").select(COLUNAS)
-      .eq("is_active", true).order("created_at", { ascending: false }).order("id").range(de, de + 999);
+    const r: any = await (supabase as any).from("products").select(COLUNAS)
+      .eq("is_active", true).eq("is_digital", false).order("created_at", { ascending: false }).order("id").range(de, de + 999);
     if (r.error) throw r.error;
     linhas.push(...r.data);
     if (r.data.length < 1000) break;
