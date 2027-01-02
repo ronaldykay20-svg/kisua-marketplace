@@ -1,7 +1,7 @@
 // Só no projecto de teste. Lê lojas em segundo plano, uma fatia de cada vez, e avisa no fim.
 // Chamada pelo painel (administrador) ou, com o segredo interno, pelo despertador.
 import { cors } from "../importar-redicom/ler.ts";
-import { lerEGuardar } from "./guardar.ts";
+import { lerEGuardar, mensagem } from "./guardar.ts";
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void };
 
@@ -120,7 +120,7 @@ const trabalhar = async (segredo: string) => {
     await fechar(l.id, "terminada", nota || null);
   } catch (e) {
     console.error(e);
-    const nota = (e as Error)?.message || "Não foi possível ler a loja.";
+    const nota = mensagem(e, "Não foi possível ler a loja.");
     // Um link novo que o leitor não percebe não melhora por repetir.
     if ((!l.loja_id && !l.fatias) || l.falhas >= 4) return fechar(l.id, "falhou", nota);
     await mudar(l.id, { nota, ocupado_ate: daqui(60_000 * l.falhas) });

@@ -29,7 +29,11 @@ type Corpo = { links: string; plataforma?: string; pagina?: number; linha?: stri
 const chamar = async (leitor: "loja" | "redicom" | "geral", corpo: Corpo) => {
   try {
     if (leitor === "redicom") return { data: await redicom(corpo) as any, erro: "" };
-    if (leitor === "geral") return { data: await geral(corpo) as any, erro: "" };
+    if (leitor === "geral") {
+      // Este leitor devolve a fatia solta (é o «index.ts» dele que a embrulha em «lote»).
+      const r: any = await geral(corpo);
+      return { data: "loja" in r ? r : { lote: r }, erro: "" };
+    }
     const lista = corpo.links.split(/[\s,]+/).filter(Boolean);
     const data: any = corpo.linhas ? { loja: await lerLinhas(lista[0] ?? "") } : { lote: await lerLoja(lista, corpo) };
     return { data, erro: "" };
@@ -116,6 +120,10 @@ const filtrar = (filtro: string | null | undefined) => {
   const palavras = semAcentos(filtro ?? "").split(",").map((p) => p.trim().replace(/s$/, "")).filter(Boolean);
   return (p: { titulo: string; categoria?: string }) => !palavras.length || palavras.some((w) => semAcentos(`${p.titulo} ${p.categoria ?? ""}`).includes(w));
 };
+
+/** As falhas do nosso código não se mostram ao administrador em inglês. */
+export const mensagem = (e: unknown, alternativa: string) =>
+  e instanceof TypeError || e instanceof ReferenceError ? "Houve uma falha no nosso sistema." : (e as Error)?.message || alternativa;
 
 const limpar = (s: string) => ` ${s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ")} `;
 
@@ -348,7 +356,8 @@ export const lerEGuardar = async (bd: Bd, { links, margem = 20, loja, linhas, pl
         aqui = { caminho: c + 1, pagina: 1 };
       }
     } catch (e: any) {
-      erro = e.message || "A leitura parou a meio.";
+      console.error(e);
+      erro = mensagem(e, "A leitura parou a meio.");
     }
     if (aqui.caminho < caminhos.length) {
       retoma = { ...aqui, inicio, total, incompleto: !completo };
