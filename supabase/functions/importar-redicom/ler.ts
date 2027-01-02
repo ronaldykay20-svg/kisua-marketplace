@@ -256,7 +256,8 @@ const lerLote = async (origem: URL, inicial: { html: string; url: URL }, pagina:
     else { i++; p = 1; }
   }
   // Uma loja vazia não se cria: se nada foi lido, diz-se porquê.
-  if (pagina === 1 && !produtos.length) throw new Aviso("A loja abriu, mas não encontrei nenhum produto com nome, preço e foto.");
+  // Uma categoria escolhida pode estar vazia: passa-se à seguinte.
+  if (pagina === 1 && !linha && !produtos.length) throw new Aviso("A loja abriu, mas não encontrei nenhum produto com nome, preço e foto.");
   return {
     plataforma: "redicom",
     dominio: origem.hostname.replace(/^www\./, ""),
