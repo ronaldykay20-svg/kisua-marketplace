@@ -17,9 +17,10 @@ const Campo = ({ nome, valor, mudar }: { nome: string; valor: string; mudar: (v:
   <label className="block">
     <span className="block mb-1 text-[13px] font-extrabold text-[#2B1A10]">{nome}</span>
     <span className="flex gap-2">
-      <input value={valor} onChange={(e) => mudar(e.target.value)} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+      {/* Área de texto e não input: assim o iPhone não oferece "palavra-passe segura" */}
+      <textarea rows={1} value={valor} onChange={(e) => mudar(e.target.value)} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false}
         style={{ WebkitTextSecurity: "disc" } as React.CSSProperties}
-        className="flex-1 min-w-0 h-11 px-3 rounded-[4px] border border-[#E5DACB] bg-white text-[16px] text-[#14100c]" />
+        className="flex-1 min-w-0 h-11 px-3 py-2 resize-none overflow-hidden rounded-[4px] border border-[#E5DACB] bg-white text-[16px] leading-[24px] text-[#14100c]" />
       <button type="button" className="h-11 px-3 rounded-[4px] border border-[#F97316] text-[#E8531F] text-[13px] font-extrabold flex items-center gap-1.5"
         onClick={async () => { try { mudar((await navigator.clipboard.readText()).trim()); } catch { toast.error("Toca no campo e escolhe Colar."); } }}>
         <ClipboardPaste className="w-4 h-4" /> Colar
