@@ -183,7 +183,7 @@ const Retocar = ({ produto, onGuardar, onFechar }: {
         </div>
 
         <div className="relative mt-2 rounded-[6px] h-[46vh] min-h-[250px] p-2" style={{ background: "#b30a22" }}>
-          <canvas ref={tela} className={`w-full h-full object-contain select-none ${pronto ? "" : "hidden"}`} style={{ touchAction: "none" }}
+          <canvas ref={tela} role="img" aria-label="Foto do produto: toca nele" className={`w-full h-full object-contain select-none ${pronto ? "" : "hidden"}`} style={{ touchAction: "none" }}
             onPointerDown={comecar}
             onPointerMove={(e) => e.buttons > 0 && dedo.current && pintar(e.clientX, e.clientY)}
             onPointerUp={() => { dedo.current = null; }}
