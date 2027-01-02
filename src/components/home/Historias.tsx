@@ -247,7 +247,8 @@ const Visor = ({ grupos, inicio, onVista, onFechar }: {
 };
 
 // ── Fila de histórias ────────────────────────────────────────────────────
-const Historias = ({ lojas, products, className = "", soDestas = false }: { lojas: LojaHistoria[]; products: ProdutoHistoria[]; className?: string; soDestas?: boolean }) => {
+// soVisor: sem a fila de círculos; só abre a história pedida (navigate com state.historia)
+const Historias = ({ lojas, products, className = "", soDestas = false, soVisor = false }: { lojas: LojaHistoria[]; products: ProdutoHistoria[]; className?: string; soDestas?: boolean; soVisor?: boolean }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
@@ -279,6 +280,8 @@ const Historias = ({ lojas, products, className = "", soDestas = false }: { loja
     const { data } = await supabase.from("sellers").select("id").eq("user_id", user.id).maybeSingle();
     navigate(data ? "/painel-vendedor?tab=stories" : "/criar-loja");
   };
+
+  if (soVisor) return inicio >= 0 ? <Visor grupos={ordem} inicio={inicio} onVista={marcar} onFechar={fechar} /> : null;
 
   return (
     <section aria-label="Histórias das lojas" className={className}>
