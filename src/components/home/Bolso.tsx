@@ -104,12 +104,12 @@ const Bolso = ({ products, cats }: { products: P[]; cats: Cat[] }) => {
           </div>
         </div>
 
-        <div className="flex-1 min-w-0">
-          <div className="mt-3 md:mt-2 grid grid-cols-3 gap-2 md:gap-3 md:max-w-[620px]">
+        <div className="flex-1 min-w-0 xl:flex xl:gap-8">
+          <div className="mt-3 md:mt-2 grid grid-cols-3 gap-2 md:gap-3 md:max-w-[620px] xl:max-w-none xl:flex-1 xl:min-w-0">
             {conjunto.map((p, k) => (
               <div key={`${k}-${p.id}`} className="min-w-0 rounded-md bg-white text-[#1a1a1a] overflow-hidden animate-in fade-in zoom-in-95 duration-300">
                 <button onClick={() => navigate(`/produto/${p.id}`)} className="block w-full text-left">
-                  <img src={p.image_url || "/placeholder.svg"} alt={p.title} className="w-full aspect-square object-contain p-1.5" />
+                  <img src={p.image_url || "/placeholder.svg"} alt={p.title} className="w-full aspect-square md:aspect-auto md:h-[210px] object-contain p-1.5" />
                   <span className="block px-1.5 text-[14px] md:text-[17px] font-extrabold leading-tight whitespace-nowrap">{kz(p.price)}</span>
                   <span className="block px-1.5 pb-1.5 text-[11.5px] md:text-[13px] text-gray-500 truncate">{p.title}</span>
                 </button>
@@ -120,7 +120,7 @@ const Bolso = ({ products, cats }: { products: P[]; cats: Cat[] }) => {
             ))}
           </div>
 
-          <div className="mt-3 md:max-w-[620px]">
+          <div className="mt-3 md:max-w-[620px] xl:mt-2 xl:w-[300px] xl:flex-shrink-0 xl:flex xl:flex-col xl:justify-center">
             <div className="h-2.5 rounded-full bg-white/20 overflow-hidden">
               <div className="h-full rounded-full transition-all duration-500" style={{ width: `${Math.min(100, (total / valor) * 100)}%`, background: cabe ? "#4ADE80" : "#F97316" }} />
             </div>
@@ -128,11 +128,11 @@ const Bolso = ({ products, cats }: { products: P[]; cats: Cat[] }) => {
               <span className="font-extrabold">Tudo: {kz(total)}</span>
               <span className={cabe ? "text-[#86EFAC]" : "text-[#FFC24B]"}>{cabe ? `sobram ${kz(valor - total)}` : `faltam ${kz(total - valor)}`}</span>
             </p>
-            <div className="mt-2.5 flex gap-2">
-              <button onClick={levar} disabled={add.isPending} className="flex-1 h-11 rounded-[4px] bg-[#F97316] font-extrabold text-[14.5px] flex items-center justify-center gap-2 active:scale-[0.98] transition-transform">
+            <div className="mt-2.5 flex gap-2 xl:mt-4 xl:flex-col">
+              <button onClick={levar} disabled={add.isPending} className="flex-1 xl:flex-none h-11 xl:h-12 rounded-[4px] bg-[#F97316] font-extrabold text-[14.5px] flex items-center justify-center gap-2 active:scale-[0.98] transition-transform">
                 <ShoppingCart className="w-4 h-4" />Levar os {conjunto.length}
               </button>
-              <button onClick={() => { setVolta(volta + 1); limpar(); }} className="h-11 px-4 rounded-[4px] border border-white/50 font-bold text-[14px] flex items-center gap-2">
+              <button onClick={() => { setVolta(volta + 1); limpar(); }} className="h-11 px-4 rounded-[4px] border border-white/50 font-bold text-[14px] flex items-center justify-center gap-2">
                 <Shuffle className="w-4 h-4" />Baralhar
               </button>
             </div>
