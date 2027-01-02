@@ -9,9 +9,11 @@ import Rio from "@/components/promo/Rio";
 import Sorteio from "@/components/promo/Sorteio";
 import { desconto, poupanca, restam } from "@/components/promo/precos";
 import { recorteDe } from "@/components/promo/recortes";
+import { useSiteSetting } from "@/hooks/useSiteSettings";
+import { CHAVE_PALCO, LUGARES, lerPalco } from "@/lib/palco";
 import { VERDE_TEMA, VERMELHO, type Tema } from "@/components/promo/tema";
 import { useFotosExtra } from "@/components/home/fotos";
-import { kz, useOfertas, type Cat, type Oferta } from "@/components/home/dados";
+import { kz, useOfertas, useProdutos, type Cat, type Oferta } from "@/components/home/dados";
 import { useCupoes } from "@/hooks/useCupoes";
 
 // Promoções e campanhas: a mesma página, com o que muda em cada uma.
@@ -53,7 +55,7 @@ const raiz = (cats: Cat[], id?: string | null) => {
 
 // Os produtos do palco: o que a pessoa tocou (se veio de uma faixa), depois os
 // melhores descontos, de categorias diferentes, e de preferência sem fundo.
-const escolherDestaques = (todos: Oferta[], cats: Cat[], tocado: string | null) => {
+const escolherDestaques = (todos: Oferta[], cats: Cat[], tocado: string | null, meus: Oferta[]) => {
   const bons = [...todos].sort((a, b) => Number(!!recorteDe(b)) - Number(!!recorteDe(a)) || desconto(b) - desconto(a) || poupanca(b) - poupanca(a));
   const vistas = new Set<string>();
   const primeiros = bons.filter((p) => {
@@ -63,8 +65,9 @@ const escolherDestaques = (todos: Oferta[], cats: Cat[], tocado: string | null) 
     return true;
   });
   const escolhido = todos.find((p) => p.id === tocado);
-  const lista = [...(escolhido ? [escolhido] : []), ...primeiros, ...bons];
-  return lista.filter((p, i) => lista.findIndex((x) => x.id === p.id) === i).slice(0, 6);
+  // Os do painel vêm antes; o site completa os lugares que faltarem.
+  const lista = [...(escolhido ? [escolhido] : []), ...meus, ...primeiros, ...bons];
+  return lista.filter((p, i) => lista.findIndex((x) => x.id === p.id) === i).slice(0, LUGARES);
 };
 
 export const Montra = ({ modo }: { modo: Modo }) => {
@@ -72,6 +75,9 @@ export const Montra = ({ modo }: { modo: Modo }) => {
   const tema = m.tema;
   const { data, isLoading, isError, refetch } = useOfertas(m.tipo);
   const { data: cupoes = [] } = useCupoes();
+  const guardado = useSiteSetting(CHAVE_PALCO);
+  const palco = useMemo(() => lerPalco(guardado.data), [guardado.data]);
+  const meus = useProdutos(modo === "promocoes" ? palco.escolhidos : []);
   const { key } = useLocation();
   const voltou = useNavigationType() === "POP";
   const [params, setParams] = useSearchParams();
@@ -86,8 +92,9 @@ export const Montra = ({ modo }: { modo: Modo }) => {
   const fundo = useRef<HTMLDivElement>(null);
 
   const cats = data?.cats || [];
-  const todos = useMemo(() => (data?.produtos || []).filter(m.filtro), [data, m]);
-  const destaques = useMemo(() => escolherDestaques(todos, data?.cats || [], tocado), [todos, data, tocado]);
+  const comRecorte = useCallback((p: Oferta) => (p.id in palco.recortes ? { ...p, recorte: palco.recortes[p.id] } : p), [palco]);
+  const todos = useMemo(() => (data?.produtos || []).filter(m.filtro).map(comRecorte), [data, m, comRecorte]);
+  const destaques = useMemo(() => escolherDestaques(todos, data?.cats || [], tocado, (meus.data || []).map(comRecorte)), [todos, data, tocado, meus.data, comRecorte]);
   const vendidos = useMemo(() => [...todos].sort(ORDENS.vendidos.ordem), [todos]);
   const atalhos = useMemo(() => {
     const usados = new Set<string>();
@@ -171,7 +178,8 @@ export const Montra = ({ modo }: { modo: Modo }) => {
 
   const botaoBranco = "h-11 rounded-[5px] bg-white border flex items-center justify-center px-1 text-center text-[12.5px] md:text-[14px] font-extrabold leading-tight active:scale-95 transition-transform";
 
-  if (isLoading) {
+  // Espera pelas escolhas do painel, para o palco não trocar à vista.
+  if (isLoading || guardado.isLoading || meus.isLoading) {
     return (
       <div className="pdp-body pb-10" style={{ background: tema.pagina }}>
         <div className="h-[520px] lg:h-[460px] animate-pulse" style={{ background: tema.heroi }} />

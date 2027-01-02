@@ -47,6 +47,8 @@ const HA = new Set([
 ]);
 
 export const recorteDe = (p: Oferta) => {
+  // O que o administrador guardou no painel manda; "" é «quadro branco».
+  if (p.recorte !== undefined && p.recorte !== null) return p.recorte || null;
   const nome = (p.foto_grande || p.image_url || "").match(/\/teste\/produtos\/([a-z0-9-]+)\.webp/)?.[1];
   return nome && HA.has(nome) ? `/teste/recortes/${nome}.webp` : null;
 };

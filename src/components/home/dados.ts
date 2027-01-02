@@ -207,7 +207,26 @@ export const useProdutosDe = (vitrine: Vitrine | undefined, ids: string[]) => {
   return cheia && data ? data : daVitrine;
 };
 
-export type Oferta = P & { promotion_ends_at?: string | null; foto_grande?: string | null };
+export type Oferta = P & { promotion_ends_at?: string | null; foto_grande?: string | null; recorte?: string | null };
+
+// Os produtos que o administrador pôs no palco, tenham ou não desconto.
+export const useProdutos = (ids: string[]) =>
+  useQuery({
+    queryKey: ["palco_produtos", ids],
+    enabled: ids.length > 0,
+    staleTime: 1000 * 60 * 2,
+    queryFn: async () => {
+      let colunas = `${COLUNAS},promotion_ends_at`;
+      const pedir = () => (supabase as any).from("products").select(colunas).eq("is_active", true).in("id", ids);
+      let r: any = await pedir();
+      if (r.error?.code === "42703") { colunas = COLUNAS; r = await pedir(); }
+      if (r.error) throw r.error;
+      const [pr, m] = await Promise.all([(supabase as any).from("provinces").select("id,name"), pedirMiniaturas()]);
+      const produtos = preparar(r.data.map((x: any) => ({ ...x, foto_grande: x.image_url })), (pr.data || []) as any[], (m.data || []) as any[]) as Oferta[];
+      // Na ordem em que foram escolhidos.
+      return ids.map((id) => produtos.find((p) => p.id === id)).filter(Boolean) as Oferta[];
+    },
+  });
 
 // Só os produtos em oferta (são poucos): a página de promoções não precisa de
 // descarregar o catálogo todo, por isso abre depressa.
