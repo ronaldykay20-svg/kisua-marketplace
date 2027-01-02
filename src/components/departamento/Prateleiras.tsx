@@ -78,6 +78,13 @@ const Prateleiras = ({ items }: { items: ItemPrateleira[] }) => {
                   </span>
                 </button>
               ))}
+              {/* a prateleira continua até ao fim, mesmo com poucas peças */}
+              {Array.from({ length: pecas - fotos.length }, (_, i) => (
+                <span key={i} aria-hidden className="flex flex-col">
+                  <span className="block h-[120px] 2xl:h-[148px]" />
+                  <span className="block h-[12px] border-t-2 border-[#F1DCB6]" style={{ background: "linear-gradient(180deg,#CFAC7C,#9A7046)", boxShadow: "0 10px 12px -7px rgba(70,40,10,0.45)" }} />
+                </span>
+              ))}
             </div>
           </article>
         );
