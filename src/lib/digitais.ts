@@ -34,8 +34,11 @@ export const useDigitais = () => {
 };
 
 // Os temas da livraria, pelas palavras do título.
+/** Títulos de conteúdo íntimo: ficam na livraria, mas não na estante da página inicial. */
+export const EBOOK_INTIMO = /orgasm|\bsexo\b|sexual|p[eé]nis|vagina|er[oó]tic|kama ?sutra|intimidade|na cama|prazer/i;
+
 export const TEMAS_EBOOK: { id: string; nome: string; re: RegExp }[] = [
-  { id: "dinheiro", nome: "Dinheiro e negócios", re: /dinheiro|neg[oó]cio|renda|finan|invest|empreend|riqueza|kz\b|milion|lucr|sal[aá]rio|poupar/i },
+  { id: "dinheiro", nome: "Dinheiro e negócios", re: /dinheiro|stock|contabil|com[eé]rci|neg[oó]cio|renda|finan|invest|empreend|riqueza|kz\b|milion|lucr|sal[aá]rio|poupar/i },
   { id: "vendas", nome: "Marketing e vendas", re: /marketing|vend|cliente|tr[aá]fego|an[uú]ncio|whatsapp|importa|exporta|afili/i },
   { id: "receitas", nome: "Cozinha", re: /receita|bolo|gelado|cozinh|culin|doce|funge|forno|confeit|coquet/i },
   { id: "saude", nome: "Saúde e beleza", re: /sa[uú]de|emagre|pele|cabelo|beleza|dieta|gravidez|beb[eé]|treino|sono|ansied|depress/i },

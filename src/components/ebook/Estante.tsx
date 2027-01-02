@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowRight, Smartphone } from "lucide-react";
-import { useEbooks } from "@/lib/digitais";
+import { EBOOK_INTIMO, useEbooks } from "@/lib/digitais";
 import CartaoEbook from "./CartaoEbook";
 
 // A estante da página inicial: passa um livro de cada vez enquanto está à vista
@@ -39,7 +39,7 @@ const Estante = ({ className = "" }: { className?: string }) => {
       </div>
       <div ref={fila} onPointerDown={() => { parada.current = true; }} onWheel={() => { parada.current = true; }}
         className="mt-3 flex gap-3.5 overflow-x-auto scrollbar-hide px-3.5 pb-4 md:px-6 md:pb-6">
-        {data.slice(0, 20).map((p) => <CartaoEbook key={p.id} p={p} escuro className="w-[132px] shrink-0 md:w-[168px]" />)}
+        {data.filter((p) => !EBOOK_INTIMO.test(p.title)).slice(0, 20).map((p) => <CartaoEbook key={p.id} p={p} escuro className="w-[132px] shrink-0 md:w-[168px]" />)}
       </div>
     </section>
   );
