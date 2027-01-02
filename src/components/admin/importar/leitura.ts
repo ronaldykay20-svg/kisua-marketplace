@@ -8,24 +8,39 @@ import { coleccoesUteis, escolherSeccoes, seccaoDaCategoria } from "./seccoes";
 export const MAXIMO = 5000;
 const POR_PAGINA = 1000;
 
-const pedir = async (corpo: { links: string; plataforma?: string; pagina?: number; linha?: string }) => {
-  const { data, error } = await supabase.functions.invoke("importar-loja", { body: corpo });
-  if (error) {
-    const resposta = await (error as any).context?.json?.().catch(() => null);
-    throw new Error(resposta?.erro || "Não foi possível ler a loja.");
-  }
-  return data.lote;
+type Corpo = { links: string; plataforma?: string; pagina?: number; linha?: string; linhas?: boolean };
+
+const chamar = async (funcao: string, corpo: Corpo) => {
+  const { data, error } = await supabase.functions.invoke(funcao, { body: corpo });
+  if (!error) return { data, erro: "" };
+  const resposta = await (error as any).context?.json?.().catch(() => null);
+  return { data: null, erro: String(resposta?.erro || "") };
 };
 
-/** As linhas (colecções ou categorias) da loja, para escolher quais trazer. */
-export const verLinhas = async (link: string): Promise<{ plataforma: string; dominio: string; linhas: Linha[] }> => {
-  const { data, error } = await supabase.functions.invoke("importar-loja", { body: { links: link, linhas: true } });
-  if (error) {
-    const resposta = await (error as any).context?.json?.().catch(() => null);
-    throw new Error(resposta?.erro || "Não foi possível ver as linhas da loja.");
+/** Quando o leitor principal não percebe o site, o segundo tenta (Redicom, ex.: Kibabo) ou diz porquê. */
+const NAO_PERCEBEU = /^$|Não consegui ler este site|não mostra as linhas|Não foi possível ler a loja/;
+
+const doServidor = async (corpo: Corpo, falha: string) => {
+  if (corpo.plataforma === "redicom") {
+    const r = await chamar("importar-redicom", corpo);
+    if (!r.data) throw new Error(r.erro || falha);
+    return r.data;
   }
-  return data.loja;
+  const r = await chamar("importar-loja", corpo);
+  if (r.data) return r.data;
+  if (!corpo.plataforma && NAO_PERCEBEU.test(r.erro)) {
+    const outro = await chamar("importar-redicom", corpo);
+    if (outro.data) return outro.data;
+    throw new Error(outro.erro || r.erro || falha);
+  }
+  throw new Error(r.erro || falha);
 };
+
+const pedir = async (corpo: Corpo) => (await doServidor(corpo, "Não foi possível ler a loja.")).lote;
+
+/** As linhas (colecções ou categorias) da loja, para escolher quais trazer. */
+export const verLinhas = async (link: string): Promise<{ plataforma: string; dominio: string; linhas: Linha[] }> =>
+  (await doServidor({ links: link, linhas: true }, "Não foi possível ver as linhas da loja.")).loja;
 
 /** Os separadores do site Shopify, produto a produto. */
 const separadoresShopify = async (lojaId: string, link: string, progresso: (texto: string) => void) => {
