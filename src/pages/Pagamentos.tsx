@@ -55,7 +55,7 @@ const Pagamentos = () => {
                 <Receipt className="w-5 h-5 flex-shrink-0 text-[#8a6a4a]" />
                 <span className="flex-1 min-w-0">
                   <span className="block text-[13.5px] font-extrabold text-[#2B1A10] truncate">{o.order_number || o.id.slice(0, 8)}</span>
-                  <span className="block text-[11.5px] text-gray-500">{new Date(o.created_at).toLocaleDateString("pt-PT")} · {o.payment_method === "bank_transfer" ? "Transferência" : o.payment_method === "wipay" ? "Multicaixa Express" : "Na entrega"}</span>
+                  <span className="block text-[11.5px] text-gray-500">{new Date(o.created_at).toLocaleDateString("pt-PT")} · {o.payment_method === "bank_transfer" ? "Transferência" : o.payment_method === "wipay" ? "Multicaixa Express" : o.payment_method === "gpay" ? "G-Pay" : "Na entrega"}</span>
                 </span>
                 <span className="text-right">
                   <span className="block text-[14px] font-extrabold text-[#14100c]">{kz(Number(o.total || 0))}</span>

@@ -10,6 +10,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { abrirPagamentoWipay } from "@/lib/wipay";
+import { useUserRole } from "@/hooks/useUserRole";
 import { toast } from "sonner";
 import FreightCalculator from "@/components/freight/FreightCalculator";
 import { useFreight, idGeo } from "@/hooks/useFreight";
@@ -64,6 +65,7 @@ const Checkout = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
+  const { hasRole } = useUserRole();
   const clearCart = useClearCart();
   const removeCartItem = useRemoveCartItem();
   const queryClient = useQueryClient();
@@ -778,6 +780,7 @@ const Checkout = () => {
         paymentMethod === "appypay_gpo" ? "Multicaixa Express" :
         paymentMethod === "appypay_ref" ? "Referência Multicaixa" :
         paymentMethod === "wipay" ? "Multicaixa Express (teste)" :
+        paymentMethod === "gpay" ? "Express ou Referência (G-Pay)" :
         paymentMethod;
 
       if (requiresProof) {
@@ -819,8 +822,8 @@ const Checkout = () => {
 
           await supabase.from("notifications").insert(reviewNotifications as any);
         }
-      } else if (paymentMethod === "wipay") {
-        // Quem avisa o vendedor é o servidor, depois de a WiPay confirmar.
+      } else if (paymentMethod === "wipay" || paymentMethod === "gpay") {
+        // Quem avisa o vendedor é o servidor, depois de o pagamento ser confirmado.
       } else if (isAppyPay) {
         // Pagamento automático AppyPay: o vendedor só deve saber depois do
         // pagamento estar confirmado. Essa notificação (e a do comprador)
@@ -899,6 +902,8 @@ const Checkout = () => {
       setWipay(wipayResult);
       setStep("success");
       if (wipayResult?.url) window.location.assign(wipayResult.url);
+      // G-Pay não cobra sozinho: o cliente escolhe o método e toca em Pagar
+      if (paymentMethod === "gpay") navigate(`/pagamento/gpay?pedido=${order.id}`, { replace: true });
     },
     onError: (err: any) => {
       toast.error(err.message || "Erro ao criar pedido");
@@ -1190,6 +1195,7 @@ const Checkout = () => {
                   { id: "cash_on_delivery", label: "Pagamento na entrega", desc: "Pagas em dinheiro quando receberes" },
                   { id: "bank_transfer", label: "Transferência bancária", desc: "Transferes para a conta do Zangu e anexas o comprovativo" },
                   { id: "wipay", label: "Multicaixa Express (teste)", desc: "Pagamento simulado pela WiPay, não sai dinheiro" },
+                  { id: "gpay", label: "Express ou Referência (G-Pay)", desc: "Dinheiro a sério. Em teste: só o Adm vê esta opção" },
                   // AppyPay (Multicaixa Express / Referência) temporariamente escondido:
                   // a conta AppyPay ainda está a devolver 401 (Unauthorized) tanto na
                   // integração direta como no widget oficial deles — a reativar assim
@@ -1202,6 +1208,7 @@ const Checkout = () => {
                   // autorizados pelo Adm, e nenhum produto individualmente a tiver
                   // desativado.
                   .filter(method => method.id !== "cash_on_delivery" || cartCodEligible)
+                  .filter(method => method.id !== "gpay" || hasRole("admin"))
                   .map(method => (
                     <button
                       key={method.id}
@@ -1212,7 +1219,7 @@ const Checkout = () => {
                       }`}
                     >
                       <span className="w-10 h-10 rounded-full bg-[#FFF1E6] flex items-center justify-center flex-shrink-0">
-                        {method.id === "cash_on_delivery" ? <Banknote className="w-5 h-5 text-[#E8531F]" /> : method.id === "wipay" ? <Smartphone className="w-5 h-5 text-[#E8531F]" /> : <Building2 className="w-5 h-5 text-[#E8531F]" />}
+                        {method.id === "cash_on_delivery" ? <Banknote className="w-5 h-5 text-[#E8531F]" /> : method.id === "wipay" || method.id === "gpay" ? <Smartphone className="w-5 h-5 text-[#E8531F]" /> : <Building2 className="w-5 h-5 text-[#E8531F]" />}
                       </span>
                       <span className="flex-1">
                         <span className="block text-sm font-bold text-foreground">{method.label}</span>
@@ -1339,6 +1346,7 @@ const Checkout = () => {
                 {paymentMethod === "cash_on_delivery" ? "Pagamento na entrega" :
                  paymentMethod === "bank_transfer" ? "Transferência bancária" :
                  paymentMethod === "wipay" ? "Multicaixa Express (teste)" :
+                 paymentMethod === "gpay" ? "Express ou Referência (G-Pay)" :
                  paymentMethod === "appypay_gpo" ? `Multicaixa Express${appypayPhone ? ` — ${appypayPhone}` : ""}` :
                  "Referência Multicaixa"}
               </p>

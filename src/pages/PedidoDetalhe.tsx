@@ -15,7 +15,7 @@ const PASSOS = [
   { key: "pending", nome: "Recebido" }, { key: "confirmed", nome: "Confirmado" },
   { key: "shipped", nome: "A caminho" }, { key: "delivered", nome: "Entregue" },
 ];
-const PAGAMENTO: Record<string, string> = { cash_on_delivery: "Pagamento na entrega", bank_transfer: "Transferência bancária", wipay: "Multicaixa Express (teste)" };
+const PAGAMENTO: Record<string, string> = { cash_on_delivery: "Pagamento na entrega", bank_transfer: "Transferência bancária", wipay: "Multicaixa Express (teste)", gpay: "Express ou Referência (G-Pay)" };
 const quando = (d: string) => new Date(d).toLocaleString("pt-PT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const botao = "h-11 px-4 rounded-[4px] text-[13.5px] font-extrabold flex items-center justify-center gap-1.5";
 
@@ -144,6 +144,11 @@ const PedidoDetalhe = () => {
               <button onClick={() => pagar.mutate()} disabled={pagar.isPending} className={`${botao} bg-[#F97316] text-white`}>
                 {pagar.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <CreditCard className="w-4 h-4" />} Pagar agora (teste)
               </button>
+            )}
+            {meu && order.payment_method === "gpay" && !order.payment_verified && order.status !== "cancelled" && (
+              <Link to={`/pagamento/gpay?pedido=${order.id}`} className={`${botao} bg-[#F97316] text-white`}>
+                <CreditCard className="w-4 h-4" /> Pagar com G-Pay
+              </Link>
             )}
             {meu && (order.status === "confirmed" || order.status === "shipped") && (
               <button onClick={() => confirmar.mutate()} disabled={confirmar.isPending} className={`${botao} bg-[#158A4A] text-white`}>

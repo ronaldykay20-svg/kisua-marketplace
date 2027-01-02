@@ -25,6 +25,7 @@ const PAY_METHOD_LABELS: Record<string, string> = {
   bank_transfer: "Transferência bancária",
   multicaixa_express: "Multicaixa Express",
   wipay: "Multicaixa Express (teste)",
+  gpay: "Express ou Referência (G-Pay)",
 };
 
 const statusColor = (s: string) => {

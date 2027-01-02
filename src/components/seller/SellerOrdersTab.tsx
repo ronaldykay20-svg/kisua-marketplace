@@ -245,7 +245,8 @@ const SellerOrdersTab = ({ sellerId }: Props) => {
                         {order.payment_method === "cash_on_delivery" ? "Pagamento na entrega" :
                          order.payment_method === "bank_transfer" ? "Transferência bancária" :
                          order.payment_method === "multicaixa_express" ? "Multicaixa Express" :
-                         order.payment_method === "wipay" ? `Multicaixa Express (teste) — ${order.payment_verified ? "pago" : "por pagar"}` : order.payment_method}
+                         order.payment_method === "wipay" ? `Multicaixa Express (teste) — ${order.payment_verified ? "pago" : "por pagar"}` :
+                         order.payment_method === "gpay" ? `G-Pay — ${order.payment_verified ? "pago" : "por pagar"}` : order.payment_method}
                       </p>
                     </div>
                   )}

@@ -101,6 +101,7 @@ const Definicoes = () => {
         <div className="mt-3 rounded-[6px] border border-[#EFE7DC] bg-white divide-y divide-[#F0E8DD]">
           <Linha Icone={Banknote} nome="Contas de pagamento" texto="Gestão" para="/admin/contas-pagamento" />
           <Linha Icone={Truck} nome="Pedidos completos" texto="Gestão" para="/admin/encomendas" />
+          <Linha Icone={Banknote} nome="G-Pay" texto="Chaves e pagamento de teste (só Adm)" para="/admin/gpay" />
         </div>
       )}
     </Conta>
