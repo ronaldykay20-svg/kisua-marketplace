@@ -10,7 +10,7 @@ export interface LojaImportada {
   nome: string;
   site_url: string;
   dominio: string;
-  plataforma: "woocommerce" | "shopify" | "vtex" | "redicom" | "mapa" | "paginas";
+  plataforma: "woocommerce" | "shopify" | "vtex" | "redicom" | "mapa" | "paginas" | "ficheiro";
   moeda: string;
   cambio: number;
   margem: number;

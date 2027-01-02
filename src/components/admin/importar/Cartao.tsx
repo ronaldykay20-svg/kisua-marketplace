@@ -9,6 +9,7 @@ import Foto from "./Fotos";
 import Produtos from "./Produtos";
 import Linhas from "./Linhas";
 import Categorias from "./Categorias";
+import DeFicheiro from "./DeFicheiro";
 
 const ABAS = [["loja", "Loja"], ["precos", "Preços"], ["produtos", "Produtos"]] as const;
 
@@ -21,6 +22,8 @@ const Cartao = ({ loja, categorias, leitura }: { loja: LojaImportada; categorias
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [provincia, setProvincia] = useState("");
   const [aEscolher, setAEscolher] = useState(false);
+  const [comFicheiro, setComFicheiro] = useState(false);
+  const deFicheiro = loja.plataforma === "ficheiro";
   useEffect(() => setF(loja), [loja]);
   const municipio = lugares?.municipios.find((m) => m.id === loja.municipality_id);
   useEffect(() => { if (municipio) setProvincia(municipio.province_id); }, [municipio]);
@@ -29,13 +32,14 @@ const Cartao = ({ loja, categorias, leitura }: { loja: LojaImportada; categorias
     queryKey: ["importados_contas", loja.id],
     queryFn: async () => {
       const contar = () => bd.from("produtos_importados").select("id", { count: "exact", head: true }).eq("loja_id", loja.id);
-      const [todos, site, removidos, sem] = await Promise.all([
+      const [todos, site, removidos, sem, semFoto] = await Promise.all([
         contar(),
         contar().eq("escolhido", true).eq("disponivel", true).eq("removido", false),
         contar().eq("removido", true),
         contar().is("categoria_auto", null).is("categoria_minha", null),
+        contar().eq("imagens", "{}"),
       ]);
-      return { todos: todos.count ?? 0, site: site.count ?? 0, removidos: removidos.count ?? 0, sem: sem.count ?? 0 };
+      return { todos: todos.count ?? 0, site: site.count ?? 0, removidos: removidos.count ?? 0, sem: sem.count ?? 0, semFoto: semFoto.count ?? 0 };
     },
   });
 
@@ -123,18 +127,21 @@ const Cartao = ({ loja, categorias, leitura }: { loja: LojaImportada; categorias
             : <div className="relative -mt-8 flex h-14 w-14 shrink-0 items-center justify-center rounded-[5px] bg-[#2B1A10] text-xl font-bold text-white shadow">{loja.nome[0]}</div>}
           <div className="min-w-0">
             <p className="truncate text-base font-bold text-[#2B1A10]">{loja.nome}</p>
-            <a href={loja.site_url} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-xs text-[#1D5FD1]">
-              {loja.dominio} <ExternalLink className="h-3 w-3" />
-            </a>
+            {deFicheiro ? <p className="text-xs text-[#7A6A5B]">Criada a partir de um ficheiro</p> : (
+              <a href={loja.site_url} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-xs text-[#1D5FD1]">
+                {loja.dominio} <ExternalLink className="h-3 w-3" />
+              </a>
+            )}
           </div>
         </div>
 
         {contas && (
           <p className="text-xs text-[#7A6A5B]">
             <b className="text-[#2B1A10]">{contas.todos}</b> produtos · {contas.site} para o site
-            {contas.removidos > 0 && ` · ${contas.removidos} já não existem`}
+            {contas.removidos > 0 && ` · ${contas.removidos} ${deFicheiro ? "fora do ficheiro" : "já não existem"}`}
+            {contas.semFoto > 0 && ` · ${contas.semFoto} sem foto`}
             {contas.sem > 0 && ` · ${contas.sem} sem categoria`}
-            {loja.lida_em && ` · lida a ${new Date(loja.lida_em).toLocaleString("pt-PT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}`}
+            {loja.lida_em && ` · ${deFicheiro ? "actualizada" : "lida"} a ${new Date(loja.lida_em).toLocaleString("pt-PT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}`}
           </p>
         )}
 
@@ -146,8 +153,9 @@ const Cartao = ({ loja, categorias, leitura }: { loja: LojaImportada; categorias
               Continuar a leitura{loja.retoma.total && contas ? ` (${contas.todos} de cerca de ${loja.retoma.total})` : ""}
             </button>
           )}
-          <button type="button" disabled={!!ocupado || aLer} onClick={() => actualizar()} className={`${botao} col-span-2 bg-[#2B1A10] text-white`}>
-            <RefreshCw className={`h-4 w-4 ${ocupado ? "animate-spin" : ""}`} /> {ocupado ?? "Actualizar do site"}
+          <button type="button" disabled={!!ocupado || aLer} onClick={() => deFicheiro ? setComFicheiro(!comFicheiro) : actualizar()}
+            className={`${botao} col-span-2 bg-[#2B1A10] text-white`}>
+            <RefreshCw className={`h-4 w-4 ${ocupado ? "animate-spin" : ""}`} /> {ocupado ?? (deFicheiro ? "Actualizar com ficheiro" : "Actualizar do site")}
           </button>
           <button type="button" disabled={!!ocupado || !loja.autorizado || !contas?.todos} onClick={porNoSite} className={`${botao} bg-[#F26A1B] text-white`}>
             <Upload className="h-4 w-4" /> {loja.publicada ? "Aplicar no site" : "Publicar loja"}
@@ -172,7 +180,13 @@ const Cartao = ({ loja, categorias, leitura }: { loja: LojaImportada; categorias
           </button>
         </div>
 
-        {loja.plataforma !== "paginas" && (
+        {comFicheiro && (
+          <div className="border-t border-[#F3ECE2] pt-3">
+            <DeFicheiro loja={loja} categorias={categorias} feito={() => setComFicheiro(false)} />
+          </div>
+        )}
+
+        {loja.plataforma !== "paginas" && !deFicheiro && (
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
               <p className="min-w-0 text-xs text-[#7A6A5B]">

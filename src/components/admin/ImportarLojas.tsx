@@ -7,6 +7,7 @@ import { comecarLeitura, useLeituras } from "./importar/leitura";
 import Andamento from "./importar/Andamento";
 import Cartao from "./importar/Cartao";
 import Linhas from "./importar/Linhas";
+import DeFicheiro from "./importar/DeFicheiro";
 
 // Traz os produtos de outra loja para o Zangu com uma margem. Fica em rascunho
 // (só o administrador vê) até o dono autorizar e se tocar em "Publicar".
@@ -18,6 +19,7 @@ const ImportarLojas = () => {
   const [aEnviar, setAEnviar] = useState(false);
   const [filtro, setFiltro] = useState("");
   const [aEscolher, setAEscolher] = useState<string | null>(null);
+  const [modo, setModo] = useState<"link" | "ficheiro">("link");
   const { data: categorias = [] } = useCategorias();
   const { data: leituras = [] } = useLeituras();
 
@@ -66,6 +68,16 @@ const ImportarLojas = () => {
     <div className="space-y-3">
       <div className="space-y-2 rounded-[5px] border border-[#EFE7DC] bg-white p-3">
         <h2 className="flex items-center gap-1.5 text-sm font-bold"><Link2 className="h-4 w-4" /> Importar uma loja</h2>
+        <div className="grid grid-cols-2 gap-1.5">
+          {([["link", "Pelo link do site"], ["ficheiro", "Por ficheiro"]] as const).map(([chave, nome]) => (
+            <button key={chave} type="button" aria-pressed={modo === chave} onClick={() => setModo(chave)}
+              className={`rounded-[5px] py-1.5 text-xs font-bold ${modo === chave ? "bg-[#2B1A10] text-white" : "bg-[#F6F1EA] text-[#7A6A5B]"}`}>
+              {nome}
+            </button>
+          ))}
+        </div>
+        {modo === "ficheiro" && <DeFicheiro categorias={categorias} />}
+        {modo === "link" && <>
         <p className="text-xs text-[#7A6A5B]">
           Cola o link da loja. Se o site não deixar ler tudo, cola os links dos produtos, um por linha (até 50 de cada vez).
           A leitura corre no servidor: podes fechar a página, e o sino avisa-te quando acabar. Nada aparece no site antes de publicares.
@@ -97,6 +109,7 @@ const ImportarLojas = () => {
           <Linhas key={aEscolher} link={aEscolher} jaEscolhidas={lojas.find((l) => l.dominio === dominioDoLink)?.linhas ?? []}
             confirmar={ler} fechar={() => setAEscolher(null)} />
         )}
+        </>}
       </div>
 
       {semCartao.map((l) => <Andamento key={l.id} leitura={l} />)}

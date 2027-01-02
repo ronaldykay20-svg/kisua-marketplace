@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Pencil, Search } from "lucide-react";
+import { ImagePlus, Loader2, Pencil, Search, X } from "lucide-react";
 import { toast } from "sonner";
+import { subirFotos } from "./ficheiro";
 import { bd, botao, caixa, kz, precoZangu, resumoOpcoes, rotulo, type Categoria, type LojaImportada, type ProdutoImportado } from "./comum";
 
 const POR_VEZ = 20;
@@ -25,9 +26,53 @@ const Editar = ({ p, loja, categorias, fechar, guardar }: {
   const [descricao, setDescricao] = useState(p.descricao_minha ?? p.descricao ?? "");
   const auto = categorias.find((c) => c.id === p.categoria_auto)?.nome;
   const proprio = p.titulo_meu || p.preco_meu || p.categoria_minha || p.descricao_minha;
+  const [aEnviar, setAEnviar] = useState(false);
+
+  /** Só nas lojas por ficheiro: nas outras a próxima leitura do site punha as antigas. */
+  const juntarFotos = async (ficheiros: File[]) => {
+    if (!ficheiros.length) return;
+    setAEnviar(true);
+    const r = await subirFotos(loja.id, ficheiros);
+    if (r.falhadas) toast.error(`${r.falhadas} fotos não carregaram.`);
+    if (r.imagens.length) {
+      const primeira = !p.imagens.length;
+      await guardar({
+        imagens: [...new Set([...p.imagens, ...r.imagens])].slice(0, 8),
+        // Quem estava de fora só por não ter foto passa a entrar.
+        ...(primeira ? { miniatura: r.miniatura, escolhido: true } : {}),
+      });
+    }
+    setAEnviar(false);
+  };
+
+  const tirarFoto = (url: string) => {
+    const imagens = p.imagens.filter((u) => u !== url);
+    // A miniatura é da primeira foto: se essa sai, deixa de servir.
+    return guardar({ imagens, ...(url === p.imagens[0] ? { miniatura: null } : {}), ...(imagens.length ? {} : { escolhido: false }) });
+  };
 
   return (
     <div className="mt-2 space-y-2 rounded-[5px] bg-[#FAF7F4] p-2.5">
+      {loja.plataforma === "ficheiro" && (
+        <div>
+          <span className={rotulo}>Fotos</span>
+          <div className="flex flex-wrap gap-2">
+            {p.imagens.map((u) => (
+              <div key={u} className="relative">
+                <img src={u} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-16 w-16 rounded-[5px] border border-[#EFE7DC] bg-white object-contain" />
+                <button type="button" aria-label="Tirar esta foto" onClick={() => tirarFoto(u)} className="absolute -right-1.5 -top-1.5 rounded-full bg-[#2B1A10] p-0.5 text-white">
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            ))}
+            <label className="flex h-16 w-16 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[5px] border border-dashed border-[#2B1A10] bg-white text-[10px] font-bold text-[#2B1A10]">
+              {aEnviar ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />} Juntar
+              <input type="file" accept="image/*" multiple className="hidden" disabled={aEnviar}
+                onChange={(e) => { juntarFotos([...(e.target.files ?? [])]); e.target.value = ""; }} />
+            </label>
+          </div>
+        </div>
+      )}
       <label className="block">
         <span className={rotulo}>Nome do produto</span>
         <input className={caixa} value={titulo} onChange={(e) => setTitulo(e.target.value)} />
@@ -61,7 +106,7 @@ const Editar = ({ p, loja, categorias, fechar, guardar }: {
         {proprio && (
           <button type="button" className={`${botao} border border-[#E5DACB] text-[#7A6A5B]`}
             onClick={() => guardar({ titulo_meu: null, preco_meu: null, categoria_minha: null, descricao_minha: null }).then(fechar)}>
-            Voltar ao do site
+            {loja.plataforma === "ficheiro" ? "Voltar ao do ficheiro" : "Voltar ao do site"}
           </button>
         )}
         <button type="button" className={`${botao} text-[#7A6A5B]`} onClick={fechar}>Cancelar</button>
@@ -128,7 +173,9 @@ const Produtos = ({ loja, categorias }: { loja: LojaImportada; categorias: Categ
               <div className="flex items-center gap-2">
                 <input type="checkbox" aria-label={`Incluir ${p.titulo}`} checked={p.escolhido} className="h-4 w-4 accent-[#F26A1B]"
                   onChange={(e) => guardar(p.id, { escolhido: e.target.checked })} />
-                <img src={p.miniatura || p.imagens[0]} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-11 w-11 shrink-0 rounded-[5px] border border-[#F3ECE2] bg-white object-contain" />
+                {p.miniatura || p.imagens[0]
+                  ? <img src={p.miniatura || p.imagens[0]} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-11 w-11 shrink-0 rounded-[5px] border border-[#F3ECE2] bg-white object-contain" />
+                  : <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[5px] border border-dashed border-[#E5DACB] text-center text-[9px] font-bold text-[#B4530A]">Sem foto</span>}
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[12.5px] text-[#2B1A10]">{p.titulo_meu || p.titulo}</p>
                   <p className="text-[11.5px] text-[#7A6A5B]">
@@ -137,7 +184,7 @@ const Produtos = ({ loja, categorias }: { loja: LojaImportada; categorias: Categ
                   <p className="truncate text-[11px] text-[#7A6A5B]">
                     {resumoOpcoes(p.variantes) && <b className="font-bold">{resumoOpcoes(p.variantes)} · </b>}
                     {categoria ?? "Sem categoria"}
-                    {p.removido ? <span className="text-[#C62828]"> · já não existe na loja</span> : !p.disponivel && <span className="text-[#C62828]"> · esgotado</span>}
+                    {p.removido ? <span className="text-[#C62828]"> · {loja.plataforma === "ficheiro" ? "não veio no último ficheiro" : "já não existe na loja"}</span> : !p.disponivel && <span className="text-[#C62828]"> · esgotado</span>}
                   </p>
                 </div>
                 <button type="button" aria-label={`Editar ${p.titulo}`} onClick={() => setAEditar(aEditar === p.id ? null : p.id)}
