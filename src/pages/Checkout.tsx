@@ -149,7 +149,10 @@ const Checkout = () => {
   useEffect(() => {
     if (!user) return;
     if (step === "success") limparCompra(user.id);
-    else marcarCompra(user.id, { passo: step, solo: soloProduct as any, selecao: isSelectionCheckout });
+    else marcarCompra(user.id, {
+      passo: step, solo: soloProduct as any, selecao: isSelectionCheckout,
+      itens: isSelectionCheckout ? selectedCartItems!.map((i) => i.id) : undefined,
+    });
   }, [user?.id, step]);
   const voltar = () => {
     if (step === "success") navigate("/");

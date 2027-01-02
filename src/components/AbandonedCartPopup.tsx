@@ -37,7 +37,7 @@ interface Artigo { id: string; nome: string; preco: number; antigo?: number | nu
 
 const AbandonedCartPopup = () => {
   const { user } = useAuth();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const autorizou = !!useEscolhas()?.marketing;
   const { data: carrinho = [] } = useCart();
@@ -48,6 +48,26 @@ const AbandonedCartPopup = () => {
 
   const compra: CompraPendente | null = user ? lerCompra(user.id) : null;
   const solo = compra?.solo;
+
+  // Só no site de teste: ?ver-aviso mostra o aviso na hora, para o poder ver.
+  const demo = new URLSearchParams(search).has("ver-aviso") && /^(teste\.|localhost$|127\.)/.test(window.location.hostname);
+  const { data: exemplo } = useQuery({
+    queryKey: ["compra_pendente_exemplo"],
+    enabled: demo,
+    queryFn: async () => {
+      const { data } = await supabase.from("products")
+        .select("id, title, price, old_price, image_url, product_media(url, is_cover)")
+        .order("created_at", { ascending: false }).limit(3);
+      return (data || []).map((p: any) => ({
+        id: p.id, quantity: 1,
+        products: { ...p, cover_url: p.product_media?.find((m: any) => m.is_cover)?.url || p.product_media?.[0]?.url },
+      }));
+    },
+  });
+
+  // Quem marcou só parte do carrinho volta a ver (e a pagar) só essa parte.
+  const escolhidos = compra?.itens ? (carrinho as any[]).filter((i) => compra.itens!.includes(i.id) && !i.faltaOpcao) : [];
+  const doCarrinho: any[] = escolhidos.length ? escolhidos : (carrinho as any[]);
 
   // "Comprar agora" não passa pelo carrinho: vai buscar esse produto.
   const { data: avulso } = useQuery({
@@ -64,7 +84,7 @@ const AbandonedCartPopup = () => {
 
   const artigos: Artigo[] = (solo
     ? (avulso ? [{ id: solo.productId, quantity: solo.quantity, products: avulso }] : [])
-    : (carrinho as any[])
+    : doCarrinho.length || !demo ? doCarrinho : exemplo || []
   ).filter((i: any) => i.products).map((i: any) => ({
     id: i.id,
     nome: i.products.title,
@@ -81,7 +101,11 @@ const AbandonedCartPopup = () => {
   const poupa = artigos.reduce((n, a) => n + (a.antigo && a.antigo > a.preco ? (a.antigo - a.preco) * a.qtd : 0), 0);
   const falta = threshold ? Math.max(0, threshold - total) : 0;
 
-  const permitido = autorizou && !!user && artigos.length > 0 && !FORA.some((r) => r.test(pathname));
+  const permitido = artigos.length > 0 && (demo || (autorizou && !!user && !FORA.some((r) => r.test(pathname))));
+
+  useEffect(() => {
+    if (demo && permitido) setModo("cartao");
+  }, [demo, permitido]);
 
   const fechadoEm = () => Number(localStorage.getItem(`${FECHADO_KEY}:${user?.id}`) || 0);
   const podeMostrar = () => {
@@ -118,21 +142,24 @@ const AbandonedCartPopup = () => {
 
   if (modo === "nada" || !permitido) return null;
 
-  const passo = compra?.passo;
+  const passo: Passo | undefined = compra?.passo ?? (demo ? "address" : undefined);
   const etapa = passo ? INDICE[passo] : 0;
   const titulo = TITULO[passo ?? "carrinho"];
 
   const fechar = () => {
-    localStorage.setItem(`${FECHADO_KEY}:${user!.id}`, String(Date.now()));
     setModo("nada");
+    if (demo) navigate(pathname, { replace: true });
+    else localStorage.setItem(`${FECHADO_KEY}:${user!.id}`, String(Date.now()));
   };
   const terminar = () => {
     fechar();
-    if (!compra) navigate("/carrinho");
+    if (demo || !compra) navigate("/carrinho");
     else if (compra.solo) navigate("/checkout", { state: { soloProduct: compra.solo } });
-    else navigate(compra.selecao ? "/carrinho" : "/checkout");
+    else if (!compra.selecao) navigate("/checkout");
+    else if (escolhidos.length) navigate("/checkout", { state: { selectedCartItems: escolhidos } });
+    else navigate("/carrinho");
   };
-  const verCarrinho = () => { fechar(); if (compra?.solo) limparCompra(user!.id); navigate("/carrinho"); };
+  const verCarrinho = () => { fechar(); if (compra?.solo && user) limparCompra(user.id); navigate("/carrinho"); };
 
   const estilo = (
     <style>{`

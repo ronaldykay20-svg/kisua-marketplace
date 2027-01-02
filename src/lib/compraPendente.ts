@@ -6,6 +6,7 @@ export interface CompraPendente {
   t: number;
   solo?: { productId: string; variantId?: string | null; quantity: number } & Record<string, unknown>;
   selecao?: boolean;
+  itens?: string[]; // o que estava marcado no carrinho
 }
 
 const chave = (userId: string) => `zg_compra_passo:${userId}`;
