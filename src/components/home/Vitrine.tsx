@@ -137,7 +137,7 @@ const HeroMovel = ({ porDep, products, cats }: { porDep: Map<string, P[]>; produ
         {SLIDES.map((s, n) => {
           const base = s.dep ? porDep.get(s.dep) || [] : s.id === "promocoes" ? products : [];
           // Enquanto não chegam, ficam dois espaços em branco (sem trocar à vista).
-          const cartoes = s.id === "vender" ? [] : banner || semBanner ? cartoesDe(s.id, banner, cats, base) : [null, null];
+          const cartoes = s.id === "vender" ? [] : banner || semBanner ? cartoesDe(s.id, banner, cats, base).filter(Boolean) : [null, null];
           const abrir = () => navigate(s.para);
           return (
             <div key={s.id} className="relative flex-shrink-0 w-full snap-start overflow-hidden h-[500px]" style={{ background: s.bg }}>

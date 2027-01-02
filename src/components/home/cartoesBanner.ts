@@ -37,6 +37,8 @@ const ORDEM = ["telemoveis", "calcado", "audio", "casacos-hoodies", "tv-projecca
   "t-shirts-camisas", "electrodomesticos", "malas-acessorios", "gaming", "casa", "smartwatches", "beleza-higiene",
   "cuidado-pessoal", "cozinha", "ferramentas", "relogios"];
 const lugar = (slug: string) => { const i = ORDEM.indexOf(slug); return i < 0 ? 99 : i; };
+// Categorias de outro departamento que também ficam bem num destaque.
+const VIZINHAS: Record<string, string[]> = { "dep-relogios": ["smartwatches"] };
 
 export function lerEscolhas(texto?: string | null): Escolhas {
   try {
@@ -117,14 +119,16 @@ export function cartoesDe(id: string, dados: DadosBanner | undefined, cats: Cat[
   const mae = cats.find((c) => c.slug === id && !c.parent_id);
   const filhas = cats.filter((c) => c.image_url && (promo ? ORDEM.includes(c.slug) : mae && c.parent_id === mae.id))
     .sort((a, b) => lugar(a.slug) - lugar(b.slug));
+  filhas.push(...cats.filter((c) => c.image_url && VIZINHAS[id]?.includes(c.slug)));
   if (mae?.image_url) filhas.push(mae);
   candidatos.push(...filhas.map((c) => deCategoria(c, false)));
 
-  const usados = new Set(fixos.filter(Boolean).map((c) => c!.id));
+  // Sem repetir o mesmo cartão nem a mesma imagem (há categorias com foto igual).
+  const usados = new Set(fixos.filter(Boolean).flatMap((c) => [c!.id, c!.img]));
   return fixos.map((c) => {
     if (c) return c;
-    const proximo = candidatos.find((x) => !usados.has(x.id));
-    if (proximo) usados.add(proximo.id);
+    const proximo = candidatos.find((x) => !usados.has(x.id) && !usados.has(x.img));
+    if (proximo) { usados.add(proximo.id); usados.add(proximo.img); }
     return proximo || null;
   });
 }
