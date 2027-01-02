@@ -282,7 +282,7 @@ const Historias = ({ lojas, products, className = "", soDestas = false }: { loja
 
   return (
     <section aria-label="Histórias das lojas" className={className}>
-      <div className="flex gap-2.5 md:gap-4 overflow-x-auto scrollbar-hide -mx-3 px-3 md:mx-0 md:px-0 py-1">
+      <div className="flex gap-2.5 md:gap-4 md:justify-between overflow-x-auto scrollbar-hide -mx-3 px-3 md:mx-0 md:px-0 py-1">
         <button onClick={publicar} className="flex-shrink-0 w-[72px] md:w-[92px] flex flex-col items-center">
           <span className="flex w-[66px] h-[66px] md:w-[84px] md:h-[84px] rounded-full border-2 border-dashed border-[#F97316] bg-[#FFF6E9] items-center justify-center">
             <Plus className="w-6 h-6 text-[#F97316]" />

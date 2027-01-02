@@ -264,7 +264,7 @@ const DesktopLayout = () => {
   const temLateral = [101, 102, 103].some((n) => occupiedSlots.has(n));
 
   return (
-    <div className="max-w-[1600px] mx-auto px-4 lg:px-8">
+    <div className="max-w-[1920px] mx-auto px-4 lg:px-6">
       <Vitrine />
       <LiveActivityTicker />
       {/* Acima da dobra — o slot 301 é o hero, prioridade máxima (LCP) */}

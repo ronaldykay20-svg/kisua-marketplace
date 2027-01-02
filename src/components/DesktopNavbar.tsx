@@ -168,7 +168,7 @@ const DesktopNavbar = () => {
     <header className="hidden md:block sticky top-0 z-50 w-full bg-white" style={{ boxShadow: "0 2px 12px rgba(43,26,16,0.10)" }}>
       {aberto && <div aria-hidden className="fixed inset-0" onClick={() => setAberto("")} />}
 
-      <div className="relative max-w-[1600px] mx-auto px-4 lg:px-8 h-[68px] flex items-center gap-3 lg:gap-7">
+      <div className="relative max-w-[1920px] mx-auto px-4 lg:px-6 h-[68px] flex items-center gap-3 lg:gap-7">
         <Link to="/" aria-label="Zangu Shopping — início" className="flex-shrink-0">
           <img src={logoUrl || zanguLogo} alt="Zangu" className="h-9 lg:h-11 w-auto max-w-[170px] object-contain" />
         </Link>
@@ -273,7 +273,7 @@ const DesktopNavbar = () => {
       <div className="relative text-white" style={{ background: INK }}>
         {/* Na página de produto, as abas com o preço entram aqui ao descer */}
         <div id="zg-barra-extra" className="absolute inset-0 z-[1] empty:hidden" />
-        <div className="max-w-[1600px] mx-auto px-4 lg:px-8 h-11 flex items-center gap-2 text-[13.5px] font-semibold">
+        <div className="max-w-[1920px] mx-auto px-4 lg:px-6 h-11 flex items-center gap-2 text-[13.5px] font-semibold">
           <button type="button" onClick={() => alternar("cat")} aria-expanded={aberto === "cat"}
             className="relative flex items-center gap-2 h-full px-3 -ml-3 flex-shrink-0 hover:bg-white/10">
             <LayoutGrid className="w-4 h-4" /> Todas as categorias
@@ -303,7 +303,7 @@ const DesktopNavbar = () => {
 
       {aberto === "cat" && (
         <div className="absolute left-0 right-0 top-full bg-white border-t border-[#EADFD0] shadow-2xl">
-          <div className="max-w-[1600px] mx-auto px-4 lg:px-8 py-6 grid grid-cols-3 lg:grid-cols-6 gap-6 max-h-[calc(100vh-130px)] overflow-y-auto">
+          <div className="max-w-[1920px] mx-auto px-4 lg:px-6 py-6 grid grid-cols-3 lg:grid-cols-6 gap-6 max-h-[calc(100vh-130px)] overflow-y-auto">
             {colunas.map(({ d, filhas }) => (
               <div key={d.slug} className="min-w-0">
                 <button onClick={() => ir(`/departamento/${d.slug}`)} className="text-[15px] font-extrabold text-left hover:underline" style={{ color: INK }}>{d.nome}</button>
@@ -316,7 +316,7 @@ const DesktopNavbar = () => {
             ))}
           </div>
           <div className="border-t border-[#EADFD0]">
-            <div className="max-w-[1600px] mx-auto px-4 lg:px-8 py-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[13.5px]" style={{ color: "#5b4a3c" }}>
+            <div className="max-w-[1920px] mx-auto px-4 lg:px-6 py-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[13.5px]" style={{ color: "#5b4a3c" }}>
               {outras.map((c: any) => <button key={c.id} onClick={() => ir(caminhoCat(c))} className="hover:underline">{c.name}</button>)}
               <button onClick={() => ir("/seja-fornecedor")} className="hover:underline">Seja fornecedor</button>
               <button onClick={() => ir("/categorias")} className="ml-auto font-bold hover:underline" style={{ color: FLAME }}>Ver todas as categorias →</button>

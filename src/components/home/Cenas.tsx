@@ -13,13 +13,13 @@ export interface Cena {
 
 const VEIOS = "repeating-linear-gradient(91deg, rgba(255,255,255,0.09) 0 2px, transparent 2px 13px, rgba(0,0,0,0.07) 13px 15px, transparent 15px 37px)";
 
-export const Banner = ({ c }: { c: Cena }) => {
+export const Banner = ({ c, alto }: { c: Cena; alto?: boolean }) => {
   const navigate = useNavigate();
   const [aberto, setAberto] = useState<number | null>(null);
   const cor = c.claro ? "#14285c" : "#ffffff";
   const escolhido = aberto === null ? undefined : c.pecas?.[aberto];
   return (
-    <div onClick={() => navigate(c.para)} className="relative w-full h-[300px] md:h-[340px] rounded-lg overflow-hidden text-left cursor-pointer" style={{ background: c.parede }}>
+    <div onClick={() => navigate(c.para)} className={`relative w-full rounded-lg overflow-hidden text-left cursor-pointer ${alto ? "h-full min-h-[520px]" : "h-[300px] md:h-[340px]"}`} style={{ background: c.parede }}>
       {c.azulejo && <span aria-hidden className="absolute inset-0 opacity-25" style={{ backgroundImage: "linear-gradient(#fff 1.5px, transparent 1.5px), linear-gradient(90deg,#fff 1.5px, transparent 1.5px)", backgroundSize: "46px 46px" }} />}
       <span aria-hidden className="absolute inset-x-0 bottom-0 h-[31%]" style={{ background: `${VEIOS}, ${c.mesa}`, boxShadow: "0 -1px 0 rgba(255,255,255,0.35), inset 0 10px 14px -8px rgba(0,0,0,0.35)" }} />
       <span className="relative z-10 block p-4 md:p-8" style={{ color: cor }}>
@@ -27,7 +27,7 @@ export const Banner = ({ c }: { c: Cena }) => {
         <button onClick={(e) => { e.stopPropagation(); navigate(c.para); }} className="mt-2 text-[14.5px] font-semibold underline underline-offset-4">Comprar agora</button>
         {!!c.pecas?.some(Boolean) && <span className="block mt-1 text-[12px] opacity-85">Toca num + para ver o preço</span>}
       </span>
-      <span className="absolute right-2 md:right-10 bottom-[9%] w-[68%] md:w-[55%] h-[52%] md:h-[74%] flex items-end justify-end">
+      <span className={`absolute bottom-[9%] flex items-end ${alto ? "left-6 right-6 h-[46%] justify-center" : "right-2 md:right-10 w-[68%] md:w-[55%] h-[52%] md:h-[74%] justify-end"}`}>
         {c.imgs.map((im, k) => (
           <span key={im} className="relative min-w-0 block" style={{ width: k === 0 ? "46%" : "32%", height: k === 0 ? "100%" : "78%", marginLeft: k ? "-3%" : 0, zIndex: k === 0 ? 2 : 1 }}>
             <img src={recorte(im)} alt="" loading="lazy" draggable={false} className="w-full h-full object-contain object-bottom drop-shadow-[0_10px_8px_rgba(0,0,0,0.38)]" />

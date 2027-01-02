@@ -6,6 +6,7 @@ import Estendal, { tomDe } from "@/components/home/Estendal";
 import QuandoPerto from "@/components/home/QuandoPerto";
 import VideoVendedor from "@/components/home/VideoVendedor";
 import Montras from "@/components/home/Montras";
+import MontraViva from "@/components/home/MontraViva";
 import Blocos from "@/components/home/Blocos";
 import { Banner } from "@/components/home/Cenas";
 import Bolso from "@/components/home/Bolso";
@@ -47,7 +48,7 @@ const SLIDES = [
   { id: "vender", dep: null, para: "/criar-loja", kicker: "Para quem vende", bg: "linear-gradient(120deg,#0f3a2a,#1f9360)", title: "Abre a tua loja no Zangu", cta: "Abrir loja", imgs: ["camara-canon-eos-com-lente", "sapatos-pretos-classicos", "headset-gamer-rgb"] },
 ];
 
-const Destaque = ({ alto }: { alto?: boolean }) => {
+const Destaque = () => {
   const navigate = useNavigate();
   const ref = useRef<HTMLDivElement>(null);
   const arrasto = useArrasto<HTMLDivElement>();
@@ -79,7 +80,7 @@ const Destaque = ({ alto }: { alto?: boolean }) => {
             <button
               key={s.id}
               onClick={() => navigate(s.para)}
-              className={`relative flex-shrink-0 w-full snap-start overflow-hidden text-left h-[330px] ${alto ? "md:h-[420px]" : "md:h-[360px]"} flex flex-col items-start justify-start`}
+              className="relative flex-shrink-0 w-full snap-start overflow-hidden text-left h-[330px] md:h-[360px] flex flex-col items-start justify-start"
               style={{ background: s.bg }}
             >
               <div className="relative z-10 p-5 md:py-10 md:pl-12 md:pr-4 md:w-[46%] md:h-full md:flex md:flex-col md:justify-center">
@@ -92,7 +93,7 @@ const Destaque = ({ alto }: { alto?: boolean }) => {
               <div className="absolute inset-x-3 bottom-3 h-[138px] md:inset-x-auto md:right-10 md:bottom-0 md:top-0 md:h-auto md:w-[52%] flex items-end md:items-center justify-center gap-3 md:gap-6">
                 {s.imgs.map((im, k) => (
                   <img key={im} src={recorte(im)} alt="" loading={n === 0 ? "eager" : "lazy"} {...(n === 0 ? { fetchpriority: "high" } : {})}
-                    className={`min-w-0 object-contain max-h-full ${alto ? "md:max-h-[300px]" : "md:max-h-[250px]"}`}
+                    className="min-w-0 object-contain max-h-full md:max-h-[250px]"
                     style={{ width: k === 0 ? "42%" : "29%", height: "100%" }} />
                 ))}
               </div>
@@ -102,40 +103,12 @@ const Destaque = ({ alto }: { alto?: boolean }) => {
       </div>
       <button aria-label="Anterior" onClick={() => ir(i - 1)} className="hidden md:flex absolute right-[68px] bottom-[46px] w-11 h-11 rounded-full bg-white/90 items-center justify-center"><ChevronLeft className="w-5 h-5" /></button>
       <button aria-label="Seguinte" onClick={() => ir(i + 1)} className="hidden md:flex absolute right-4 bottom-[46px] w-11 h-11 rounded-full bg-white/90 items-center justify-center"><ChevronRight className="w-5 h-5" /></button>
-      <div className={`flex justify-center gap-1.5 ${alto ? "absolute inset-x-0 bottom-2" : "mt-2.5"}`}>
+      <div className="flex justify-center gap-1.5 mt-2.5">
         {SLIDES.map((s, n) => (
           <button key={s.id} aria-label={`Ver destaque ${n + 1}`} onClick={() => ir(n)} className="py-1.5">
             <span className="block h-1.5 rounded-full transition-all duration-300" style={{ width: n === i ? 22 : 7, background: n === i ? FLAME : "#dccfc0" }} />
           </button>
         ))}
-      </div>
-    </div>
-  );
-};
-
-// ── Ao lado do destaque, só no computador: a maior oferta e a pesquisa por foto
-const LadoDestaque = ({ oferta }: { oferta?: P }) => {
-  const navigate = useNavigate();
-  return (
-    <div className={`hidden xl:grid gap-4 h-[420px] ${oferta ? "grid-rows-[1.35fr_1fr]" : ""}`}>
-      {oferta && (
-        <button onClick={() => navigate(`/produto/${oferta.id}`)} className="group relative flex items-center gap-3 rounded-2xl p-5 text-left overflow-hidden" style={{ background: "linear-gradient(150deg,#FFF0C2,#FFD9A8)" }}>
-          <span className="flex-1 min-w-0">
-            <span className="inline-block px-2 py-1 rounded-[4px] bg-[#E62E3C] text-white text-[12px] font-extrabold">-{oferta.discount_percent}%</span>
-            <span className="block mt-2 text-[20px] font-extrabold leading-tight text-[#2B1A10]" style={display}>A maior descida de preço</span>
-            <span className="block mt-1.5 text-[13px] text-[#5b4a3c] line-clamp-2">{oferta.title}</span>
-            <span className="block mt-2 text-[22px] font-extrabold text-[#14100c] whitespace-nowrap">{kz(oferta.price)}</span>
-            {!!oferta.old_price && <span className="block text-[13px] text-gray-500 line-through">{kz(oferta.old_price)}</span>}
-          </span>
-          <img src={oferta.image_url || "/placeholder.svg"} alt="" className="w-[130px] h-[150px] object-contain mix-blend-multiply transition-transform duration-300 group-hover:scale-105" />
-        </button>
-      )}
-      <div className="rounded-2xl p-5 flex flex-col justify-center text-white" style={{ background: "#2B1A10" }}>
-        <span className="text-[20px] font-extrabold leading-tight" style={display}>Viste e não sabes o nome?</span>
-        <span className="mt-1 text-[13px] text-white/75">Envia a fotografia e o Zangu procura o produto.</span>
-        <BotaoFoto className="mt-3 w-fit inline-flex items-center gap-2 h-10 px-4 rounded-[4px] text-[13.5px] font-bold bg-[#E8531F] text-white">
-          <Camera className="w-4 h-4" /> Procurar por foto
-        </BotaoFoto>
       </div>
     </div>
   );
@@ -218,8 +191,22 @@ const VANTAGENS = [
   { img: suporteImg, fundo: "#FEF8F1", t: "Central de ajuda", s: "Tira as tuas dúvidas", para: "/ajuda", soPc: true },
 ];
 
-const Vantagens = ({ className = "" }: { className?: string }) => {
+const Vantagens = ({ className = "", fino = false }: { className?: string; fino?: boolean }) => {
   const navigate = useNavigate();
+  // No computador é uma tira baixa, para o espaço ficar para os produtos
+  if (fino) return (
+    <div className={`grid grid-cols-4 rounded-[8px] border border-[#F1E3CF] bg-[#FFF8EC] divide-x divide-[#F1E3CF] ${className}`}>
+      {VANTAGENS.map((v) => (
+        <button key={v.t} onClick={() => navigate(v.para)} className="flex items-center justify-center gap-3 h-[68px] px-3 text-left hover:bg-[#FFF1D9] transition-colors">
+          <img src={v.img} alt="" draggable={false} className="w-[64px] h-[54px] object-contain mix-blend-multiply flex-shrink-0" />
+          <span className="min-w-0">
+            <span className="block text-[14.5px] font-extrabold leading-tight truncate" style={{ color: BROWN }}>{v.t}</span>
+            <span className="block text-[12.5px] leading-tight text-[#75665a] truncate">{v.s}</span>
+          </span>
+        </button>
+      ))}
+    </div>
+  );
   return (
     <div className={`grid-cols-2 md:grid-cols-4 gap-2 md:gap-3 ${className}`}>
       {VANTAGENS.map((v) => (
@@ -354,9 +341,31 @@ const variar = (items: P[], n: number) => {
   return out;
 };
 
+// No computador o tema ocupa o ecrã em duas metades: a cena de um lado e os
+// produtos do outro, trocando de lado de tema para tema.
+const TemaDividido = ({ t, trocado }: { t: (typeof TEMAS)[number] & { itens: P[]; pecas: (P | undefined)[]; desde: number }; trocado: boolean }) => {
+  const navigate = useNavigate();
+  const [medir, cols] = useColunas(180, 16);
+  const n = cols || 4;
+  const quantos = t.itens.length >= n * 2 ? n * 2 : Math.min(n, t.itens.length);
+  return (
+    <div className={`grid gap-6 ${trocado ? "grid-cols-[minmax(0,7fr)_minmax(0,5fr)]" : "grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"}`}>
+      <div className={`min-w-0 ${trocado ? "order-2" : ""}`}><Banner c={t} alto /></div>
+      <div className="min-w-0">
+        <Titulo sub={t.s} onMore={() => navigate(t.para)}>{t.h}</Titulo>
+        <div ref={medir} className="grid gap-x-4 gap-y-5" style={{ gridTemplateColumns: `repeat(${Math.min(n, quantos)}, minmax(0, 1fr))`, "--w": "100%" } as React.CSSProperties}>
+          {t.itens.slice(0, quantos).map((p) => <Cartao key={p.id} p={p} />)}
+        </div>
+      </div>
+    </div>
+  );
+};
+
 const Vitrine = () => {
   const navigate = useNavigate();
-  const movel = useDeviceLayout() === "mobile";
+  const aparelho = useDeviceLayout();
+  const movel = aparelho === "mobile";
+  const pc = aparelho === "desktop";
   const { data, isError, refetch } = useVitrine();
   const { products = [], cats = [], lojas = [], todas = [] } = data || {};
   const [vistosIds] = useState(getViewedProducts);
@@ -425,11 +434,15 @@ const Vitrine = () => {
   const tema = (t: (typeof v.temas)[number]) => (
     <QuandoPerto key={t.id} id={`tema-${t.id}`} altura={640}>
       <section className="mt-6 md:mt-10">
-        <Banner c={t} />
-        <div className="mt-4">
-          <Titulo sub={t.s} onMore={() => navigate(t.para)}>{t.h}</Titulo>
-          {fila(t.itens)}
-        </div>
+        {pc ? <TemaDividido t={t} trocado={v.temas.indexOf(t) % 2 === 1} /> : (
+          <>
+            <Banner c={t} />
+            <div className="mt-4">
+              <Titulo sub={t.s} onMore={() => navigate(t.para)}>{t.h}</Titulo>
+              {fila(t.itens)}
+            </div>
+          </>
+        )}
       </section>
     </QuandoPerto>
   );
@@ -455,13 +468,8 @@ const Vitrine = () => {
         <span aria-hidden className="h-[3px] flex-1 min-w-[12px] rounded-full bg-[#F97316]" />
       </p>
 
-      {!movel && (
-        <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_360px] xl:gap-4">
-          <div className="min-w-0"><Destaque alto /></div>
-          <LadoDestaque oferta={v.ofertas[0]} />
-        </div>
-      )}
-      {!movel && <Vantagens className="grid mt-4" />}
+      {pc ? (data ? <MontraViva porDep={v.porDep} products={products} ofertas={v.ofertas} /> : <div className="h-[560px] rounded-[10px] bg-[#f4ede4]" />) : !movel && <Destaque />}
+      {!movel && <Vantagens fino={pc} className={pc ? "mt-4" : "grid mt-4"} />}
       {!movel && <Historias lojas={lojas} products={products} className="mt-4" />}
       {!movel && <FaixaOfertas items={v.ofertas} className="mt-3" />}
 

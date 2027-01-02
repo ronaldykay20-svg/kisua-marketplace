@@ -19,6 +19,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import VideoPagina from "@/components/VideoPagina";
 import {
   ChevronLeft, ChevronRight, ShieldCheck, Star,
   Play, TrendingUp, Users, Gavel, Clock
@@ -51,7 +52,7 @@ const useCountdown = (endDate: string | null) => {
 const BannerAd = ({ ad }: { ad: any }) => {
   const isVideo = ad.media_type === "video";
   const inner = isVideo ? (
-    <video src={ad.media_url} className="w-full h-full object-cover" autoPlay muted loop playsInline />
+    <VideoPagina src={ad.media_url} className="w-full h-full object-cover" />
   ) : (
     <img src={ad.media_url} alt={ad.title || "Anúncio"} className="w-full h-full object-cover" />
   );

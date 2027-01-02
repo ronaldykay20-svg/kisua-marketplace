@@ -58,6 +58,7 @@ import badgeDevolucaoImg from "@/assets/product-badges/devolucao.webp";
 import payTelemovelImg from "@/assets/payment-methods/telemovel.webp";
 import payMulticaixaImg from "@/assets/payment-methods/multicaixa.webp";
 import payEntregaImg from "@/assets/payment-methods/entrega_pgto.webp";
+import VideoPagina from "@/components/VideoPagina";
 
 // ─── Kisua Design Tokens ─────────────────────────────────────────────────────
 // Identidade própria do Kisua: "Ink" (petróleo profundo, inspirado na baía de
@@ -562,7 +563,7 @@ const DesktopAd = ({ ad, className = "" }: { ad?: any; className?: string }) => 
       <p className="text-[10px] text-right text-gray-400 uppercase tracking-wide">Publicidade</p>
       <a href={ad.destination_url || "/ajuda"} {...(ad.destination_url ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="block flex-1 min-h-[220px] rounded-md overflow-hidden">
         {ad.media_type === "video"
-          ? <video src={ad.media_url} autoPlay muted loop playsInline className="w-full h-full object-cover" />
+          ? <VideoPagina src={ad.media_url} className="w-full h-full object-cover" />
           : <img src={ad.media_url} alt={ad.title || "Anúncio"} loading="lazy" className="w-full h-full object-cover" />}
       </a>
     </div>
@@ -2461,7 +2462,7 @@ const ProductDetail = () => {
                 <div className="rounded-xl overflow-hidden border border-gray-200 md:max-w-lg">
                   {ad.media_url ? (
                     <div className="relative">
-                      {ad.media_type === "video" ? <video src={ad.media_url} className="w-full object-cover max-h-36" autoPlay muted loop playsInline /> : <img src={ad.media_url} alt={ad.title || ""} className="w-full object-cover max-h-36" />}
+                      {ad.media_type === "video" ? <VideoPagina src={ad.media_url} className="w-full object-cover max-h-36" /> : <img src={ad.media_url} alt={ad.title || ""} className="w-full object-cover max-h-36" />}
                       {ad.title && <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/60 to-transparent px-3 py-2"><p className="text-white text-xs font-bold truncate">{ad.title}</p></div>}
                       <span className="absolute top-2 right-2 text-[10px] font-bold text-white/80 bg-black/40 px-1.5 py-0.5 rounded-[3px]">Patrocinado</span>
                     </div>
@@ -2619,7 +2620,7 @@ const ProductDetail = () => {
 const SideBannerContent = ({ ad }: { ad: any }) => (
   <div className="rounded-xl overflow-hidden relative" style={{ aspectRatio: "1/1", maxWidth: 160 }}>
     {ad.media_type === "video"
-      ? <video src={ad.media_url} className="w-full h-full object-cover" autoPlay muted loop playsInline />
+      ? <VideoPagina src={ad.media_url} className="w-full h-full object-cover" />
       : <img src={ad.media_url} alt={ad.title || "Anúncio"} className="w-full h-full object-cover" />}
     {ad.title && (
       <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/60 to-transparent px-2 py-1.5">

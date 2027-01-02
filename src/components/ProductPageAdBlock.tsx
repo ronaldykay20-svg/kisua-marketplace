@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { ChevronLeft, ChevronRight, Store, Building2, ShoppingBag, Gavel, TrendingDown, ExternalLink, ShieldCheck, MapPin, Star } from "lucide-react";
+import VideoPagina from "@/components/VideoPagina";
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
 type AdType = "video" | "image" | "seller" | "company" | "product" | "auction" | "auction_ended";
@@ -16,7 +17,7 @@ const AdSlide = ({ ad, navigate }: { ad: any; navigate: any }) => {
     return (
       <div className="relative w-full h-full">
         {type === "video" && ad.media_url
-          ? <video src={ad.media_url} autoPlay muted loop playsInline className="w-full h-full object-cover" />
+          ? <VideoPagina src={ad.media_url} className="w-full h-full object-cover" />
           : <img src={ad.media_url} alt={ad.title} className="w-full h-full object-cover" />
         }
         <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />

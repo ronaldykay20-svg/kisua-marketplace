@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { kz, semExemplo } from "@/components/home/dados";
 import { useComprar } from "@/components/home/Cartao";
 import { useColunas } from "@/hooks/useColunas";
+import { videoSozinho } from "@/lib/movimento";
 
 // ─────────────────────────────────────────────────────────────────────────
 // História em vídeo de um vendedor, em grande, numa moldura, com o produto
@@ -51,9 +52,10 @@ const Bloco = ({ h }: { h: Historia }) => {
   const [aCorrer, setACorrer] = useState(false);
   const [mudo, setMudo] = useState(true);
 
-  // Sem arranque automático se o telemóvel pede para poupar dados ou menos
-  // movimento, ou se o vídeo vem do Supabase (aí só gasta quando se toca).
+  // No telemóvel o vídeo nunca arranca sozinho. No computador também não, se
+  // se pede para poupar dados ou menos movimento, ou se vem do Supabase.
   const [auto] = useState(() =>
+    videoSozinho() &&
     !(navigator as any).connection?.saveData &&
     !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
     !h.image_url.includes(".supabase."));

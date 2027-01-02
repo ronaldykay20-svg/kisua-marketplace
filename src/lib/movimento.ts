@@ -33,3 +33,7 @@ export function voarParaCarrinho(origem: HTMLImageElement | null | undefined) {
     destino.animate([{ transform: "scale(1)" }, { transform: "scale(1.45)" }, { transform: "scale(1)" }], { duration: 320, easing: "ease-out" });
   };
 }
+
+// Nos telemóveis nenhum vídeo da página arranca sozinho: só quando se toca.
+export const videoSozinho = () =>
+  typeof window.matchMedia === "function" && !window.matchMedia("(max-width: 767px), (pointer: coarse)").matches;
