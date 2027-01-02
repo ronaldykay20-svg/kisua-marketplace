@@ -1,15 +1,14 @@
 // WiPay em MODO SIMULADO — só publicada na base de teste.
 //   POST /wipay               (cliente com sessão) { order_id } → { url } da página de pagamento
 //   POST /wipay/confirmacao   (WiPay) resultado assinado do pagamento
-// As chaves (WIPAY_CLIENT_ID e WIPAY_CLIENT_SECRET) ficam só nos segredos do Supabase.
+//   GET|POST /wipay/chaves    (administrador) janela do painel onde se colam as chaves
+// As chaves vêm da janela do painel (tabela que só o servidor lê) ou dos segredos do Supabase.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const API = "https://api.wipay.ao/v1";
 const SITE = "https://teste.zangushopping.com";
 const BASE = Deno.env.get("SUPABASE_URL")!;
-const CLIENTE = Deno.env.get("WIPAY_CLIENT_ID")?.trim() ?? "";
-const SEGREDO = Deno.env.get("WIPAY_CLIENT_SECRET")?.trim() ?? "";
 const db = createClient(BASE, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 
 const cors = {
@@ -24,12 +23,22 @@ class Falha extends Error {
   constructor(mensagem: string, public status = 400) { super(mensagem); }
 }
 
-async function pedirToken(scope: "payment" | "signature") {
-  if (!CLIENTE || !SEGREDO) throw new Falha("Faltam as chaves da WiPay no Supabase.", 503);
+type Chaves = { cliente: string; segredo: string };
+
+async function lerChaves(): Promise<Chaves | null> {
+  const { data } = await db.from("wipay_chaves").select("client_id, client_secret").eq("id", 1).maybeSingle();
+  if (data) return { cliente: data.client_id, segredo: data.client_secret };
+  const cliente = Deno.env.get("WIPAY_CLIENT_ID")?.trim(), segredo = Deno.env.get("WIPAY_CLIENT_SECRET")?.trim();
+  return cliente && segredo ? { cliente, segredo } : null;
+}
+
+async function pedirToken(scope: "payment" | "signature", outras?: Chaves) {
+  const c = outras ?? await lerChaves();
+  if (!c) throw new Falha("Faltam as chaves da WiPay.", 503);
   const r = await fetch(`${API}/credentials/token`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify({ grant_type: "client_credentials", client_id: CLIENTE, client_secret: SEGREDO, scope }),
+    body: JSON.stringify({ grant_type: "client_credentials", client_id: c.cliente, client_secret: c.segredo, scope }),
   });
   if (!r.ok) {
     console.error("wipay token", scope, r.status, (await r.text()).slice(0, 300));
@@ -151,6 +160,32 @@ async function confirmar(req: Request) {
   return json({ ok: true });
 }
 
+async function quem(req: Request) {
+  const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+  const { data: { user } } = await db.auth.getUser(jwt);
+  if (!user) throw new Falha("Inicia sessão primeiro.", 401);
+  return user;
+}
+
+// Janela do painel: só o administrador guarda as chaves, e nunca são devolvidas
+async function chaves(req: Request) {
+  const user = await quem(req);
+  const { data: admin } = await db.from("user_roles").select("role").eq("user_id", user.id).eq("role", "admin").limit(1);
+  if (!admin?.length) throw new Falha("Só o administrador pode fazer isto.", 403);
+  if (req.method === "GET") return json({ guardadas: !!(await lerChaves()) });
+  if (req.method !== "POST") throw new Falha("Método não permitido.", 405);
+
+  const corpo = await req.json().catch(() => ({}));
+  const novas = { cliente: String(corpo.client_id ?? "").trim(), segredo: String(corpo.client_secret ?? "").trim() };
+  if (!/^wp_\S{1,200}$/.test(novas.cliente)) throw new Falha("O Client ID começa por wp_. Copia-o outra vez.");
+  if (!/^\S{1,500}$/.test(novas.segredo)) throw new Falha("Copia o Client secret outra vez, sem espaços.");
+  await pedirToken("payment", novas); // só guarda o que a WiPay aceitar
+  const { error } = await db.from("wipay_chaves").upsert({ id: 1, client_id: novas.cliente, client_secret: novas.segredo, updated_at: new Date().toISOString() });
+  if (error) { console.error("wipay chaves", error.message); throw new Falha("Não foi possível guardar.", 500); }
+  await db.from("wipay_segredos").delete().eq("tipo", "assinatura");
+  return json({ ok: true });
+}
+
 // Teste do servidor, só com uma chave temporária criada directamente na base
 async function autoteste(url: URL) {
   const { data } = await db.from("wipay_segredos").select("id").eq("tipo", "autoteste")
@@ -172,11 +207,10 @@ Deno.serve(async (req) => {
   try {
     if (req.method === "POST" && url.pathname.endsWith("/confirmacao")) return await confirmar(req);
     if (req.method === "GET" && url.searchParams.has("autoteste")) return await autoteste(url);
+    if (url.pathname.endsWith("/chaves")) return await chaves(req);
     if (req.method !== "POST") return json({ erro: "método não permitido" }, 405);
 
-    const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
-    const { data: { user } } = await db.auth.getUser(jwt);
-    if (!user) throw new Falha("Inicia sessão para pagar.", 401);
+    const user = await quem(req);
     const { order_id } = await req.json().catch(() => ({}));
     const { data: pedido } = await db.from("orders").select(colunas).eq("id", String(order_id ?? "")).maybeSingle();
     if (!pedido || pedido.user_id !== user.id) throw new Falha("Pedido não encontrado.", 404);

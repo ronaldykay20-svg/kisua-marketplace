@@ -30,3 +30,13 @@ create table if not exists public.wipay_segredos (
 );
 alter table public.wipay_segredos enable row level security;
 revoke all on public.wipay_segredos from anon, authenticated;
+
+-- Chaves coladas na janela do painel (só de simulação). Sem políticas: só o servidor lê e escreve.
+create table if not exists public.wipay_chaves (
+  id int primary key default 1 check (id = 1),
+  client_id text not null,
+  client_secret text not null,
+  updated_at timestamptz not null default now()
+);
+alter table public.wipay_chaves enable row level security;
+revoke all on public.wipay_chaves from anon, authenticated;
