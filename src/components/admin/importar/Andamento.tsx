@@ -34,7 +34,7 @@ const Andamento = ({ leitura: l, publicada }: { leitura: Leitura; publicada?: bo
         <p className="font-bold">{bem ? "Leitura terminada" : `A leitura de ${l.nome} parou`}</p>
         {bem && (
           <p>
-            {l.lidos} produtos lidos, {l.novos} novos, {l.precos} com outro preço, {l.desaparecidos} já não existem.
+            {l.lidos} produtos lidos, {l.novos} novos, {l.precos} com outro preço{l.desaparecidos ? `, ${l.desaparecidos} não apareceram e ficam escondidos` : ""}.
             {" "}Toca em «{publicada ? "Aplicar no site" : "Publicar loja"}».
           </p>
         )}

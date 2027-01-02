@@ -155,6 +155,8 @@ export interface Resultado {
   /** Quantos não apareceram e ficaram à mostra por serem muitos. */
   emDuvida?: number;
   total?: number | null;
+  /** No fim da leitura: quantos produtos diferentes foram vistos. */
+  unicos?: number;
 }
 
 interface Opcoes {
@@ -385,5 +387,11 @@ export const lerEGuardar = async (bd: Bd, { links, margem = 20, loja, linhas, pl
     try { await separadoresShopify(bd, id, antiga.site_url); } catch (e) { console.error(e); semSeparadores = true; }
   }
 
-  return { id, lidos: vistos.size, novos: jaExistia ? novos : vistos.size, precos, desaparecidos, ignorados, completo, semSeparadores, porContinuar: !!retoma, erro, emDuvida, total };
+  let unicos: number | undefined;
+  if (!retoma) {
+    const { count } = await bd.from("produtos_importados").select("id", { count: "exact", head: true }).eq("loja_id", id).eq("visto_em", inicio);
+    unicos = count ?? undefined;
+  }
+
+  return { unicos, id, lidos: vistos.size, novos: jaExistia ? novos : vistos.size, precos, desaparecidos, ignorados, completo, semSeparadores, porContinuar: !!retoma, erro, emDuvida, total };
 };
