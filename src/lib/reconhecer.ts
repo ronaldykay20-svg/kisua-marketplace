@@ -12,11 +12,14 @@ const MODELO = "https://storage.googleapis.com/mediapipe-models/interactive_segm
 /** Um toque na foto, em fracções da largura e da altura. */
 export interface Toque { x: number; y: number; produto: boolean }
 
+// Os valores de BrushMode: a biblioteca declara-os mas não os exporta.
+const PINTAR = { sim: 1, nao: 2 };
+
 const ligar = async () => {
   const mp = await import("@mediapipe/tasks-vision");
   const ficheiros = await mp.FilesetResolver.forVisionTasks(MOTOR);
   const motor = await mp.InteractiveSegmenter.createFromOptions(ficheiros, { baseOptions: { modelAssetPath: MODELO, delegate: "CPU" } });
-  return { mp, motor };
+  return motor;
 };
 
 let ligado: ReturnType<typeof ligar> | null = null;
@@ -25,11 +28,11 @@ let posta: ImageData | null = null;
 /** A transparência de cada ponto da foto, a partir dos toques. */
 export const reconhecer = async (foto: ImageData, toques: Toque[]): Promise<Uint8ClampedArray> => {
   ligado ??= ligar().catch((e) => { ligado = null; throw e; });
-  const { mp, motor } = await ligado;
+  const motor = await ligado;
   // A parte pesada faz-se uma vez por foto; cada toque depois é rápido.
   if (posta !== foto) { motor.setImage(foto); posta = foto; }
   const mascara = motor.segment(toques.map((t) => ({
-    brushMode: t.produto ? mp.BrushMode.POSITIVE : mp.BrushMode.NEGATIVE,
+    brushMode: t.produto ? PINTAR.sim : PINTAR.nao,
     point: [{ x: t.x, y: t.y }],
     isCompleted: true,
   })));
