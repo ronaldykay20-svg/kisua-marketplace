@@ -48,7 +48,7 @@ const CartaoFila = ({ p, branco }: PropsCartao) => {
   const desconto = antes ? Math.round((1 - p.price / antes) * 100) : 0;
   return (
     <div data-produto role="link" tabIndex={0} onClick={abrir} onKeyDown={abrirComTecla(abrir)}
-      className="group flex-shrink-0 w-[156px] md:w-[198px] snap-start cursor-pointer">
+      className="group flex-shrink-0 w-[156px] md:w-[var(--w,198px)] snap-start cursor-pointer">
       <div className={`relative aspect-square rounded-[4px] overflow-hidden ${branco ? "bg-white" : "bg-[#F6F2EC]"}`}>
         <img src={p.image_url || "/placeholder.svg"} alt={p.title} loading="lazy" decoding="async" draggable={false} className="w-full h-full object-contain p-2.5 mix-blend-multiply transition-transform duration-300 md:group-hover:scale-105" />
         {desconto > 0 && <span className="zg-brilho absolute left-0 top-2.5 pl-1.5 pr-2 py-0.5 rounded-r-full bg-[#E62E3C] text-white text-[11px] font-extrabold">-{desconto}%</span>}

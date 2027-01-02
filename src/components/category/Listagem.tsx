@@ -367,7 +367,7 @@ const Listagem = ({ products, lojas = [], grupos = [], rotuloGrupo = "Tipo" }: {
 
   return (
     <div className="lg:flex lg:gap-6 lg:items-start">
-      <aside aria-label="Filtros" className="hidden lg:block w-[260px] flex-shrink-0 sticky top-[112px] max-h-[calc(100vh-128px)] overflow-y-auto scrollbar-hide rounded-[6px] bg-white pr-3 py-2">
+      <aside aria-label="Filtros" className="hidden lg:block w-[260px] flex-shrink-0 sticky top-[124px] max-h-[calc(100vh-136px)] overflow-y-auto scrollbar-hide rounded-[6px] bg-white pr-3 py-2">
         <div className="flex items-center justify-between h-10">
           <span className="text-[16px] font-extrabold text-[#2B1A10]">Filtros</span>
           {activos.length > 0 && <button onClick={limpar} className="text-[12.5px] font-bold text-[#0053E2]">Limpar tudo</button>}
@@ -377,7 +377,7 @@ const Listagem = ({ products, lojas = [], grupos = [], rotuloGrupo = "Tipo" }: {
 
       <div className="flex-1 min-w-0">
         {/* Barra de filtros e ordenação */}
-        <div className="sticky top-[calc(96px+env(safe-area-inset-top))] md:top-[104px] z-30 -mx-3 px-3 lg:mx-0 lg:px-0 bg-white/95 backdrop-blur border-b border-[#F0E8DD]">
+        <div className="sticky top-[calc(96px+env(safe-area-inset-top))] md:top-[112px] z-30 -mx-3 px-3 lg:mx-0 lg:px-0 bg-white/95 backdrop-blur border-b border-[#F0E8DD]">
           <div className="flex items-center gap-1.5 pt-1.5 pb-1">
             <button onClick={() => setAberto(true)} className="lg:hidden flex-shrink-0 h-8 px-2.5 rounded-[4px] border border-[#E5DACB] bg-white flex items-center gap-1 text-[12px] font-bold text-[#2B1A10]">
               <SlidersHorizontal className="w-3.5 h-3.5" /> Filtros

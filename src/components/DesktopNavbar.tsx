@@ -1,37 +1,23 @@
 import Carro from "@/components/Carro";
-import { useState, useCallback, useRef, useEffect } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useState, useRef, useEffect } from "react";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSiteSetting } from "@/hooks/useSiteSettings";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCategories } from "@/hooks/useSupabaseData";
-import {
-  Search, ShoppingCart, Bell, User, ChevronDown,
-  Gavel, Radio, Zap, Store, Users, LogOut, X, Camera,
-} from "lucide-react";
+import { Bell, Camera, ChevronDown, Heart, LayoutGrid, LogOut, Search, Store, Truck, User, X } from "lucide-react";
 import { fileToImageSearchPayload } from "@/lib/photoSearch";
+import { DEPARTAMENTOS } from "@/lib/departamentos";
+import zanguLogo from "@/assets/navbar/zangu-logo.webp";
 
-const staticCategories = [
-  { name: "Electrónicos", image: "https://images.unsplash.com/photo-1498049794561-7780e7231661?w=60&h=60&fit=crop" },
-  { name: "Veículos",     image: "https://images.unsplash.com/photo-1494976388531-d1058494cdd8?w=60&h=60&fit=crop" },
-  { name: "Imóveis",      image: "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=60&h=60&fit=crop" },
-  { name: "Moda",         image: "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=60&h=60&fit=crop" },
-  { name: "Casa & Jardim",image: "https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?w=60&h=60&fit=crop" },
-  { name: "Desporto",     image: "https://images.unsplash.com/photo-1461896836934-bd45ba8a0a42?w=60&h=60&fit=crop" },
-  { name: "Bebé & Criança",image:"https://images.unsplash.com/photo-1515488042361-ee00e0ddd4e4?w=60&h=60&fit=crop" },
-  { name: "Saúde & Beleza",image:"https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?w=60&h=60&fit=crop" },
-  { name: "Informática",  image: "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=60&h=60&fit=crop" },
-  { name: "Gaming",       image: "https://images.unsplash.com/photo-1612287230202-1ff1d85d1bdf?w=60&h=60&fit=crop" },
-  { name: "Jóias & Relógios",image:"https://images.unsplash.com/photo-1515562141589-67f0d569b6fc?w=60&h=60&fit=crop" },
-  { name: "Alimentação",  image: "https://images.unsplash.com/photo-1506617420156-8e4536971650?w=60&h=60&fit=crop" },
-];
-
-const sand       = "#D4B896";
-const sandDark   = "#B8956A";
-const cream      = "#F7F0E6";
-const brown      = "#4A2E0A";
-const brownLight = "rgba(74,46,10,0.10)";
+// Cabeçalho do computador, o MESMO em todas as páginas. Em cima: logótipo,
+// pesquisa e a conta; em baixo: a barra dos departamentos.
+// Altura total 112px (68 + 44) — as colunas que ficam presas no ecrã
+// (md:top-[...]) contam com este valor.
+const INK = "#2B1A10";
+const BROWN = "#4A2E0A";
+const FLAME = "#E8531F";
 
 const useLiveCount = () =>
   useQuery({
@@ -45,14 +31,6 @@ const useLiveCount = () =>
     },
     refetchInterval: 20000,
   });
-
-const quickLinks = [
-  { label: "Leilão",    path: "/leilao",    icon: Gavel },
-  { label: "Live",      path: "/live",      icon: Radio },
-  { label: "Promoções", path: "/promocoes", icon: Zap },
-  { label: "Empresas",  path: "/empresas",  icon: Store },
-  { label: "Vendedores",path: "/vendedores",icon: Users },
-];
 
 const useCartCount = (userId?: string) =>
   useQuery({
@@ -69,38 +47,45 @@ const useCartCount = (userId?: string) =>
     refetchInterval: 15000,
   });
 
-const LogoSkeleton = () => (
-  <div
-    className="h-11 w-40 rounded-2xl animate-pulse"
-    style={{ background: "rgba(74,46,10,0.12)" }}
-  />
+const Bola = ({ n }: { n: number }) =>
+  n > 0 ? (
+    <span className="absolute -top-1.5 -right-2 min-w-[18px] h-[18px] px-1 rounded-full text-white text-[10px] font-bold flex items-center justify-center" style={{ background: FLAME }}>
+      {n > 9 ? "9+" : n}
+    </span>
+  ) : null;
+
+// Um botão da direita: ícone em cima e legenda pequena por baixo
+const Atalho = ({ nome, onClick, badge, children, aberto }: { nome: string; onClick: () => void; badge?: number; children: React.ReactNode; aberto?: boolean }) => (
+  <button type="button" onClick={onClick} aria-label={nome} aria-expanded={aberto}
+    className="flex flex-col items-center justify-center gap-0.5 h-14 min-w-[44px] lg:min-w-[62px] px-1 rounded-lg hover:bg-[#F8F1E8] transition-colors">
+    <span className="relative flex items-center justify-center h-6">
+      {children}
+      <Bola n={badge || 0} />
+    </span>
+    <span className="hidden lg:block text-[11.5px] font-semibold leading-none whitespace-nowrap" style={{ color: INK }}>{nome}</span>
+  </button>
 );
 
 const DesktopNavbar = () => {
-  const navigate  = useNavigate();
-  const location  = useLocation();
+  const navigate = useNavigate();
+  const { pathname, search: busca } = useLocation();
   const { user, userDisplayName, signOut } = useAuth();
-  const { data: logoUrl, isLoading: logoLoading } = useSiteSetting("site_logo_url");
+  const { data: logoUrl } = useSiteSetting("site_logo_url");
   const qc = useQueryClient();
 
-  const [search,    setSearch]    = useState("");
-  const [catOpen,   setCatOpen]   = useState(false);
-  const [userOpen,  setUserOpen]  = useState(false);
-  const [notifOpen, setNotifOpen] = useState(false);
-  const [logoLoaded, setLogoLoaded] = useState(false);
+  const termo = pathname === "/pesquisa" ? new URLSearchParams(busca).get("q") || "" : "";
+  const [search, setSearch] = useState(termo);
+  const [aberto, setAberto] = useState<"" | "cat" | "user" | "notif">("");
+  const alternar = (x: "cat" | "user" | "notif") => setAberto((a) => (a === x ? "" : x));
 
+  useEffect(() => { setSearch(termo); setAberto(""); }, [pathname, termo]);
   useEffect(() => {
-    if (!logoUrl) setLogoLoaded(false);
-  }, [logoUrl]);
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setAberto(""); };
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, []);
 
-  const { data: dbCats } = useCategories();
-  const cats = dbCats?.length
-    ? dbCats.map((c: any) => ({
-        name: c.name,
-        image: c.display_image_url || c.image_url || staticCategories.find(s => s.name === c.name)?.image || "",
-      }))
-    : staticCategories;
-
+  const { data: cats = [] } = useCategories();
   const { data: cartCount = 0 } = useCartCount(user?.id);
   const { data: liveCount = 0 } = useLiveCount();
 
@@ -136,17 +121,13 @@ const DesktopNavbar = () => {
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    if (search.trim()) {
-      navigate(`/pesquisa?q=${encodeURIComponent(search.trim())}`);
-      setSearch("");
-    }
+    if (search.trim()) navigate(`/pesquisa?q=${encodeURIComponent(search.trim())}`);
   };
 
   // Pesquisa por foto (câmera ou galeria) — sem "capture" para o browser
   // mostrar as duas opções quando aplicável.
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const [pesquisandoFoto, setPesquisandoFoto] = useState(false);
-  const handleCameraClick = () => cameraInputRef.current?.click();
   const handleCameraChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
@@ -162,211 +143,114 @@ const DesktopNavbar = () => {
     setPesquisandoFoto(false);
   };
 
-  const navItems = [
-    { label: "Início",          path: "/" },
-    { label: "Ofertas",         path: "/promocoes" },
-    { label: "Leilão",          path: "/leilao" },
-    { label: "Live",            path: "/live",    liveBadge: true },
-    { label: "Empresas",        path: "/empresas" },
-    { label: "Vendedores",      path: "/vendedores" },
-    { label: "Ranking",         path: "/ranking" },
-    { label: "Seja Fornecedor", path: "/seja-fornecedor" },
-    ...(!isAffiliate ? [{ label: "Criar Loja", path: "/criar-loja" }] : []),
+  const ir = (para: string) => { setAberto(""); navigate(para); };
+  const caminhoCat = (c: any) => `/categoria/${encodeURIComponent(c.slug || c.name)}`;
+
+  // Colunas do menu "Todas as categorias": um departamento por coluna, com as suas categorias
+  const colunas = DEPARTAMENTOS.map((d) => {
+    const mae = (cats as any[]).find((c) => c.slug === d.slug);
+    return { d, filhas: mae ? (cats as any[]).filter((c) => c.parent_id === mae.id) : [] };
+  });
+  const maes = new Set(colunas.map(({ d }) => (cats as any[]).find((c) => c.slug === d.slug)?.id).filter(Boolean));
+  const outras = (cats as any[]).filter((c) => !c.parent_id && !maes.has(c.id));
+
+  const separadores: { nome: string; para: string; vivo?: boolean }[] = [
+    ...DEPARTAMENTOS.map((d) => ({ nome: d.nome, para: `/departamento/${d.slug}` })),
+    { nome: "Promoções", para: "/promocoes" },
+    { nome: "Leilão", para: "/leilao" },
+    { nome: "Live", para: "/live", vivo: true },
+    { nome: "Empresas", para: "/empresas" },
+    { nome: "Vendedores", para: "/vendedores" },
+    { nome: "Ranking", para: "/ranking" },
   ];
 
-  const IconBtn = ({ children, onClick, badge, cesto }: any) => (
-    <div className="relative" data-cesto={cesto ? "" : undefined}>
-      <button
-        onClick={onClick}
-        className="w-10 h-10 rounded-xl flex items-center justify-center transition-all hover:scale-105"
-        style={{ background: brownLight, border: `1px solid rgba(74,46,10,0.18)` }}
-      >
-        {children}
-      </button>
-      {badge > 0 && (
-        <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] rounded-full text-white text-[9px] font-black flex items-center justify-center px-1"
-          style={{ background: "#E53935" }}>
-          {badge > 9 ? "9+" : badge}
-        </span>
-      )}
-    </div>
-  );
-
-  const LiveBadge = ({ count }: { count: number }) => {
-    if (count <= 0) return null;
-    return (
-      <>
-        <style>{`
-          @keyframes live-pulse {
-            0%, 100% { box-shadow: 0 0 0 0 rgba(229,57,53,0.55); }
-            50%       { box-shadow: 0 0 0 5px rgba(229,57,53,0); }
-          }
-        `}</style>
-        <span
-          className="absolute -top-1.5 -right-1.5 min-w-[17px] h-[17px] rounded-full text-white text-[9px] font-black flex items-center justify-center px-1"
-          style={{ background: "#E53935", animation: "live-pulse 1.5s ease-in-out infinite" }}
-        >
-          {count > 9 ? "9+" : count}
-        </span>
-      </>
-    );
-  };
-
-  // Logotipo com moldura consistente (mesma linguagem visual do cabeçalho mobile:
-  // caixa branca arredondada com contorno dourado), para não depender das
-  // proporções cruas do ficheiro de imagem e ficar igual em qualquer largura de ecrã.
-  const renderLogo = () => {
-    if (logoLoading) return <LogoSkeleton />;
-    return (
-      <div
-        className="h-11 flex items-center justify-center rounded-2xl bg-white px-4"
-        style={{ border: "2px solid #F9A825", boxShadow: "0 2px 8px rgba(249,168,37,0.20)" }}
-      >
-        {logoUrl ? (
-          <>
-            {!logoLoaded && <LogoSkeleton />}
-            <img
-              src={logoUrl}
-              alt="Logo"
-              className="h-8 max-w-[140px] object-contain"
-              style={{ display: logoLoaded ? "block" : "none" }}
-              onLoad={() => setLogoLoaded(true)}
-              onError={() => setLogoLoaded(true)}
-            />
-          </>
-        ) : (
-          <span className="text-lg font-black" style={{ color: brown }}>Zangu</span>
-        )}
-      </div>
-    );
-  };
-
   return (
-    <header
-      className="hidden md:block sticky top-0 z-50 w-full"
-      style={{ background: `linear-gradient(160deg, ${cream} 0%, ${sand} 60%, #C9A87C 100%)` }}
-    >
-      <div className="max-w-screen-xl mx-auto px-5 h-16 flex items-center gap-3">
-        <a href="/" className="flex-shrink-0">
-          {renderLogo()}
-        </a>
+    <header className="hidden md:block sticky top-0 z-50 w-full bg-white" style={{ boxShadow: "0 2px 12px rgba(43,26,16,0.10)" }}>
+      {aberto && <div aria-hidden className="fixed inset-0" onClick={() => setAberto("")} />}
 
-        <div className="relative flex-shrink-0 hidden lg:block">
-          <button
-            onClick={() => { setCatOpen(v => !v); setUserOpen(false); setNotifOpen(false); }}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-bold transition-all"
-            style={{ background: brownLight, color: brown, border: `1px solid rgba(74,46,10,0.18)` }}
-          >
-            <span>Categorias</span>
-            <ChevronDown className={`w-3.5 h-3.5 transition-transform ${catOpen ? "rotate-180" : ""}`} />
-          </button>
-          {catOpen && (
-            <div
-              className="absolute top-full left-0 mt-2 w-56 rounded-2xl shadow-2xl overflow-hidden z-50"
-              style={{ background: cream, border: `1px solid ${sand}` }}
-              onMouseLeave={() => setCatOpen(false)}
-            >
-              <div className="py-1.5 max-h-[60vh] overflow-y-auto">
-                {cats.map((c: any) => (
-                  <button key={c.name}
-                    onClick={() => { navigate(`/categoria/${encodeURIComponent(c.name)}`); setCatOpen(false); }}
-                    className="w-full text-left px-4 py-2 text-sm font-medium hover:bg-white/60 transition-colors"
-                    style={{ color: brown }}>
-                    {c.name}
-                  </button>
-                ))}
-                <div className="border-t mx-3 my-1" style={{ borderColor: sand }} />
-                <button onClick={() => { navigate("/categorias"); setCatOpen(false); }}
-                  className="w-full text-left px-4 py-2 text-sm font-bold hover:bg-white/60 transition-colors"
-                  style={{ color: sandDark }}>
-                  Ver todas →
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
+      <div className="relative max-w-[1600px] mx-auto px-4 lg:px-8 h-[68px] flex items-center gap-3 lg:gap-7">
+        <Link to="/" aria-label="Zangu Shopping — início" className="flex-shrink-0">
+          <img src={logoUrl || zanguLogo} alt="Zangu" className="h-9 lg:h-11 w-auto max-w-[170px] object-contain" />
+        </Link>
 
-        <form
-          onSubmit={handleSearch}
-          className="flex-1 flex items-center rounded-2xl overflow-hidden"
-          style={{ background: "#fff", boxShadow: "0 1px 6px rgba(74,46,10,0.12)" }}
-        >
-          <Search className="w-4 h-4 ml-3 flex-shrink-0" style={{ color: sandDark }} />
+        <form onSubmit={handleSearch} className="flex-1 min-w-0 flex items-center h-11 rounded-md border-2 bg-white overflow-hidden" style={{ borderColor: INK }}>
           <input
-            type="text"
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            placeholder="Buscar produtos, marcas, categorias..."
-            className="flex-1 py-2.5 px-3 bg-transparent focus:outline-none"
-            style={{ color: brown, fontSize: "16px" }}
+            type="search" value={search} onChange={(e) => setSearch(e.target.value)}
+            placeholder="O que procuras? Telemóvel, ténis, air fryer..." aria-label="Pesquisar no Zangu"
+            className="flex-1 min-w-0 h-full px-4 bg-transparent focus:outline-none text-[15px]" style={{ color: INK }}
           />
-          <button
-            type="button"
-            onClick={handleCameraClick}
-            disabled={pesquisandoFoto}
-            className="w-10 h-9 flex items-center justify-center flex-shrink-0 rounded-xl m-0.5"
-            style={{
-              background: `linear-gradient(135deg, ${sandDark}, ${sand})`,
-              opacity: pesquisandoFoto ? 0.6 : 1,
-            }}
-            title="Pesquisar por foto"
-          >
-            <Camera className="w-4 h-4 text-white" />
+          <button type="button" onClick={() => cameraInputRef.current?.click()} disabled={pesquisandoFoto}
+            title="Pesquisar por foto" aria-label="Pesquisar por foto"
+            className="h-full px-3 flex items-center gap-1.5 text-[12.5px] font-bold border-l disabled:opacity-50 hover:bg-[#F8F1E8]" style={{ color: BROWN, borderColor: "#EADFD0" }}>
+            <Camera className="w-[18px] h-[18px]" /><span className="hidden xl:inline">Por foto</span>
+          </button>
+          <button type="submit" aria-label="Procurar" className="h-full px-4 lg:px-6 flex items-center gap-2 text-white text-[14px] font-bold" style={{ background: FLAME }}>
+            <Search className="w-[18px] h-[18px]" /><span className="hidden xl:inline">Procurar</span>
           </button>
         </form>
-        <input
-          ref={cameraInputRef}
-          type="file"
-          accept="image/*"
-          onChange={handleCameraChange}
-          className="hidden"
-        />
+        <input ref={cameraInputRef} type="file" accept="image/*" onChange={handleCameraChange} className="hidden" />
 
-        <div className="hidden md:flex lg:hidden items-center gap-1.5 flex-shrink-0 px-3 py-1.5 rounded-xl"
-          style={{ background: brownLight, border: `1px solid rgba(74,46,10,0.18)` }}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={sandDark} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
-          </svg>
-          <div className="flex flex-col leading-tight">
-            <span className="text-[9px]" style={{ color: sandDark }}>Retirada ou entrega?</span>
-            <span className="text-[10px] font-bold" style={{ color: brown }}>Luanda, Angola</span>
+        <button type="button" onClick={() => ir("/entrega-frete")} className="hidden xl:flex items-center gap-2 h-14 px-2 rounded-lg hover:bg-[#F8F1E8] text-left flex-shrink-0">
+          <Truck className="w-6 h-6" style={{ color: FLAME }} />
+          <span className="leading-tight">
+            <span className="block text-[11.5px]" style={{ color: "#8A7360" }}>Entregamos em</span>
+            <span className="block text-[13px] font-bold" style={{ color: INK }}>todo o país</span>
+          </span>
+        </button>
+
+        <div className="flex items-center gap-0.5 lg:gap-1 flex-shrink-0">
+          <div className="relative">
+            <button type="button" onClick={() => (user ? alternar("user") : ir("/auth"))} aria-expanded={user ? aberto === "user" : undefined}
+              className="flex items-center gap-2 h-14 px-2 rounded-lg hover:bg-[#F8F1E8] transition-colors">
+              <span className="w-8 h-8 rounded-full flex items-center justify-center text-[14px] font-black text-white" style={{ background: INK }}>
+                {user ? userDisplayName.charAt(0).toUpperCase() : <User className="w-4 h-4" />}
+              </span>
+              <span className="hidden lg:block text-left leading-tight">
+                <span className="block text-[11.5px] max-w-[110px] truncate" style={{ color: "#8A7360" }}>{user ? `Olá, ${userDisplayName.split(" ")[0]}` : "Olá! Entrar"}</span>
+                <span className="flex items-center gap-0.5 text-[13px] font-bold whitespace-nowrap" style={{ color: INK }}>A minha conta <ChevronDown className="w-3.5 h-3.5" /></span>
+              </span>
+            </button>
+            {aberto === "user" && (
+              <div className="absolute right-0 top-full mt-2 w-56 rounded-lg bg-white shadow-2xl border border-[#EADFD0] overflow-hidden py-1.5 z-10">
+                {[
+                  { label: "Minha conta", path: "/conta" },
+                  { label: "Meus pedidos", path: "/pedidos" },
+                  { label: "Favoritos", path: "/favoritos" },
+                  { label: "Vender", path: "/vender" },
+                  { label: "Ajuda", path: "/ajuda" },
+                ].map((l) => (
+                  <button key={l.label} onClick={() => ir(l.path)} className="w-full text-left px-4 py-2.5 text-[14px] font-medium hover:bg-[#F8F1E8]" style={{ color: INK }}>{l.label}</button>
+                ))}
+                <div className="border-t border-[#EADFD0] mx-3 my-1" />
+                <button onClick={async () => { await signOut(); ir("/"); }} className="w-full text-left px-4 py-2.5 text-[14px] font-medium flex items-center gap-2 text-red-600 hover:bg-red-50">
+                  <LogOut className="w-4 h-4" /> Sair
+                </button>
+              </div>
+            )}
           </div>
-        </div>
 
-        <div className="flex items-center gap-2 flex-shrink-0">
           {user && (
             <div className="relative">
-              <IconBtn
-                onClick={() => { setNotifOpen(v => !v); setUserOpen(false); setCatOpen(false); }}
-                badge={unread}
-              >
-                <Bell className="w-5 h-5" style={{ color: brown }} />
-              </IconBtn>
-              {notifOpen && (
-                <div className="absolute right-0 top-full mt-2 w-80 rounded-2xl shadow-2xl overflow-hidden z-50"
-                  style={{ background: cream, border: `1px solid ${sand}` }}>
-                  <div className="flex items-center justify-between px-4 py-3 border-b" style={{ borderColor: sand }}>
-                    <span className="text-sm font-black" style={{ color: brown }}>Notificações</span>
+              <Atalho nome="Avisos" onClick={() => alternar("notif")} badge={unread} aberto={aberto === "notif"}>
+                <Bell className="w-6 h-6" style={{ color: INK }} />
+              </Atalho>
+              {aberto === "notif" && (
+                <div className="absolute right-0 top-full mt-2 w-80 rounded-lg bg-white shadow-2xl border border-[#EADFD0] overflow-hidden z-10">
+                  <div className="flex items-center justify-between px-4 py-3 border-b border-[#EADFD0]">
+                    <span className="text-sm font-black" style={{ color: INK }}>Notificações</span>
                     <div className="flex items-center gap-2">
-                      {unread > 0 && (
-                        <button onClick={markAllRead} className="text-[10px] font-bold underline" style={{ color: sandDark }}>
-                          Marcar todas
-                        </button>
-                      )}
-                      <button onClick={() => setNotifOpen(false)}>
-                        <X className="w-4 h-4" style={{ color: brown }} />
-                      </button>
+                      {unread > 0 && <button onClick={markAllRead} className="text-[11px] font-bold underline" style={{ color: FLAME }}>Marcar todas</button>}
+                      <button onClick={() => setAberto("")} aria-label="Fechar"><X className="w-4 h-4" style={{ color: INK }} /></button>
                     </div>
                   </div>
-                  <div className="max-h-72 overflow-y-auto divide-y" style={{ borderColor: sand }}>
+                  <div className="max-h-80 overflow-y-auto divide-y divide-[#F1E8DC]">
                     {notifications.length === 0
-                      ? <div className="py-8 text-center text-xs" style={{ color: sandDark }}>Sem notificações</div>
+                      ? <div className="py-8 text-center text-xs text-gray-500">Sem notificações</div>
                       : notifications.map((n: any) => (
-                          <button key={n.id}
-                            className={`w-full text-left px-4 py-3 hover:bg-white/60 transition ${!n.is_read ? "bg-white/40" : ""}`}
-                            onClick={() => { setNotifOpen(false); if (n.link_url) navigate(n.link_url); }}>
-                            <p className="text-xs font-bold" style={{ color: brown }}>{n.title}</p>
-                            <p className="text-[11px] mt-0.5 line-clamp-2" style={{ color: sandDark }}>{n.message}</p>
+                          <button key={n.id} className={`w-full text-left px-4 py-3 hover:bg-[#F8F1E8] ${!n.is_read ? "bg-[#FFF6EC]" : ""}`}
+                            onClick={() => { setAberto(""); if (n.link_url) navigate(n.link_url); }}>
+                            <p className="text-xs font-bold" style={{ color: INK }}>{n.title}</p>
+                            <p className="text-[11px] mt-0.5 line-clamp-2 text-gray-600">{n.message}</p>
                           </button>
                         ))}
                   </div>
@@ -375,132 +259,71 @@ const DesktopNavbar = () => {
             </div>
           )}
 
-          <IconBtn cesto onClick={() => navigate("/carrinho")} badge={cartCount}>
-            <Carro className="h-[23px]" />
-          </IconBtn>
-
-          <div className="relative">
-            <button
-              onClick={() => { setUserOpen(v => !v); setNotifOpen(false); setCatOpen(false); }}
-              className="flex items-center gap-2 px-3 py-2 rounded-xl transition-all hover:scale-105"
-              style={{ background: brownLight, border: `1px solid rgba(74,46,10,0.18)` }}
-            >
-              <div className="w-7 h-7 rounded-full flex items-center justify-center font-black text-sm"
-                style={{ background: brown, color: cream }}>
-                {user ? userDisplayName.charAt(0).toUpperCase() : <User className="w-4 h-4" />}
-              </div>
-              <span className="text-sm font-bold hidden lg:block" style={{ color: brown }}>
-                {user ? userDisplayName.split(" ")[0] : "Entrar"}
-              </span>
-              <ChevronDown className={`w-3.5 h-3.5 hidden lg:block transition-transform ${userOpen ? "rotate-180" : ""}`} style={{ color: brown }} />
-            </button>
-            {userOpen && (
-              <div className="absolute right-0 top-full mt-2 w-52 rounded-2xl shadow-2xl overflow-hidden z-50"
-                style={{ background: cream, border: `1px solid ${sand}` }}>
-                {!user ? (
-                  <button onClick={() => { navigate("/auth"); setUserOpen(false); }}
-                    className="w-full text-left px-4 py-3 text-sm font-bold hover:bg-white/60 transition"
-                    style={{ color: brown }}>
-                    Entrar / Registar
-                  </button>
-                ) : (
-                  <>
-                    {[
-                      { label: "Minha conta", path: "/conta" },
-                      { label: "Meus pedidos", path: "/pedidos" },
-                      { label: "Favoritos",    path: "/favoritos" },
-                      { label: "Vender",       path: "/vender" },
-                      { label: "Ajuda",        path: "/ajuda" },
-                    ].map(l => (
-                      <button key={l.label} onClick={() => { navigate(l.path); setUserOpen(false); }}
-                        className="w-full text-left px-4 py-2.5 text-sm font-medium hover:bg-white/60 transition"
-                        style={{ color: brown }}>
-                        {l.label}
-                      </button>
-                    ))}
-                    <div className="border-t mx-3 my-1" style={{ borderColor: sand }} />
-                    <button
-                      onClick={async () => { await signOut(); setUserOpen(false); navigate("/"); }}
-                      className="w-full text-left px-4 py-2.5 text-sm font-medium flex items-center gap-2 hover:bg-red-50 transition"
-                      style={{ color: "#E53935" }}
-                    >
-                      <LogOut className="w-4 h-4" /> Sair
-                    </button>
-                  </>
-                )}
-              </div>
-            )}
+          <Atalho nome="Favoritos" onClick={() => ir("/favoritos")}>
+            <Heart className="w-6 h-6" style={{ color: INK }} />
+          </Atalho>
+          <div data-cesto="">
+            <Atalho nome="Carrinho" onClick={() => ir("/carrinho")} badge={cartCount}>
+              <Carro className="h-[26px]" />
+            </Atalho>
           </div>
         </div>
       </div>
 
-      <div className="border-t" style={{ borderColor: "rgba(74,46,10,0.15)" }}>
-        <div className="md:flex lg:hidden max-w-screen-xl mx-auto px-5">
-          <div className="flex items-center w-full py-2">
-            <div className="flex-1 overflow-x-auto scrollbar-hide min-w-0">
-              <div className="flex items-center gap-3">
-                {cats.map((cat: any) => (
-                  <button key={cat.name} onClick={() => navigate(`/categoria/${encodeURIComponent(cat.name)}`)} className="flex flex-col items-center gap-1 flex-shrink-0">
-                    <div className="w-12 h-12 rounded-xl overflow-hidden flex-shrink-0" style={{ border: "2px solid rgba(74,46,10,0.15)", boxShadow: "0 1px 6px rgba(74,46,10,0.10)" }}>
-                      <img src={cat.image} alt={cat.name} className="w-full h-full object-cover" />
-                    </div>
-                    <span className="text-[9px] font-semibold text-center leading-tight" style={{ color: brown, maxWidth: 48 }}>{cat.name}</span>
-                  </button>
-                ))}
-                <button onClick={() => navigate("/categorias")} className="flex flex-col items-center gap-1 flex-shrink-0">
-                  <div className="w-12 h-12 rounded-xl flex items-center justify-center" style={{ background: "rgba(74,46,10,0.08)", border: "2px solid rgba(74,46,10,0.20)", boxShadow: "0 1px 6px rgba(74,46,10,0.10)" }}>
-                    <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
-                      <rect x="2" y="2" width="8" height="8" rx="2" fill={brown} opacity="0.85"/>
-                      <rect x="12" y="2" width="8" height="8" rx="2" fill={brown} opacity="0.85"/>
-                      <rect x="2" y="12" width="8" height="8" rx="2" fill={brown} opacity="0.85"/>
-                      <rect x="12" y="12" width="8" height="8" rx="2" fill={brown} opacity="0.85"/>
-                    </svg>
-                  </div>
-                  <span className="text-[9px] font-semibold text-center leading-tight" style={{ color: brown, maxWidth: 48 }}>Mais<br/>categorias</span>
+      <div className="relative text-white" style={{ background: INK }}>
+        {/* Na página de produto, as abas com o preço entram aqui ao descer */}
+        <div id="zg-barra-extra" className="absolute inset-0 z-[1] empty:hidden" />
+        <div className="max-w-[1600px] mx-auto px-4 lg:px-8 h-11 flex items-center gap-2 text-[13.5px] font-semibold">
+          <button type="button" onClick={() => alternar("cat")} aria-expanded={aberto === "cat"}
+            className="relative flex items-center gap-2 h-full px-3 -ml-3 flex-shrink-0 hover:bg-white/10">
+            <LayoutGrid className="w-4 h-4" /> Todas as categorias
+            <ChevronDown className={`w-4 h-4 transition-transform ${aberto === "cat" ? "rotate-180" : ""}`} />
+          </button>
+          <span aria-hidden className="w-px h-5 bg-white/25 flex-shrink-0" />
+          <nav aria-label="Departamentos" className="flex-1 min-w-0 h-full flex items-center gap-0.5 xl:gap-1.5 overflow-x-auto scrollbar-hide">
+            {separadores.map((s) => {
+              const activo = pathname === s.para;
+              return (
+                <button key={s.para} type="button" onClick={() => ir(s.para)} aria-current={activo ? "page" : undefined}
+                  className="relative flex-shrink-0 h-full px-2.5 whitespace-nowrap border-b-[3px] hover:bg-white/10" style={{ borderColor: activo ? FLAME : "transparent" }}>
+                  {s.nome}
+                  {s.vivo && liveCount > 0 && (
+                    <span className="ml-1.5 inline-flex min-w-[16px] h-4 px-1 rounded-full bg-[#E53935] text-[9px] font-black items-center justify-center align-middle">{liveCount > 9 ? "9+" : liveCount}</span>
+                  )}
                 </button>
+              );
+            })}
+          </nav>
+          <button type="button" onClick={() => ir(isAffiliate ? "/vender" : "/criar-loja")}
+            className="hidden lg:flex flex-shrink-0 items-center gap-1.5 h-8 px-3.5 rounded-md text-[13px] font-bold" style={{ background: "#FFC24B", color: INK }}>
+            <Store className="w-4 h-4" /> {isAffiliate ? "Vender" : "Abrir loja"}
+          </button>
+        </div>
+      </div>
+
+      {aberto === "cat" && (
+        <div className="absolute left-0 right-0 top-full bg-white border-t border-[#EADFD0] shadow-2xl">
+          <div className="max-w-[1600px] mx-auto px-4 lg:px-8 py-6 grid grid-cols-3 lg:grid-cols-6 gap-6 max-h-[calc(100vh-130px)] overflow-y-auto">
+            {colunas.map(({ d, filhas }) => (
+              <div key={d.slug} className="min-w-0">
+                <button onClick={() => ir(`/departamento/${d.slug}`)} className="text-[15px] font-extrabold text-left hover:underline" style={{ color: INK }}>{d.nome}</button>
+                <ul className="mt-2 space-y-1.5">
+                  {filhas.map((c: any) => (
+                    <li key={c.id}><button onClick={() => ir(caminhoCat(c))} className="text-[13.5px] text-left hover:underline hover:text-[#E8531F]" style={{ color: "#5b4a3c" }}>{c.name}</button></li>
+                  ))}
+                </ul>
               </div>
-            </div>
-            <div className="flex-shrink-0 w-px mx-3 self-stretch lg:hidden" style={{ background: "rgba(74,46,10,0.18)" }} />
-            <div className="flex-shrink-0 flex items-center gap-1 lg:hidden">
-              {quickLinks.map(link => {
-                const isLive = link.path === "/live";
-                return (
-                  <button key={link.label} onClick={() => navigate(link.path)} className="flex flex-col items-center gap-1 px-2 py-1 rounded-xl transition-all hover:bg-white/40 relative">
-                    <div className="relative w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: brownLight, border: "1px solid rgba(74,46,10,0.15)" }}>
-                      <link.icon className="w-4 h-4" style={{ color: brown }} />
-                      {isLive && liveCount > 0 && (
-                        <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-[16px] rounded-full text-white text-[9px] font-black flex items-center justify-center px-0.5" style={{ background: "#E53935" }}>
-                          {liveCount > 9 ? "9+" : liveCount}
-                        </span>
-                      )}
-                    </div>
-                    <span className="text-[9px] font-semibold" style={{ color: brown }}>{link.label}</span>
-                  </button>
-                );
-              })}
+            ))}
+          </div>
+          <div className="border-t border-[#EADFD0]">
+            <div className="max-w-[1600px] mx-auto px-4 lg:px-8 py-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[13.5px]" style={{ color: "#5b4a3c" }}>
+              {outras.map((c: any) => <button key={c.id} onClick={() => ir(caminhoCat(c))} className="hover:underline">{c.name}</button>)}
+              <button onClick={() => ir("/seja-fornecedor")} className="hover:underline">Seja fornecedor</button>
+              <button onClick={() => ir("/categorias")} className="ml-auto font-bold hover:underline" style={{ color: FLAME }}>Ver todas as categorias →</button>
             </div>
           </div>
         </div>
-
-        <div className="hidden lg:flex max-w-screen-xl mx-auto px-5 items-center gap-1 h-10">
-          {navItems.map(item => {
-            const active = location.pathname === item.path;
-            const isLive = item.liveBadge;
-            return (
-              <button key={item.path} onClick={() => navigate(item.path)}
-                className="relative px-3 py-1.5 rounded-lg text-xs font-bold transition-all"
-                style={{ color: active ? "#fff" : brown, background: active ? brown : "transparent" }}>
-                {item.label}
-                {isLive && liveCount > 0 && (
-                  <span className="absolute -top-1.5 -right-1 min-w-[16px] h-[16px] rounded-full text-white text-[8px] font-black flex items-center justify-center px-0.5" style={{ background: "#E53935" }}>
-                    {liveCount > 9 ? "9+" : liveCount}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      )}
     </header>
   );
 };

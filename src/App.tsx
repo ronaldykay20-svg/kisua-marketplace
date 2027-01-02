@@ -172,6 +172,8 @@ const Layout = () => {
           <DesktopNavbar />
         </>
       )}
+      {/* Na página de produto, no computador, fica o cabeçalho do site */}
+      {hideHeader && /^\/produto\/.+/.test(location.pathname) && <DesktopNavbar />}
       <ErrorBoundary key={location.pathname}>
         <Suspense fallback={<PageFallback />}>
           <div className="zg-pagina">

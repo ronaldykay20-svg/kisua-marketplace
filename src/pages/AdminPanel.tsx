@@ -87,7 +87,7 @@ const AdminPanel = () => {
       <div className="lg:flex lg:gap-5 lg:max-w-[1400px] lg:mx-auto lg:px-5 lg:pt-5">
         {/* Computador: menu fixo à esquerda */}
         <aside className="hidden lg:block w-[236px] shrink-0">
-          <div className="sticky top-[120px] max-h-[calc(100vh-140px)] overflow-y-auto bg-white border border-[#EFE7DC] rounded-[6px]">
+          <div className="sticky top-[128px] max-h-[calc(100vh-148px)] overflow-y-auto bg-white border border-[#EFE7DC] rounded-[6px]">
             <div className="flex items-center gap-2 px-4 py-3 text-white" style={{ background: "linear-gradient(120deg,#6e2718,#cf7436)" }}>
               <Shield className="w-4 h-4" />
               <span className="text-sm font-bold" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>{titulo}</span>

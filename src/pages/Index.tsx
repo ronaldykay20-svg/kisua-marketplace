@@ -178,7 +178,7 @@ const TabletLayout = () => {
   const { occupiedSlots, isLoading: bannersLoading } = useOccupiedBannerSlots("tablet");
 
   return (
-    <div className="max-w-screen-lg mx-auto px-4">
+    <div className="max-w-[1280px] mx-auto px-4 lg:px-8">
       <Vitrine />
       <LiveActivityTicker />
       {/* Acima da dobra — o slot 201 é o hero, prioridade máxima (LCP) */}
@@ -264,7 +264,7 @@ const DesktopLayout = () => {
   const temLateral = [101, 102, 103].some((n) => occupiedSlots.has(n));
 
   return (
-    <div className="max-w-screen-xl mx-auto px-6">
+    <div className="max-w-[1600px] mx-auto px-4 lg:px-8">
       <Vitrine />
       <LiveActivityTicker />
       {/* Acima da dobra — o slot 301 é o hero, prioridade máxima (LCP) */}
@@ -344,7 +344,7 @@ const DesktopLayout = () => {
         </div>
 
         {/* Sidebar — carrega imediatamente pois está acima da dobra no desktop */}
-        {temLateral && <aside className="space-y-4 self-start sticky top-[80px]">
+        {temLateral && <aside className="space-y-4 self-start sticky top-[128px]">
           <HomeBannerSlot slot={101} device="desktop" sidebar />
           {(bannersLoading || occupiedSlots.has(102)) && (
             <LazySection estimatedHeight={300}>

@@ -3,6 +3,7 @@ import Cartao from "@/components/home/Cartao";
 import { useFotosExtra } from "@/components/home/fotos";
 import { getViewedCategories } from "@/lib/recentBrowsing";
 import type { P } from "@/components/home/dados";
+import { useColunas } from "@/hooks/useColunas";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Lista de produtos que não acaba: filtros no topo e mais produtos à medida
@@ -65,7 +66,11 @@ const Feed = ({ products, titulo = "Mais para descobrir" }: { products: P[]; tit
     return () => window.removeEventListener("zangu:filtro", ouvir);
   }, [escolher]);
 
-  const visiveis = lista.slice(0, n);
+  // No computador só linhas completas: nada de buracos no fim
+  const [medir, cols] = useColunas(200, 12);
+  const grande = typeof window !== "undefined" && window.innerWidth >= 768;
+  const mostrados = lista.slice(0, n);
+  const visiveis = grande && cols && mostrados.length >= cols ? mostrados.slice(0, Math.floor(mostrados.length / cols) * cols) : mostrados;
   const extras = useFotosExtra(visiveis.map((p) => p.id));
 
   if (!products.length) return null;
@@ -86,7 +91,7 @@ const Feed = ({ products, titulo = "Mais para descobrir" }: { products: P[]; tit
         ))}
       </div>
       {!lista.length && <p className="py-8 text-center text-[14px] text-gray-500">Não há produtos neste filtro.</p>}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 2xl:grid-cols-6 gap-x-2 gap-y-4 md:gap-x-3">
+      <div ref={medir} style={grande && cols ? { gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` } : undefined} className="grid grid-cols-2 sm:grid-cols-3 gap-x-2 gap-y-4 md:gap-x-3">
         {visiveis.map((p) => <Cartao key={p.id} p={p} grelha branco extras={extras[p.id]} />)}
       </div>
       {n < lista.length

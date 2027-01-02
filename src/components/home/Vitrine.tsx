@@ -17,6 +17,7 @@ import { useArrasto } from "@/hooks/useArrasto";
 import { getViewedProducts } from "@/lib/recentBrowsing";
 import { useVitrine, kz, recorte, type P, type Loja, type Cat } from "@/components/home/dados";
 import { useDeviceLayout } from "@/hooks/useDeviceLayout";
+import { useColunas } from "@/hooks/useColunas";
 import entregaMotaImg from "@/assets/product-page/entrega-mota.webp";
 import payEntregaImg from "@/assets/product-page/entrega-dinheiro.webp";
 import garantiaImg from "@/assets/product-badges/garantia.webp";
@@ -46,7 +47,7 @@ const SLIDES = [
   { id: "vender", dep: null, para: "/criar-loja", kicker: "Para quem vende", bg: "linear-gradient(120deg,#0f3a2a,#1f9360)", title: "Abre a tua loja no Zangu", cta: "Abrir loja", imgs: ["camara-canon-eos-com-lente", "sapatos-pretos-classicos", "headset-gamer-rgb"] },
 ];
 
-const Destaque = () => {
+const Destaque = ({ alto }: { alto?: boolean }) => {
   const navigate = useNavigate();
   const ref = useRef<HTMLDivElement>(null);
   const arrasto = useArrasto<HTMLDivElement>();
@@ -78,7 +79,7 @@ const Destaque = () => {
             <button
               key={s.id}
               onClick={() => navigate(s.para)}
-              className="relative flex-shrink-0 w-full snap-start overflow-hidden text-left h-[330px] md:h-[360px] flex flex-col items-start justify-start"
+              className={`relative flex-shrink-0 w-full snap-start overflow-hidden text-left h-[330px] ${alto ? "md:h-[420px]" : "md:h-[360px]"} flex flex-col items-start justify-start`}
               style={{ background: s.bg }}
             >
               <div className="relative z-10 p-5 md:py-10 md:pl-12 md:pr-4 md:w-[46%] md:h-full md:flex md:flex-col md:justify-center">
@@ -91,7 +92,7 @@ const Destaque = () => {
               <div className="absolute inset-x-3 bottom-3 h-[138px] md:inset-x-auto md:right-10 md:bottom-0 md:top-0 md:h-auto md:w-[52%] flex items-end md:items-center justify-center gap-3 md:gap-6">
                 {s.imgs.map((im, k) => (
                   <img key={im} src={recorte(im)} alt="" loading={n === 0 ? "eager" : "lazy"} {...(n === 0 ? { fetchpriority: "high" } : {})}
-                    className="min-w-0 object-contain max-h-full md:max-h-[250px]"
+                    className={`min-w-0 object-contain max-h-full ${alto ? "md:max-h-[300px]" : "md:max-h-[250px]"}`}
                     style={{ width: k === 0 ? "42%" : "29%", height: "100%" }} />
                 ))}
               </div>
@@ -101,12 +102,40 @@ const Destaque = () => {
       </div>
       <button aria-label="Anterior" onClick={() => ir(i - 1)} className="hidden md:flex absolute right-[68px] bottom-[46px] w-11 h-11 rounded-full bg-white/90 items-center justify-center"><ChevronLeft className="w-5 h-5" /></button>
       <button aria-label="Seguinte" onClick={() => ir(i + 1)} className="hidden md:flex absolute right-4 bottom-[46px] w-11 h-11 rounded-full bg-white/90 items-center justify-center"><ChevronRight className="w-5 h-5" /></button>
-      <div className="flex justify-center gap-1.5 mt-2.5">
+      <div className={`flex justify-center gap-1.5 ${alto ? "absolute inset-x-0 bottom-2" : "mt-2.5"}`}>
         {SLIDES.map((s, n) => (
           <button key={s.id} aria-label={`Ver destaque ${n + 1}`} onClick={() => ir(n)} className="py-1.5">
             <span className="block h-1.5 rounded-full transition-all duration-300" style={{ width: n === i ? 22 : 7, background: n === i ? FLAME : "#dccfc0" }} />
           </button>
         ))}
+      </div>
+    </div>
+  );
+};
+
+// ── Ao lado do destaque, só no computador: a maior oferta e a pesquisa por foto
+const LadoDestaque = ({ oferta }: { oferta?: P }) => {
+  const navigate = useNavigate();
+  return (
+    <div className={`hidden xl:grid gap-4 h-[420px] ${oferta ? "grid-rows-[1.35fr_1fr]" : ""}`}>
+      {oferta && (
+        <button onClick={() => navigate(`/produto/${oferta.id}`)} className="group relative flex items-center gap-3 rounded-2xl p-5 text-left overflow-hidden" style={{ background: "linear-gradient(150deg,#FFF0C2,#FFD9A8)" }}>
+          <span className="flex-1 min-w-0">
+            <span className="inline-block px-2 py-1 rounded-[4px] bg-[#E62E3C] text-white text-[12px] font-extrabold">-{oferta.discount_percent}%</span>
+            <span className="block mt-2 text-[20px] font-extrabold leading-tight text-[#2B1A10]" style={display}>A maior descida de preço</span>
+            <span className="block mt-1.5 text-[13px] text-[#5b4a3c] line-clamp-2">{oferta.title}</span>
+            <span className="block mt-2 text-[22px] font-extrabold text-[#14100c] whitespace-nowrap">{kz(oferta.price)}</span>
+            {!!oferta.old_price && <span className="block text-[13px] text-gray-500 line-through">{kz(oferta.old_price)}</span>}
+          </span>
+          <img src={oferta.image_url || "/placeholder.svg"} alt="" className="w-[130px] h-[150px] object-contain mix-blend-multiply transition-transform duration-300 group-hover:scale-105" />
+        </button>
+      )}
+      <div className="rounded-2xl p-5 flex flex-col justify-center text-white" style={{ background: "#2B1A10" }}>
+        <span className="text-[20px] font-extrabold leading-tight" style={display}>Viste e não sabes o nome?</span>
+        <span className="mt-1 text-[13px] text-white/75">Envia a fotografia e o Zangu procura o produto.</span>
+        <BotaoFoto className="mt-3 w-fit inline-flex items-center gap-2 h-10 px-4 rounded-[4px] text-[13.5px] font-bold bg-[#E8531F] text-white">
+          <Camera className="w-4 h-4" /> Procurar por foto
+        </BotaoFoto>
       </div>
     </div>
   );
@@ -269,17 +298,44 @@ const TEMAS = [
     imgs: ["secador-de-cabelo-preto-e-vermelho", "perfume-bleu", "batom-vermelho"], parede: "linear-gradient(160deg,#eeb9c2,#fbe4e6)", claro: true, mesa: "linear-gradient(180deg,#d9c3ad,#b39879)" },
 ];
 
-// Fila de cartões, com um último botão opcional para ver o resto
+// Fila de cartões, com um último botão opcional para ver o resto.
+// No computador cabem cartões inteiros (nunca um cortado a meio); há setas
+// para avançar e, se forem poucos, um convite ocupa o resto da linha.
 const Fila = ({ items, fim }: { items: P[]; fim?: { t: string; abrir: () => void } }) => {
+  const navigate = useNavigate();
+  const grande = useDeviceLayout() !== "mobile";
   const arrasto = useArrasto<HTMLDivElement>();
+  const [medir, cols] = useColunas(190, 16);
+  const caixa = useRef<HTMLDivElement | null>(null);
+  const prender = useCallback((el: HTMLDivElement | null) => { caixa.current = el; arrasto(el); medir(el); }, [arrasto, medir]);
+  const total = items.length + (fim ? 1 : 0);
+  const sobra = grande && cols ? Math.max(0, cols - total) : 0;
+  const passar = (d: number) => caixa.current?.scrollBy({ left: d * (caixa.current.clientWidth + 16), behavior: "smooth" });
+  const seta = "hidden md:flex absolute top-[34%] z-10 w-11 h-11 rounded-full bg-white border border-[#EADFD0] shadow-lg items-center justify-center text-[#2B1A10] hover:bg-[#FFF6EC]";
   return (
-    <div ref={arrasto} className="flex items-start gap-3 md:gap-4 overflow-x-auto scrollbar-hide snap-x -mx-3 px-3 scroll-px-3 md:mx-0 md:px-0 md:scroll-px-0 pb-1">
-      {items.map((p) => <Cartao key={p.id} p={p} />)}
-      {fim && (
-        <button onClick={fim.abrir} className="flex-shrink-0 w-[120px] md:w-[150px] aspect-[3/4] snap-start rounded-[6px] bg-[#F6F2EC] flex flex-col items-center justify-center gap-2.5 px-2 text-center text-[13.5px] font-extrabold" style={{ color: BROWN }}>
-          <span className="w-10 h-10 rounded-full bg-white flex items-center justify-center"><ChevronRight className="w-5 h-5" /></span>
-          {fim.t}
-        </button>
+    <div className="relative group/fila">
+      <div ref={prender} style={grande && cols ? ({ "--w": `calc((100% - ${(cols - 1) * 16}px) / ${cols})` } as React.CSSProperties) : undefined}
+        className="flex items-start gap-3 md:gap-4 overflow-x-auto scrollbar-hide snap-x -mx-3 px-3 scroll-px-3 md:mx-0 md:px-0 md:scroll-px-0 pb-1">
+        {items.map((p) => <Cartao key={p.id} p={p} />)}
+        {fim && (
+          <button onClick={fim.abrir} className="flex-shrink-0 w-[120px] md:w-[var(--w,150px)] aspect-[3/4] snap-start rounded-[6px] bg-[#F6F2EC] flex flex-col items-center justify-center gap-2.5 px-2 text-center text-[13.5px] font-extrabold" style={{ color: BROWN }}>
+            <span className="w-10 h-10 rounded-full bg-white flex items-center justify-center"><ChevronRight className="w-5 h-5" /></span>
+            {fim.t}
+          </button>
+        )}
+        {sobra > 0 && (
+          <button onClick={() => navigate("/categorias")} className="hidden md:flex self-stretch flex-shrink-0 flex-col items-center justify-center gap-2 rounded-xl text-white text-center px-4"
+            style={{ width: `calc((100% - ${(cols - 1) * 16}px) / ${cols} * ${sobra} + ${(sobra - 1) * 16}px)`, background: "linear-gradient(135deg,#2B1A10 0%,#5a2f12 60%,#a8501c 100%)" }}>
+            <span className="text-[19px] font-extrabold leading-tight">Ver mais</span>
+            <span className="text-[13px] font-semibold underline underline-offset-4">Categorias</span>
+          </button>
+        )}
+      </div>
+      {grande && cols > 0 && total > cols && (
+        <>
+          <button type="button" aria-label="Anteriores" onClick={() => passar(-1)} className={`${seta} -left-3 opacity-0 group-hover/fila:opacity-100 focus:opacity-100`}><ChevronLeft className="w-5 h-5" /></button>
+          <button type="button" aria-label="Mais produtos" onClick={() => passar(1)} className={`${seta} -right-3`}><ChevronRight className="w-5 h-5" /></button>
+        </>
       )}
     </div>
   );
@@ -305,6 +361,7 @@ const Vitrine = () => {
   const { products = [], cats = [], lojas = [], todas = [] } = data || {};
   const [vistosIds] = useState(getViewedProducts);
   const [quantosTipos, setQuantosTipos] = useState(6);
+  const [medirCats, colsCats] = useColunas(128, 12);
 
   const v = useMemo(() => {
     const porDesconto = products.filter((p) => (p.discount_percent || 0) > 0).sort((a, b) => (b.discount_percent || 0) - (a.discount_percent || 0));
@@ -399,22 +456,20 @@ const Vitrine = () => {
       </p>
 
       {!movel && (
-        <nav aria-label="Departamentos" className="flex flex-wrap gap-x-7 gap-y-1 mb-3 text-[15px] font-bold" style={{ color: BROWN }}>
-          {DEPARTAMENTOS.map((d) => (
-            <button key={d.slug} onClick={() => navigate(`/departamento/${d.slug}`)} className="h-10 border-b-[3px] border-transparent hover:border-[#F97316]">{d.nome}</button>
-          ))}
-          <button onClick={() => navigate("/promocoes")} className="h-10 border-b-[3px] border-transparent hover:border-[#F97316]">Promoções</button>
-        </nav>
+        <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_360px] xl:gap-4">
+          <div className="min-w-0"><Destaque alto /></div>
+          <LadoDestaque oferta={v.ofertas[0]} />
+        </div>
       )}
-      {!movel && <Atalhos className="mb-3" />}
-      {!movel && <Historias lojas={lojas} products={products} className="mb-3" />}
-      {!movel && <Destaque />}
+      {!movel && <Vantagens className="grid mt-4" />}
+      {!movel && <Historias lojas={lojas} products={products} className="mt-4" />}
       {!movel && <FaixaOfertas items={v.ofertas} className="mt-3" />}
 
       <section className="mt-4 md:mt-6" aria-label="Categorias">
         <Titulo more="Ver todas" onMore={() => navigate("/categorias")}>Categorias</Titulo>
-        <div className="grid grid-rows-2 grid-flow-col auto-cols-[84px] md:grid-rows-none md:grid-flow-row md:grid-cols-10 md:auto-cols-auto gap-2 md:gap-3 overflow-x-auto scrollbar-hide snap-x -mx-3 px-3 scroll-px-3 md:mx-0 md:px-0">
-          {(v.folhas.length ? v.folhas : Array.from({ length: 10 }, () => null)).map((c, n) => c ? (
+        <div ref={medirCats} style={!movel && colsCats ? { gridTemplateColumns: `repeat(${colsCats}, minmax(0, 1fr))` } : undefined}
+          className="grid grid-rows-2 grid-flow-col auto-cols-[84px] md:grid-rows-none md:grid-flow-row md:auto-cols-auto gap-2 md:gap-3 overflow-x-auto scrollbar-hide snap-x -mx-3 px-3 scroll-px-3 md:mx-0 md:px-0">
+          {(v.folhas.length ? (!movel && colsCats && v.folhas.length >= colsCats ? v.folhas.slice(0, Math.floor(v.folhas.length / colsCats) * colsCats) : v.folhas) : Array.from({ length: 10 }, () => null)).map((c, n) => c ? (
             <button key={c.id} onClick={() => navigate(`/categoria/${c.slug}`)} aria-label={c.name} title={c.name}
               className="snap-start block aspect-square rounded-lg overflow-hidden bg-[#F5F3F0] p-1.5 group active:scale-[0.96] transition-transform">
               <img src={c.image_url!} alt="" loading="lazy" className="w-full h-full object-contain transition-transform duration-300 md:group-hover:scale-110" />
@@ -422,8 +477,6 @@ const Vitrine = () => {
           ) : <span key={n} className="block aspect-square rounded-lg bg-[#F5F3F0]" />)}
         </div>
       </section>
-
-      <Vantagens className="hidden md:grid md:mt-8" />
 
       {!data && <div className="h-[260px] mt-6 rounded-lg bg-[#f4ede4]" />}
 

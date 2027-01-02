@@ -39,7 +39,7 @@ const Menu = () => {
   }, [pathname]);
   return (
     <nav ref={fila} aria-label="Páginas de ajuda"
-      className="relative flex gap-1.5 overflow-x-auto scrollbar-hide -mx-3 px-3 py-2 lg:mx-0 lg:px-2 lg:flex-col lg:gap-0.5 lg:rounded-[6px] lg:border lg:border-[#EFE7DC] lg:sticky lg:top-[120px] lg:self-start lg:w-[232px] lg:flex-shrink-0">
+      className="relative flex gap-1.5 overflow-x-auto scrollbar-hide -mx-3 px-3 py-2 lg:mx-0 lg:px-2 lg:flex-col lg:gap-0.5 lg:rounded-[6px] lg:border lg:border-[#EFE7DC] lg:sticky lg:top-[128px] lg:self-start lg:w-[232px] lg:flex-shrink-0">
       {PAGINAS_INFO.map(({ para, nome, Icone }) => {
         const aqui = pathname === para;
         return (

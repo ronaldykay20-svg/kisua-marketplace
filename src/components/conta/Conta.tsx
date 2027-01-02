@@ -34,7 +34,7 @@ export const Conta = ({ titulo, subtitulo, accao, children, voltar = "/conta", e
 
   return (
     <div className="pdp-body mx-auto max-w-[1240px] px-3 md:px-6 pt-1 pb-10 lg:flex lg:gap-6 lg:pt-4">
-      <nav aria-label="A minha conta" className="hidden lg:flex flex-col gap-0.5 w-[220px] flex-shrink-0 self-start sticky top-[120px] rounded-[6px] border border-[#EFE7DC] bg-white p-2">
+      <nav aria-label="A minha conta" className="hidden lg:flex flex-col gap-0.5 w-[220px] flex-shrink-0 self-start sticky top-[128px] rounded-[6px] border border-[#EFE7DC] bg-white p-2">
         {LIGACOES.map(({ para, nome, Icone }) => (
           <Link key={para} to={para} aria-current={pathname === para ? "page" : undefined}
             className={`h-10 px-3 rounded-[6px] flex items-center gap-2 text-[13.5px] ${pathname === para ? "bg-[#2B1A10] text-white font-extrabold" : "text-[#3D1C08] font-semibold hover:bg-[#FFF1E6]"}`}>

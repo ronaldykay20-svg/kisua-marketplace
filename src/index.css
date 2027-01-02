@@ -171,7 +171,8 @@ html.tema-zangu .bg-primary.rounded-2xl, html.tema-zangu .bg-primary.rounded-car
 }
 
 /* Faixa de ofertas que passa sozinha */
-.zg-faixa { overflow: hidden; }
+.zg-faixa { overflow: hidden; scrollbar-width: none; }
+.zg-faixa::-webkit-scrollbar { display: none; }
 @media (prefers-reduced-motion: no-preference) {
   .zg-correr { animation: zg-correr linear infinite; }
   .zg-faixa:active .zg-correr { animation-play-state: paused; }
