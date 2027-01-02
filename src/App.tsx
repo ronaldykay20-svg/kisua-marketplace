@@ -66,6 +66,7 @@ const LojasVerificadas = paginaLazy(() => import("./pages/LojasVerificadas.tsx")
 const VenderKwanza = paginaLazy(() => import("./pages/VenderKwanza.tsx"));
 const Auth = paginaLazy(() => import("./pages/Auth.tsx"));
 const AdminPanel = paginaLazy(() => import("./pages/AdminPanel.tsx"));
+const TesteReconhecer = paginaLazy(() => import("./pages/TesteReconhecer.tsx"));
 const AmbienteTeste = paginaLazy(() => import("./pages/AmbienteTeste.tsx"));
 const OperacoesDashboard = paginaLazy(() => import("./pages/team/OperacoesDashboard.tsx"));
 const FinanceiroDashboard = paginaLazy(() => import("./pages/team/FinanceiroDashboard.tsx"));
@@ -221,6 +222,7 @@ const App = () => (
               <Route path="/importa-connosco" element={IMPORTA_LIGADO ? <ImportaConnosco /> : <Navigate to="/" replace />} />
               <Route path="/cupoes" element={<Cupoes />} />
               <Route path="/campanha/:slug" element={<Campanha />} />
+              <Route path="/ensaio-recorte" element={<TesteReconhecer />} />
               <Route path="/conta" element={<ProtectedRoute><MinhaConta /></ProtectedRoute>} />
               <Route path="/pedidos" element={<ProtectedRoute><Pedidos /></ProtectedRoute>} />
               <Route path="/pedido/:id" element={<ProtectedRoute><PedidoDetalhe /></ProtectedRoute>} />

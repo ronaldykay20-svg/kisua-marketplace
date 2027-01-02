@@ -36,7 +36,7 @@ const Coracao = ({ id, titulo, className = "", creme = false }: { id: string; ti
 
   return (
     <button onClick={alternar} aria-pressed={sim} aria-label={`${sim ? "Tirar" : "Guardar"} ${titulo} ${sim ? "dos" : "nos"} favoritos`}
-      className={`absolute rounded-full flex items-center justify-center active:scale-90 transition-transform ${creme ? "w-9 h-9" : "w-8 h-8 bg-white shadow-md"} ${creme && sim ? "bg-[#fbf1e6] shadow-md" : ""} ${className}`}>
+      className={`absolute rounded-full flex items-center justify-center active:scale-90 transition-transform ${creme ? "w-7 h-7" : "w-8 h-8 bg-white shadow-md"} ${creme && sim ? "bg-[#fbf1e6] shadow-md" : ""} ${className}`}>
       {/* Nas ofertas usa o botão creme desenhado; guardado fica com o coração cheio. */}
       {creme && !sim
         ? <img src="/promo/coracao.webp" alt="" draggable={false} className="w-full h-full object-contain" />

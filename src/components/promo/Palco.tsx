@@ -87,7 +87,7 @@ const Palco = ({ lista, tema, maior, escolhido, cabeca }: { lista: Oferta[]; tem
 
             <div key={`i-${p.id}`} className="zg-entrar mt-2 lg:mt-0">
               {selo
-                ? <Peca nome={selo[0]} alt={selo[1]} className="block h-[30px] md:h-[38px] -ml-0.5" />
+                ? <Peca nome={selo[0]} alt={selo[1]} className="block h-[21px] md:h-[26px] -ml-0.5" />
                 : <p className="text-[11.5px] font-extrabold uppercase tracking-[0.12em] text-[#ffe45c]">{p.id === escolhido ? "A oferta em que tocaste" : "Em destaque"}</p>}
               <h2 className="mt-0.5 text-[16px] md:text-[22px] font-extrabold leading-snug line-clamp-1 lg:line-clamp-3">{p.title}</h2>
               <p className="mt-1 flex flex-wrap items-baseline gap-x-2.5">

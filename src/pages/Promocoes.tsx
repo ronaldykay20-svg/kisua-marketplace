@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigationType, useSearchParams } from "react-router-dom";
-import CartaoPromo from "@/components/promo/CartaoPromo";
+import { CartaoMini } from "@/components/promo/CartaoPromo";
+import Mosaico, { VOLTA_MOSAICO } from "@/components/promo/Mosaico";
 import FaixaCupoes from "@/components/promo/FaixaCupoes";
 import { Peca } from "@/components/promo/pecas";
 import Palco from "@/components/promo/Palco";
@@ -41,8 +42,8 @@ const ORDENS = {
 };
 type Ordem = keyof typeof ORDENS;
 
-const POR_VEZ = 24;
-const GRELHA = "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-8 gap-2 md:gap-3";
+const POR_VEZ = VOLTA_MOSAICO;
+const PEQUENOS = "grid grid-cols-3 md:grid-cols-6 xl:grid-cols-8 gap-x-2.5 gap-y-3";
 // Onde a pessoa ia, para voltar ao mesmo sítio depois de ver um produto.
 const memoria = new Map<string, { y: number; quantos: number }>();
 
@@ -171,15 +172,15 @@ export const Montra = ({ modo }: { modo: Modo }) => {
     </div>
   );
 
-  const botaoBranco = "min-h-[72px] md:min-h-[64px] rounded-[9px] border flex flex-col md:flex-row items-center justify-center gap-1 md:gap-3 px-1 py-1.5 text-center text-[11.5px] md:text-[15px] font-extrabold leading-tight active:scale-95 transition-transform";
-  const iconeBotao = "w-9 h-9 md:w-11 md:h-11";
+  const botaoBranco = "min-h-[50px] md:min-h-[46px] rounded-[10px] flex flex-col md:flex-row items-center justify-center gap-0.5 md:gap-2 px-1 py-1 text-center text-[11px] md:text-[14px] font-extrabold leading-tight active:scale-95 transition-transform";
+  const iconeBotao = "w-6 h-6 md:w-7 md:h-7";
 
   // Espera pelas escolhas do painel, para o palco não trocar à vista.
   if (isLoading || guardado.isLoading || meus.isLoading) {
     return (
       <div className="pdp-body pb-10" style={{ background: tema.pagina }}>
         <div className="h-[520px] lg:h-[460px] animate-pulse" style={{ background: tema.heroi }} />
-        <div className={`${GRELHA} px-3 md:px-6 pt-3 animate-pulse`}>{[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="aspect-[3/5] rounded-[5px] bg-white" />)}</div>
+        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3 px-3 md:px-6 pt-3 animate-pulse">{[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="aspect-[4/5] rounded-[10px] bg-black/5" />)}</div>
       </div>
     );
   }
@@ -201,7 +202,7 @@ export const Montra = ({ modo }: { modo: Modo }) => {
         <div className="relative mx-auto max-w-[1920px] px-3 md:px-6 pt-4 pb-3 md:py-6">
           <Palco lista={destaques} tema={tema} maior={maior} escolhido={tocado} cabeca={cabeca} />
         </div>
-        <span aria-hidden className="absolute left-0 bottom-0 z-10 h-9 w-12 flex items-center justify-center" style={{ background: tema.faixa }}><Peca nome="megafone" className="w-8 h-8" /></span>
+        <span aria-hidden className="absolute left-0 bottom-0 z-10 h-9 w-9 flex items-center justify-center" style={{ background: tema.faixa }}><Peca nome="megafone" className="w-5 h-5" /></span>
         <div className="zg-faixa relative" style={{ background: tema.faixa }}>
           <div className="zg-correr flex w-max py-2" style={{ animationDuration: `${noticias.length * 7}s` }}>
             {[0, 1].map((copia) => (
@@ -219,7 +220,7 @@ export const Montra = ({ modo }: { modo: Modo }) => {
 
       <div className="mx-auto max-w-[1920px] px-3 md:px-6">
         <nav aria-label="Mais ofertas" className="mt-3 grid grid-cols-4 gap-2">
-          <button type="button" onClick={() => setSorteio(true)} className={botaoBranco} style={{ background: tema.inactivo.background, borderColor: tema.activo.borderColor, color: tema.inactivo.color }}>
+          <button type="button" onClick={() => setSorteio(true)} className={botaoBranco} style={tema.inactivo}>
             <Peca nome="presente" className={iconeBotao} />Sortear oferta
           </button>
           <Link to="/cupoes" className={botaoBranco} style={tema.inactivo}><Peca nome="etiqueta" className={iconeBotao} />Cupões</Link>
@@ -234,17 +235,19 @@ export const Montra = ({ modo }: { modo: Modo }) => {
         {!filtrado && <Rio lista={vendidos.slice(0, 28)} tema={tema} />}
 
         {atalhos.length > 0 && (
-          <div className={`mt-3 grid grid-cols-2 gap-2 md:gap-3 ${["md:grid-cols-1", "md:grid-cols-2", "md:grid-cols-3", "md:grid-cols-4"][atalhos.length - 1]}`}>
-            {atalhos.map((a, k) => {
+          <div className="mt-3 grid gap-1.5 md:gap-3" style={{ gridTemplateColumns: `repeat(${atalhos.length}, minmax(0, 1fr))` }}>
+            {atalhos.map((a) => {
               const activo = so === a.id;
               return (
                 <button key={a.id} type="button" aria-pressed={activo} onClick={() => { mudar({ so: activo ? "" : a.id, cat: "" }); if (!activo) aosResultados(); }}
-                  className={`relative h-[112px] md:h-[150px] overflow-hidden rounded-[10px] border p-2.5 md:p-4 text-left active:scale-[0.98] transition-transform ${activo ? "ring-4 ring-[#ff7a1a]" : ""} ${atalhos.length % 2 && k === atalhos.length - 1 ? "col-span-2 md:col-span-1" : ""}`}
-                  style={tema.inactivo}>
-                  <Peca nome={a.icone} className={`absolute right-1 bottom-1 w-[46%] max-w-[118px] h-[84%] object-right-bottom drop-shadow-[0_8px_8px_rgba(90,40,0,0.22)]`} />
-                  <span className="relative block text-[25px] md:text-[38px] font-black leading-none" style={{ fontFamily: "'Space Grotesk', sans-serif", color: tema.forte }}>{a.grande}</span>
-                  <span className="relative block max-w-[62%] text-[12.5px] md:text-[15px] font-bold leading-tight">{a.nome}</span>
-                  <span className="absolute left-2.5 bottom-2.5 md:left-4 md:bottom-4 rounded-[5px] px-2 py-0.5 text-[11.5px] font-black text-white" style={{ background: tema.activo.background }}>{activo ? "A mostrar ✓" : `${a.n} ofertas`}</span>
+                  className="min-w-0 rounded-[10px] py-1.5 flex flex-col md:flex-row items-center justify-center gap-0.5 md:gap-2.5 text-center md:text-left active:scale-95 transition-transform"
+                  style={{ background: activo ? tema.borda : "transparent" }}>
+                  <Peca nome={a.icone} className="w-9 h-9 md:w-12 md:h-12" />
+                  <span className="min-w-0">
+                    <span className="block text-[17px] md:text-[22px] font-black leading-none" style={{ fontFamily: "'Space Grotesk', sans-serif", color: tema.forte }}>{a.grande}</span>
+                    <span className="block truncate text-[10.5px] md:text-[13px] font-bold leading-tight text-[#3f1c05]">{a.nome}</span>
+                    <span className="block text-[10px] md:text-[11.5px] text-neutral-500">{activo ? "A mostrar ✓" : `${a.n} ofertas`}</span>
+                  </span>
                 </button>
               );
             })}
@@ -255,32 +258,30 @@ export const Montra = ({ modo }: { modo: Modo }) => {
 
         {!filtrado && levados.length >= 4 && (
           <section className="mt-5">
-            <h2 className="flex items-center gap-2 text-[20px] md:text-[24px] font-black" style={{ color: tema.escuro }}><Peca nome="subida" className="w-9 h-9 md:w-11 md:h-11" />Os que mais saem</h2>
-            <div className="mt-2 flex gap-2 overflow-x-auto scrollbar-hide -mx-3 px-3 md:mx-0 md:px-0 md:grid md:grid-cols-4 xl:grid-cols-8 md:gap-3">
-              {levados.map((p, i) => (
-                <div key={p.id} className="w-[172px] flex-shrink-0 md:w-auto flex"><CartaoPromo p={p} tema={tema} extras={extras[p.id]} lugar={i + 1} /></div>
-              ))}
+            <h2 className="flex items-center gap-1.5 text-[18px] md:text-[22px] font-black" style={{ color: tema.escuro }}><Peca nome="subida" className="w-6 h-6 md:w-7 md:h-7" />Os que mais saem</h2>
+            <div className="mt-2 flex gap-2.5 overflow-x-auto scrollbar-hide -mx-3 px-3 md:mx-0 md:px-0 md:grid md:grid-cols-4 xl:grid-cols-8 md:gap-3">
+              {levados.map((p, i) => <CartaoMini key={p.id} p={p} tema={tema} lugar={i + 1} className="w-[112px] flex-shrink-0 md:w-auto" />)}
             </div>
           </section>
         )}
 
         <div ref={ancora} className="scroll-mt-[96px] md:scroll-mt-[112px]" />
-        <h2 className="mt-5 flex items-center gap-2 text-[20px] md:text-[24px] font-black" style={{ color: tema.escuro }}>
-          <Peca nome="percentagem" className="w-9 h-9 md:w-11 md:h-11" />
+        <h2 className="mt-5 flex items-center gap-1.5 text-[18px] md:text-[22px] font-black" style={{ color: tema.escuro }}>
+          <Peca nome="percentagem" className="w-6 h-6 md:w-7 md:h-7" />
           {atalho ? `${atalho.grande} ${atalho.nome}` : "Todas as ofertas"}
-          <span className="min-w-[34px] rounded-[8px] border-2 border-[#ecd9c2] px-1.5 py-0.5 text-center text-[14px] font-black leading-tight text-white" style={{ background: tema.activo.background }}>{lista.length}</span>
+          <span className="min-w-[28px] rounded-[7px] px-1.5 text-center text-[12.5px] font-black leading-snug text-white" style={{ background: tema.activo.background }}>{lista.length}</span>
         </h2>
         <div className="sticky top-[calc(96px+env(safe-area-inset-top))] md:top-[112px] z-30 -mx-3 px-3 md:-mx-6 md:px-6 py-2" style={{ background: tema.pagina }}>
           <div className="flex gap-1.5 overflow-x-auto scrollbar-hide">
             <select aria-label="Ordenar" value={ordem} onChange={(e) => mudar({ ordem: e.target.value })}
-              className="flex-shrink-0 h-10 rounded-[8px] border-2 px-2 text-[13px] font-extrabold outline-none" style={tema.ordem}>
+              className="flex-shrink-0 h-9 rounded-[8px] px-2 text-[12.5px] font-extrabold outline-none" style={tema.ordem}>
               {(Object.keys(ORDENS) as Ordem[]).filter((o) => m.tipo !== "frete" || o === "vendidos" || o === "barato").map((o) => <option key={o} value={o}>{ORDENS[o].nome}</option>)}
             </select>
             {[["", { nome: "Tudo", n: doAtalho.length }] as const, ...categorias].map(([id, c]) => {
               const activo = cat === id;
               return (
                 <button key={id || "tudo"} type="button" aria-pressed={activo} onClick={() => mudar({ cat: activo ? "" : id })}
-                  className="flex-shrink-0 h-10 px-3.5 rounded-[8px] border text-[13px] font-extrabold whitespace-nowrap"
+                  className="flex-shrink-0 h-9 px-3 rounded-[8px] text-[12.5px] font-extrabold whitespace-nowrap"
                   style={activo ? tema.activo : tema.inactivo}>
                   {c.nome} <span className="opacity-60">{c.n}</span>
                 </button>
@@ -291,11 +292,9 @@ export const Montra = ({ modo }: { modo: Modo }) => {
         </div>
 
         {lista.length ? (
-          <div className={GRELHA}>
-            {lista.slice(0, quantos).map((p) => <CartaoPromo key={p.id} p={p} tema={tema} extras={extras[p.id]} />)}
-          </div>
+          <Mosaico lista={lista.slice(0, quantos)} tema={tema} extras={extras} />
         ) : (
-          <p className="rounded-[5px] bg-white px-4 py-8 text-center text-[14px] font-bold text-[#2B1A10]">
+          <p className="px-4 py-8 text-center text-[14px] font-bold text-[#2B1A10]">
             Não há ofertas com esta escolha. <button type="button" onClick={() => mudar({ cat: "", so: "" })} className="font-extrabold text-[#0053E2]">Ver todas</button>
           </p>
         )}
@@ -303,8 +302,8 @@ export const Montra = ({ modo }: { modo: Modo }) => {
 
         {outras.length > 0 && (
           <section className="mt-6">
-            <h2 className="text-[20px] font-black" style={{ color: tema.escuro }}>Mais ofertas para ti</h2>
-            <div className={`mt-2 ${GRELHA}`}>{outras.map((p) => <CartaoPromo key={p.id} p={p} tema={tema} />)}</div>
+            <h2 className="text-[18px] font-black" style={{ color: tema.escuro }}>Mais ofertas para ti</h2>
+            <div className={`mt-2 ${PEQUENOS}`}>{outras.map((p) => <CartaoMini key={p.id} p={p} tema={tema} />)}</div>
           </section>
         )}
       </div>

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { X, Loader2, Undo2, Upload } from "lucide-react";
+import { X, Loader2, Undo2, Upload, Pointer } from "lucide-react";
 import { toast } from "sonner";
 import { FORCAS, abrirFoto, compor, cortar, exportar, guardarRecorte, lerFoto, type Estado } from "@/lib/recorte";
+import { reconhecer, type Toque } from "@/lib/reconhecer";
 
 // Ver a foto sem fundo, acertar o corte com o dedo e guardar.
 
@@ -15,11 +16,15 @@ const Retocar = ({ produto, onGuardar, onFechar }: {
   const tela = useRef<HTMLCanvasElement>(null);
   const foto = useRef<ImageData | null>(null);
   const alfa = useRef<Uint8ClampedArray | null>(null);
-  const antes = useRef<Uint8ClampedArray[]>([]);
+  const antes = useRef<{ alfa: Uint8ClampedArray; toques: Toque[] }[]>([]);
   const dedo = useRef<{ x: number; y: number } | null>(null);
   const [estado, setEstado] = useState<Estado | "a_abrir" | "erro">("a_abrir");
   const [forca, setForca] = useState(1);
-  const [modo, setModo] = useState<"repor" | "apagar">("repor");
+  const [modo, setModo] = useState<"tocar" | "repor" | "apagar">("repor");
+  const [eProduto, setEProduto] = useState(true);
+  const toques = useRef<Toque[]>([]);
+  const aTocar = useRef(false);
+  const [aPensar, setAPensar] = useState(false);
   const [pincel, setPincel] = useState(1);
   const [passos, setPassos] = useState(0);
   const [ocupado, setOcupado] = useState(false);
@@ -32,16 +37,39 @@ const Retocar = ({ produto, onGuardar, onFechar }: {
       c.width = foto.current.width;
       c.height = foto.current.height;
     }
-    c.getContext("2d")!.putImageData(compor(foto.current, alfa.current), 0, 0);
+    // Ao tocar, o que foi retirado vê-se ao de leve, para se saber onde tocar.
+    const ver = aTocar.current ? alfa.current.map((a) => a + (255 - a) * 0.3) : alfa.current;
+    const x = c.getContext("2d")!;
+    x.putImageData(compor(foto.current, ver), 0, 0);
+    if (!aTocar.current) return;
+    for (const t of toques.current) {
+      x.beginPath();
+      x.arc(t.x * c.width, t.y * c.height, Math.max(c.width, c.height) * 0.013, 0, Math.PI * 2);
+      x.fillStyle = t.produto ? "#22c55e" : "#111";
+      x.fill();
+      x.lineWidth = 3;
+      x.strokeStyle = "#fff";
+      x.stroke();
+    }
   }, []);
+
+  const mudarModo = useCallback((novo: "tocar" | "repor" | "apagar") => {
+    setModo(novo);
+    aTocar.current = novo === "tocar";
+    desenhar();
+  }, [desenhar]);
 
   const usar = useCallback((f: ImageData, nivel: number) => {
     foto.current = f;
     const r = cortar(f, nivel);
     alfa.current = r.alfa;
     antes.current = [];
+    toques.current = [];
     setPassos(0);
     setEstado(r.estado);
+    // Quando o corte sozinho não consegue, fica logo pronto para tocar.
+    aTocar.current = r.estado === "dificil";
+    setModo(r.estado === "dificil" ? "tocar" : "repor");
     requestAnimationFrame(desenhar);
   }, [desenhar]);
 
@@ -53,14 +81,45 @@ const Retocar = ({ produto, onGuardar, onFechar }: {
     return () => { vivo = false; };
   }, [produto.id, produto.foto, usar]);
 
+  // Onde o dedo caiu, em pontos da foto (ela é mostrada com "contain").
+  const naFoto = (x: number, y: number) => {
+    const c = tela.current!, f = foto.current!;
+    const caixa = c.getBoundingClientRect();
+    const k = Math.min(caixa.width / f.width, caixa.height / f.height);
+    return { k, px: (x - caixa.left - (caixa.width - f.width * k) / 2) / k, py: (y - caixa.top - (caixa.height - f.height * k) / 2) / k };
+  };
+  const guardarPasso = () => {
+    antes.current = [...antes.current.slice(-9), { alfa: alfa.current!.slice(), toques: toques.current }];
+    setPassos(antes.current.length);
+  };
+
+  const tocar = async (x: number, y: number) => {
+    const f = foto.current;
+    if (!f || !alfa.current || aPensar) return;
+    const { px, py } = naFoto(x, y);
+    if (px < 0 || py < 0 || px >= f.width || py >= f.height) return;
+    const lista = [...toques.current, { x: px / f.width, y: py / f.height, produto: eProduto }];
+    if (!lista.some((t) => t.produto)) { toast.error("Toca primeiro em cima do produto."); return; }
+    setAPensar(true);
+    try {
+      const novo = await reconhecer(f, lista);
+      if (foto.current !== f) return;
+      guardarPasso();
+      toques.current = lista;
+      alfa.current = novo;
+      setEstado("cortado");
+      desenhar();
+    } catch {
+      toast.error("Não consegui ligar o reconhecedor. Verifica a internet ou usa o pincel.");
+    } finally {
+      setAPensar(false);
+    }
+  };
+
   const pintar = (x: number, y: number) => {
     const c = tela.current, f = foto.current, a = alfa.current;
     if (!c || !f || !a) return;
-    const caixa = c.getBoundingClientRect();
-    // A foto é mostrada com "contain": descontar as margens do quadro.
-    const k = Math.min(caixa.width / f.width, caixa.height / f.height);
-    const px = (x - caixa.left - (caixa.width - f.width * k) / 2) / k;
-    const py = (y - caixa.top - (caixa.height - f.height * k) / 2) / k;
+    const { k, px, py } = naFoto(x, y);
     const r = PINCEIS[pincel] / k;
     const de = dedo.current || { x: px, y: py };
     const n = Math.max(1, Math.ceil(Math.hypot(px - de.x, py - de.y) / (r / 2)));
@@ -80,16 +139,17 @@ const Retocar = ({ produto, onGuardar, onFechar }: {
 
   const comecar = (e: React.PointerEvent) => {
     if (!alfa.current) return;
+    if (modo === "tocar") { tocar(e.clientX, e.clientY); return; }
     e.currentTarget.setPointerCapture(e.pointerId);
-    antes.current = [...antes.current.slice(-9), alfa.current.slice()];
-    setPassos(antes.current.length);
+    guardarPasso();
     dedo.current = null;
     pintar(e.clientX, e.clientY);
   };
   const anular = () => {
     const a = antes.current.pop();
     if (!a) return;
-    alfa.current = a;
+    alfa.current = a.alfa;
+    toques.current = a.toques;
     setPassos(antes.current.length);
     desenhar();
   };
@@ -112,7 +172,7 @@ const Retocar = ({ produto, onGuardar, onFechar }: {
   };
 
   const pronto = estado !== "a_abrir" && estado !== "erro";
-  const botao = (activo: boolean) => `h-10 rounded-[4px] border text-[13px] font-bold ${activo ? "bg-primary text-primary-foreground border-primary" : "border-border bg-background"}`;
+  const botao = (activo: boolean) => `h-10 rounded-[8px] text-[13px] font-bold ${activo ? "bg-primary text-primary-foreground" : "bg-muted"}`;
 
   return (
     <div className="fixed inset-0 z-[130] bg-background overflow-y-auto">
@@ -128,12 +188,35 @@ const Retocar = ({ produto, onGuardar, onFechar }: {
             onPointerMove={(e) => e.buttons > 0 && dedo.current && pintar(e.clientX, e.clientY)}
             onPointerUp={() => { dedo.current = null; }}
             onPointerCancel={() => { dedo.current = null; }} />
+          {aPensar && (
+            <span className="absolute inset-x-2 bottom-2 flex items-center justify-center gap-2 rounded-[8px] bg-black/75 px-3 py-2 text-[12.5px] font-bold text-white">
+              <Loader2 className="w-4 h-4 animate-spin shrink-0" /> A reconhecer... da primeira vez demora mais.
+            </span>
+          )}
           {estado === "a_abrir" && <Loader2 className="absolute inset-0 m-auto w-7 h-7 animate-spin text-white" />}
           {estado === "erro" && <p className="absolute inset-0 m-auto h-fit px-6 text-center text-white text-sm font-bold">{aviso} Podes usar «Outra foto».</p>}
         </div>
 
-        {estado === "dificil" && <p className="mt-2 text-[13px] font-semibold text-[#b30a22]">O fundo desta foto não é liso e não o consegui tirar. Usa o quadro branco, outra foto, ou apaga com o dedo.</p>}
-        {pronto && <p className="mt-2 text-[12.5px] text-muted-foreground">Faltou um bocado do produto? Escolhe <b>Repor</b> e passa o dedo por cima. Ficou fundo a mais? Escolhe <b>Apagar</b>.</p>}
+        {estado === "dificil" && <p className="mt-2 text-[13px] font-semibold text-[#b30a22]">O corte sozinho não conseguiu nesta foto. Toca em cima do produto.</p>}
+        {pronto && (
+          <>
+            <button type="button" disabled={ocupado} aria-pressed={modo === "tocar"} onClick={() => mudarModo(modo === "tocar" ? "repor" : "tocar")}
+              className={`mt-2 w-full h-12 flex items-center justify-center gap-2 text-[15px] ${botao(modo === "tocar")}`}>
+              <Pointer className="w-5 h-5" /> Tocar no produto
+            </button>
+            {modo === "tocar" && (
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <button type="button" className={botao(eProduto)} onClick={() => setEProduto(true)}>Isto é o produto</button>
+                <button type="button" className={botao(!eProduto)} onClick={() => setEProduto(false)}>Isto não é</button>
+              </div>
+            )}
+            <p className="mt-2 text-[12.5px] text-muted-foreground">
+              {modo === "tocar"
+                ? "Toca no produto e ele é seleccionado. Faltou uma parte? Toca nela também. Apanhou o que não devia? Escolhe «Isto não é» e toca aí."
+                : <>Faltou um bocado? Escolhe <b>Repor</b> e passa o dedo por cima. Ficou fundo a mais? Escolhe <b>Apagar</b>.</>}
+            </p>
+          </>
+        )}
 
         <div className="mt-2 grid grid-cols-3 gap-2">
           {FORCAS.map((f, i) => (
@@ -142,11 +225,11 @@ const Retocar = ({ produto, onGuardar, onFechar }: {
           ))}
         </div>
         <div className="mt-2 grid grid-cols-3 gap-2">
-          <button type="button" className={botao(modo === "repor")} onClick={() => setModo("repor")}>Repor</button>
-          <button type="button" className={botao(modo === "apagar")} onClick={() => setModo("apagar")}>Apagar</button>
+          <button type="button" className={botao(modo === "repor")} onClick={() => mudarModo("repor")}>Repor</button>
+          <button type="button" className={botao(modo === "apagar")} onClick={() => mudarModo("apagar")}>Apagar</button>
           <button type="button" className={`${botao(false)} flex items-center justify-center gap-1.5 disabled:opacity-40`} onClick={anular} disabled={!passos}><Undo2 className="w-4 h-4" /> Anular</button>
         </div>
-        <div className="mt-2 grid grid-cols-3 gap-2">
+        <div className={`mt-2 grid grid-cols-3 gap-2 ${modo === "tocar" ? "hidden" : ""}`}>
           {["Pincel fino", "Pincel médio", "Pincel largo"].map((n, i) => (
             <button key={n} type="button" className={botao(pincel === i)} onClick={() => setPincel(i)}>{n.split(" ")[1]}</button>
           ))}

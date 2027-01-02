@@ -2,8 +2,9 @@ import { supabase } from "@/integrations/supabase/client";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Tirar o fundo de uma foto de produto, no próprio aparelho, sem serviços
-// pagos. Serve para fundos lisos (o normal nas lojas): o fundo vai sendo
-// apagado a partir das margens até encontrar o contorno do produto.
+// pagos. Serve para fundos lisos ou em degradé de estúdio: o fundo vai sendo
+// apagado a partir das margens até encontrar o contorno do produto. Para os
+// outros casos há o «tocar no produto» (reconhecer.ts).
 // ─────────────────────────────────────────────────────────────────────────
 
 /** Suave, normal ou forte: quanto o corte se atreve a entrar. */
@@ -95,16 +96,46 @@ export const cortar = (foto: ImageData, forca = 1): { alfa: Uint8ClampedArray; e
     return { alfa, estado: "ja_vinha" };
   }
 
-  const cor = [0, 1, 2].map((c) => {
-    const v = margem.map((i) => d[i * 4 + c]).sort((a, b) => a - b);
+  const meio = (indices: number[], c: number) => {
+    const v = indices.map((i) => d[i * 4 + c]).sort((a, b) => a - b);
     return v[v.length >> 1];
-  });
-  const parecido = new Uint8ClampedArray(total);
-  for (let i = 0; i < total; i++) {
-    const p = i * 4;
-    if (Math.abs(d[p] - cor[0]) <= tolerancia && Math.abs(d[p + 1] - cor[1]) <= tolerancia && Math.abs(d[p + 2] - cor[2]) <= tolerancia) parecido[i] = 255;
+  };
+  const marcar = (fundoEm: (x: number, y: number, c: number) => number) => {
+    const m = new Uint8ClampedArray(total);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const p = (y * w + x) * 4;
+      if (Math.abs(d[p] - fundoEm(x, y, 0)) <= tolerancia && Math.abs(d[p + 1] - fundoEm(x, y, 1)) <= tolerancia && Math.abs(d[p + 2] - fundoEm(x, y, 2)) <= tolerancia) m[y * w + x] = 255;
+    }
+    return m;
+  };
+  const chega = (m: Uint8ClampedArray) => margem.filter((i) => m[i]).length >= margem.length * 0.8;
+
+  // Primeiro, um fundo de uma só cor (o mais comum nas lojas).
+  const cor = [0, 1, 2].map((c) => meio(margem, c));
+  let fundoEm = (_x: number, _y: number, c: number) => cor[c];
+  let parecido = marcar(fundoEm);
+  if (!chega(parecido)) {
+    // Fotos de estúdio: o fundo vai mudando de tom de cima para baixo. Lê-se a
+    // cor de cada linha nas duas bordas, desde que mude devagar.
+    const borda = Math.max(2, Math.round(w * 0.04));
+    const lado = (inicio: number) => {
+      const linhas = Array.from({ length: h }, (_, y) => {
+        const indices = Array.from({ length: borda }, (__, k) => y * w + inicio + k);
+        return [0, 1, 2].map((c) => meio(indices, c));
+      });
+      return linhas.map((_, y) => {
+        const perto = linhas.slice(Math.max(0, y - 3), y + 4);
+        return [0, 1, 2].map((c) => { const v = perto.map((l) => l[c]).sort((a, b) => a - b); return v[v.length >> 1]; });
+      });
+    };
+    const esq = lado(0), dir = lado(w - borda);
+    // Um salto na borda é o produto a tocar a margem, ou um cenário: não serve.
+    const salta = (l: number[][]) => l.some((v, y) => y >= 4 && v.some((n, c) => Math.abs(n - l[y - 4][c]) > 14));
+    if (salta(esq) || salta(dir)) return { alfa: inteiro(), estado: "dificil" };
+    fundoEm = (x, y, c) => esq[y][c] + ((dir[y][c] - esq[y][c]) * x) / (w - 1 || 1);
+    parecido = marcar(fundoEm);
+    if (!chega(parecido)) return { alfa: inteiro(), estado: "dificil" };
   }
-  if (margem.filter((i) => parecido[i]).length < margem.length * 0.8) return { alfa: inteiro(), estado: "dificil" };
 
   // Encolher o que se parece com o fundo fecha as frestas por onde o corte
   // entraria no produto.
@@ -120,14 +151,38 @@ export const cortar = (foto: ImageData, forca = 1): { alfa: Uint8ClampedArray; e
     fundo[para] = 255;
     fila[fim++] = para;
   };
-  for (let k = 0; k < fim; k++) {
-    const i = fila[k];
-    const x = i % w;
-    if (x > 0) tentar(i, i - 1);
-    if (x < w - 1) tentar(i, i + 1);
-    if (i >= w) tentar(i, i - w);
-    if (i < total - w) tentar(i, i + w);
+  let lido = 0;
+  const encher = () => {
+    for (; lido < fim; lido++) {
+      const i = fila[lido];
+      const x = i % w;
+      if (x > 0) tentar(i, i - 1);
+      if (x < w - 1) tentar(i, i + 1);
+      if (i >= w) tentar(i, i - w);
+      if (i < total - w) tentar(i, i + w);
+    }
+  };
+  encher();
+
+  // Os buracos fechados (o vão de uma alça, o meio de um aro): grandes e com a
+  // cor exacta do fundo. Em fundo branco não se arrisca, porque o produto pode
+  // ter partes brancas.
+  for (let semente = 0; semente < total; semente++) {
+    if (fundo[semente] || !nucleo[semente]) continue;
+    const inicio = fim;
+    fundo[semente] = 255;
+    fila[fim++] = semente;
+    encher();
+    let diferenca = 0, claro = 0;
+    for (let k = inicio; k < fim; k++) {
+      const i = fila[k], x = i % w, y = (i - x) / w;
+      for (let c = 0; c < 3; c++) { const f = fundoEm(x, y, c); diferenca += Math.abs(d[i * 4 + c] - f); claro += f; }
+    }
+    const n = fim - inicio;
+    // O 1 fica só a lembrar que já se viu, para não se olhar outra vez.
+    if (!(n > total * 0.004 && diferenca / (n * 3) <= 5 && claro / (n * 3) < 238)) for (let k = inicio; k < fim; k++) fundo[fila[k]] = 1;
   }
+  for (let i = 0; i < total; i++) if (fundo[i] === 1) fundo[i] = 0;
 
   const alargado = janela(fundo, w, h, folga, true);
   let alfa = new Uint8ClampedArray(total);
