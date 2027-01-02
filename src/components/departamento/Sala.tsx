@@ -18,6 +18,9 @@ const MINIMO = 6;
 
 interface Nicho { id: string; nome: string; img: string; nota: string; para: string }
 
+// a mesma fotografia guardada em sítios diferentes conta como uma só
+const ficheiro = (u: string) => u.split("?")[0].split("/").pop()!.replace(/\.[a-z0-9]+$/i, "").toLowerCase();
+
 const porVendas = (l: P[]) => [...l].sort((a, b) => (b.sales_count || 0) - (a.sales_count || 0));
 
 const irPara = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -32,14 +35,14 @@ const Sala = ({ dep, subs, products, nLojas }: { dep: Departamento; subs: Cat[];
       const meus = products.filter((p) => p.category_id === c.id);
       const img = c.image_url || porVendas(meus).find((p) => p.image_url)?.image_url;
       if (!img || !meus.length || deSubs.length >= MAXIMO) continue;
-      usadas.add(img);
+      usadas.add(ficheiro(img));
       deSubs.push({ id: c.id, nome: c.name, img, nota: `desde ${kz(Math.min(...meus.map((p) => p.price)))}`, para: `/categoria/${c.slug}` });
     }
     const resto: Nicho[] = [];
     for (const p of porVendas(products)) {
       if (deSubs.length + resto.length >= MINIMO) break;
-      if (!p.image_url || usadas.has(p.image_url)) continue;
-      usadas.add(p.image_url);
+      if (!p.image_url || usadas.has(ficheiro(p.image_url))) continue;
+      usadas.add(ficheiro(p.image_url));
       resto.push({ id: p.id, nome: p.title, img: p.image_url, nota: kz(p.price), para: `/produto/${p.id}` });
     }
     return [...deSubs, ...resto];
