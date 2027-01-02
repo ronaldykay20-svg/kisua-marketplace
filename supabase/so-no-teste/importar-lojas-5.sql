@@ -3,10 +3,12 @@ alter table public.lojas_importadas
   add column if not exists categorias jsonb, -- nulo = todas; senão, as que se vendem
   add column if not exists retoma jsonb;     -- onde a leitura parou
 
--- «Alimentação / Frutas / Banana» → «Alimentação / Frutas»
+-- «Alimentação / Frutas / Banana» ou «/Alimentação/Frutas/Banana/» → «Alimentação / Frutas»
 create or replace function public.zg_categoria_curta(p text)
 returns text language sql immutable set search_path to 'public' as $$
-  select array_to_string((string_to_array(coalesce(p, ''), ' / '))[1:2], ' / ')
+  select coalesce(array_to_string((array(
+    select btrim(x) from regexp_split_to_table(coalesce(p, ''), '/') with ordinality t(x, i)
+    where btrim(x) <> '' order by i))[1:2], ' / '), '')
 $$;
 
 create or replace function public.zg_categorias_importadas(p_loja uuid)

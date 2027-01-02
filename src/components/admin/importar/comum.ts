@@ -42,7 +42,8 @@ export interface LojaImportada {
 export interface Retoma { caminho: number; pagina: number; inicio: string; total?: number | null }
 
 /** «Alimentação / Frutas / Banana» → «Alimentação / Frutas» (igual à base de dados). */
-export const categoriaCurta = (categoria: string | null | undefined) => (categoria ?? "").split(" / ").slice(0, 2).join(" / ");
+export const categoriaCurta = (categoria: string | null | undefined) =>
+  (categoria ?? "").split("/").map((p) => p.trim()).filter(Boolean).slice(0, 2).join(" / ");
 
 export interface Linha { id: string; nome: string; total?: number | null }
 
