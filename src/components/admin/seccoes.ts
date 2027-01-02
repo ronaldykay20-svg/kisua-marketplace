@@ -63,7 +63,7 @@ export const GRUPOS: Grupo[] = [
   {
     nome: "Montra",
     seccoes: [
-      { key: "banners", label: "Banners", desc: "As imagens grandes da página inicial.", icon: ImageIcon },
+      { key: "banners", label: "Banners", desc: "Cartões do topo e imagens da página inicial.", icon: ImageIcon },
       { key: "publicidade", label: "Publicidade", desc: "Anúncios dentro do site.", icon: Megaphone },
       { key: "presentes", label: "Presentes no ecrã", desc: "O movimento festivo que aparece no site.", icon: PartyPopper },
       { key: "aprovacoes", label: "Aprovações", desc: "Alterações feitas pela equipa.", icon: CheckCircle },

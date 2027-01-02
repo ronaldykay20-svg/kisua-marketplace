@@ -15,13 +15,14 @@ import Historias from "@/components/home/Historias";
 import { DEPARTAMENTOS } from "@/lib/departamentos";
 import { useArrasto } from "@/hooks/useArrasto";
 import { getViewedProducts } from "@/lib/recentBrowsing";
-import { useVitrine, kz, recorte, type P, type Loja } from "@/components/home/dados";
+import { useVitrine, kz, recorte, type P, type Loja, type Cat } from "@/components/home/dados";
 import { useDeviceLayout } from "@/hooks/useDeviceLayout";
 import entregaMotaImg from "@/assets/product-page/entrega-mota.webp";
 import payEntregaImg from "@/assets/product-page/entrega-dinheiro.webp";
 import garantiaImg from "@/assets/product-badges/garantia.webp";
 import suporteImg from "@/assets/product-badges/suporte.webp";
 import { IMPORTA_LIGADO } from "@/components/importa/ligado";
+import { cartoesDe, useDadosBanner } from "@/components/home/cartoesBanner";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Vitrine da página inicial: destaque rotativo, categorias com imagem,
@@ -112,8 +113,9 @@ const Destaque = () => {
 };
 
 // ── Banner de topo no telemóvel: ecrã inteiro, com dois produtos e preço ──
-const HeroMovel = ({ porDep, products }: { porDep: Map<string, P[]>; products: P[] }) => {
+const HeroMovel = ({ porDep, products, cats }: { porDep: Map<string, P[]>; products: P[]; cats: Cat[] }) => {
   const navigate = useNavigate();
+  const { data: banner, isError: semBanner } = useDadosBanner();
   const ref = useRef<HTMLDivElement>(null);
   const [i, setI] = useState(0);
   const [parado, setParado] = useState(false);
@@ -134,8 +136,8 @@ const HeroMovel = ({ porDep, products }: { porDep: Map<string, P[]>; products: P
         className="flex overflow-x-auto snap-x snap-mandatory scrollbar-hide">
         {SLIDES.map((s, n) => {
           const base = s.dep ? porDep.get(s.dep) || [] : s.id === "promocoes" ? products : [];
-          const destaques = base.filter((p) => p.image_url && (s.dep || p.discount_percent))
-            .sort((a, b) => (b.discount_percent || 0) - (a.discount_percent || 0)).slice(s.dep ? 0 : 2, s.dep ? 2 : 4);
+          // Enquanto não chegam, ficam dois espaços em branco (sem trocar à vista).
+          const cartoes = s.id === "vender" ? [] : banner || semBanner ? cartoesDe(s.id, banner, cats, base) : [null, null];
           const abrir = () => navigate(s.para);
           return (
             <div key={s.id} className="relative flex-shrink-0 w-full snap-start overflow-hidden h-[500px]" style={{ background: s.bg }}>
@@ -155,12 +157,15 @@ const HeroMovel = ({ porDep, products }: { porDep: Map<string, P[]>; products: P
                 </span>
               </button>
               <div className="absolute right-3 bottom-[52px] w-[49%] grid grid-cols-2 gap-2">
-                {destaques.map((p) => (
-                  <button key={p.id} onClick={() => navigate(`/produto/${p.id}`)} aria-label={`${p.title}, ${kz(p.price)}`} className="relative rounded-[4px] bg-white p-1">
-                    <img src={p.image_url!} alt="" loading={n === 0 ? "eager" : "lazy"} className="w-full aspect-[3/4] object-contain" />
-                    <span className="block text-center text-[12px] font-extrabold whitespace-nowrap" style={{ color: FLAME }}>{kz(p.price)}</span>
+                {cartoes.map((c, k) => (c ? (
+                  <button key={c.id} onClick={() => navigate(c.para)} className="relative min-w-0 rounded-[4px] bg-white p-1 flex flex-col"
+                    aria-label={c.tipo === "produto" ? `${c.nome}, ${kz(c.preco!)}` : `Categoria ${c.nome}`}>
+                    <img src={c.img} alt="" loading={n === 0 ? "eager" : "lazy"} className="w-full aspect-[3/4] object-contain" />
+                    {c.tipo === "produto"
+                      ? <span className="block text-center text-[12px] font-extrabold whitespace-nowrap" style={{ color: FLAME }}>{kz(c.preco!)}</span>
+                      : <span className="block text-center text-[11.5px] font-extrabold leading-[1.15] line-clamp-2" style={{ color: BROWN }}>{c.nome}</span>}
                   </button>
-                ))}
+                ) : <span key={k} aria-hidden className="block rounded-[4px] bg-white/25 aspect-[3/5]" />))}
               </div>
             </div>
           );
@@ -377,7 +382,7 @@ const Vitrine = () => {
     <>
     {movel && (
       <>
-        <HeroMovel porDep={v.porDep} products={products} />
+        <HeroMovel porDep={v.porDep} products={products} cats={cats} />
         <div className="pdp-body relative z-10 -mt-4 rounded-t-lg bg-background px-3 pt-3">
           <FaixaOfertas items={v.ofertas} className="-mx-3 mb-2" />
           <Atalhos className="mb-2" />
