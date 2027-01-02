@@ -8,6 +8,7 @@ import VideoVendedor from "@/components/home/VideoVendedor";
 import Montras from "@/components/home/Montras";
 import MontraViva from "@/components/home/MontraViva";
 import Kits from "@/components/home/Kits";
+import Feed, { type Intervalo } from "@/components/home/Feed";
 import Espreitar from "@/components/home/Espreitar";
 import Blocos from "@/components/home/Blocos";
 import { Banner } from "@/components/home/Cenas";
@@ -363,7 +364,13 @@ const TemaDividido = ({ t, trocado }: { t: (typeof TEMAS)[number] & { itens: P[]
   );
 };
 
-const Vitrine = () => {
+interface PropsPC {
+  antes?: React.ReactNode;     // logo antes da lista sem fim
+  lateral?: React.ReactNode;   // coluna de publicidade ao lado da lista
+  anuncios?: Intervalo[];      // banners do painel, à vez com as secções
+}
+
+const Vitrine = ({ antes, lateral, anuncios = [] }: PropsPC) => {
   const navigate = useNavigate();
   const aparelho = useDeviceLayout();
   const movel = aparelho === "mobile";
@@ -450,6 +457,51 @@ const Vitrine = () => {
   );
   const [primeiro, segundo, ...resto] = v.temas;
 
+  const secFio = v.fio.length >= 3 && (
+    <section className="mt-7 md:mt-10" aria-label="Roupas no fio">
+      <Titulo sub={`Roupa com desconto · ${v.fio.length} peças`} more="Ver promoções" onMore={() => navigate("/promocoes")}>Roupas no fio</Titulo>
+      <Estendal items={v.fio.slice(0, 14)} tom={(p) => tomDe(TOM_ROUPA[v.slugDe.get(p.category_id || "") || ""] || "moda")} />
+    </section>
+  );
+  const secBlocos = blocos.length > 0 && <section className="mt-6 md:mt-10"><Blocos blocos={blocos} /></section>;
+  const secVideo = <VideoVendedor className="mt-7 md:mt-10" cabecalho={<Titulo sub="Vê o produto na mão antes de comprar">Visto em vídeo</Titulo>} />;
+  const secVistos = v.vistos.length > 1 && (
+    <section className="mt-6 md:mt-10">
+      <Titulo more="Ver" onMore={() => navigate(`/produto/${v.vistos[0].id}`)}>Continua de onde paraste</Titulo>
+      {fila(v.vistos)}
+    </section>
+  );
+  const secBolso = data && <section className="mt-6 md:mt-10"><Bolso products={products} cats={cats} /></section>;
+  const secMontras = v.montras.length > 1 && (
+    <section className="mt-7 md:mt-10">
+      <Titulo sub="Quem vende no Zangu." onMore={() => navigate("/vendedores")}>Lojas e vendedores</Titulo>
+      <Montras items={v.montras} />
+    </section>
+  );
+  const secTipo = (t: (typeof v.tipos)[number]) => {
+    const abrir = () => navigate(`/categoria/${t.c.slug}`);
+    return (
+      <QuandoPerto key={t.c.id} id={`tipo-${t.c.id}`} altura={340}>
+        <section className="mt-7 md:mt-10" aria-label={t.c.name}>
+          <Titulo sub={`${t.total} modelos · ${t.min === t.max ? kz(t.min) : `${kz(t.min).replace(" Kz", "")} a ${kz(t.max)}`}`} more="Ver todos" onMore={abrir}>{t.c.name}</Titulo>
+          {fila(t.itens, t.total > t.itens.length ? { t: `Mais ${t.total - t.itens.length}`, abrir } : undefined)}
+        </section>
+      </QuandoPerto>
+    );
+  };
+
+  // No computador: banner do painel, secção, banner, secção…
+  const seccoes: Intervalo[] = pc ? ([
+    ["vistos", secVistos], ["fio", secFio], ["blocos", secBlocos], ["video", secVideo],
+    ["tema1", primeiro && tema(primeiro)], ["bolso", secBolso], ["tema2", segundo && tema(segundo)],
+    ["montras", secMontras], ...resto.map((t) => [t.id, tema(t)]), ...v.tipos.map((t) => [t.c.id, secTipo(t)]),
+  ] as [string, React.ReactNode][]).filter(([, el]) => !!el).map(([id, el]) => ({ id, el })) : [];
+  const intervalos: Intervalo[] = [];
+  for (let i = 0; i < Math.max(anuncios.length, seccoes.length); i++) {
+    if (anuncios[i]) intervalos.push(anuncios[i]);
+    if (seccoes[i]) intervalos.push(seccoes[i]);
+  }
+
   return (
     <>
     {movel && (
@@ -492,57 +544,33 @@ const Vitrine = () => {
 
       {!data && <div className="h-[260px] mt-6 rounded-lg bg-[#f4ede4]" />}
 
-      {pc && data && <div className="mt-8"><Kits products={products} cats={cats} /></div>}
-      {!pc && blocos.length > 0 && <section className="mt-6 md:mt-10"><Blocos blocos={blocos} /></section>}
-
-      {v.fio.length >= 3 && (
-        <section className="mt-7 md:mt-10" aria-label="Roupas no fio">
-          <Titulo sub={`Roupa com desconto · ${v.fio.length} peças`} more="Ver promoções" onMore={() => navigate("/promocoes")}>Roupas no fio</Titulo>
-          <Estendal items={v.fio.slice(0, 14)} tom={(p) => tomDe(TOM_ROUPA[v.slugDe.get(p.category_id || "") || ""] || "moda")} />
-        </section>
-      )}
-
-      {pc && blocos.length > 0 && <section className="mt-10"><Blocos blocos={blocos} /></section>}
-
-      <VideoVendedor className="mt-7 md:mt-10" cabecalho={<Titulo sub="Vê o produto na mão antes de comprar">Visto em vídeo</Titulo>} />
-
-      {v.vistos.length > 1 && (
-        <section className="mt-6 md:mt-10">
-          <Titulo more="Ver" onMore={() => navigate(`/produto/${v.vistos[0].id}`)}>Continua de onde paraste</Titulo>
-          {fila(v.vistos)}
-        </section>
-      )}
-
-      {primeiro && tema(primeiro)}
-
-      {data && <section className="mt-6 md:mt-10"><Bolso products={products} cats={cats} /></section>}
-
-      {segundo && tema(segundo)}
-
-      {v.montras.length > 1 && (
-        <section className="mt-7 md:mt-10">
-          <Titulo sub="Quem vende no Zangu." onMore={() => navigate("/vendedores")}>Lojas e vendedores</Titulo>
-          <Montras items={v.montras} />
-        </section>
-      )}
-
-      {resto.map(tema)}
-
-      {v.tipos.slice(0, quantosTipos).map((t) => {
-        const abrir = () => navigate(`/categoria/${t.c.slug}`);
-        return (
-          <QuandoPerto key={t.c.id} id={`tipo-${t.c.id}`} altura={340}>
-            <section className="mt-7 md:mt-10" aria-label={t.c.name}>
-              <Titulo sub={`${t.total} modelos · ${t.min === t.max ? kz(t.min) : `${kz(t.min).replace(" Kz", "")} a ${kz(t.max)}`}`} more="Ver todos" onMore={abrir}>{t.c.name}</Titulo>
-              {fila(t.itens, t.total > t.itens.length ? { t: `Mais ${t.total - t.itens.length}`, abrir } : undefined)}
-            </section>
-          </QuandoPerto>
-        );
-      })}
-      {v.tipos.length > quantosTipos && (
-        <button onClick={() => setQuantosTipos((q) => q + 6)} className="mt-4 w-full md:max-w-[420px] md:mx-auto flex items-center justify-center h-12 rounded-[4px] border-2 text-[14.5px] font-extrabold" style={{ borderColor: BROWN, color: BROWN }}>
-          Mostrar mais tipos de produtos
-        </button>
+      {pc ? data && (
+        <>
+          <div className="mt-8"><Kits products={products} cats={cats} /></div>
+          {antes}
+          <div className={lateral ? "grid grid-cols-[minmax(0,1fr)_300px] gap-5 mt-10" : "mt-10"}>
+            <div className="min-w-0"><Feed products={products} cats={cats} lojas={todas} intervalos={intervalos} /></div>
+            {lateral}
+          </div>
+        </>
+      ) : (
+        <>
+          {secBlocos}
+          {secFio}
+          {secVideo}
+          {secVistos}
+          {primeiro && tema(primeiro)}
+          {secBolso}
+          {segundo && tema(segundo)}
+          {secMontras}
+          {resto.map(tema)}
+          {v.tipos.slice(0, quantosTipos).map(secTipo)}
+          {v.tipos.length > quantosTipos && (
+            <button onClick={() => setQuantosTipos((q) => q + 6)} className="mt-4 w-full md:max-w-[420px] md:mx-auto flex items-center justify-center h-12 rounded-[4px] border-2 text-[14.5px] font-extrabold" style={{ borderColor: BROWN, color: BROWN }}>
+              Mostrar mais tipos de produtos
+            </button>
+          )}
+        </>
       )}
     </div>
     </>

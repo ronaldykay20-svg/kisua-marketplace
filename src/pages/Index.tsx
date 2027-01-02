@@ -262,102 +262,35 @@ const TabletLayout = () => {
 const DesktopLayout = () => {
   const { occupiedSlots, isLoading: bannersLoading } = useOccupiedBannerSlots("desktop");
   const temLateral = [101, 102, 103].some((n) => occupiedSlots.has(n));
+  const tem = (...ns: number[]) => bannersLoading || ns.some((n) => occupiedSlots.has(n));
+
+  const banner = (slot: number, extra?: { priority?: boolean; compact?: boolean }) => <HomeBannerSlot slot={slot} device="desktop" {...extra} />;
+  const preguicoso = (el: React.ReactNode, altura = 280) => <LazySection estimatedHeight={altura}><div className="mt-6">{el}</div></LazySection>;
+
+  // Os banners do painel entram no meio da lista sem fim da página inicial
+  const anuncios = [
+    tem(301) && { id: "b301", el: <div className="mt-6">{banner(301, { priority: true })}</div> },
+    tem(302, 303) && { id: "b302", el: <div className="mt-6">{banner(302)}{banner(303)}</div> },
+    { id: "poupa", el: <LazySection estimatedHeight={1} rootMargin="80px"><div className="mt-4"><SavingsGrid /></div></LazySection> },
+    { id: "recomendados", el: <LazySection estimatedHeight={1} rootMargin="80px"><div className="mt-4"><RecommendedProducts /></div></LazySection> },
+    ...[304, 305, 306, 307, 308, 309].map((n) => tem(n) && { id: `b${n}`, el: preguicoso(banner(n)) }),
+    tem(310, 311) && { id: "b310", el: preguicoso(<div className="grid grid-cols-2 gap-3">{banner(310, { compact: true })}{banner(311, { compact: true })}</div>) },
+    tem(312) && { id: "b312", el: preguicoso(banner(312)) },
+    tem(313, 314, 315, 316) && { id: "b313", el: preguicoso(<div className="grid grid-cols-4 gap-3">{[313, 314, 315, 316].map((n) => <HomeBannerSlot key={n} slot={n} device="desktop" compact />)}</div>) },
+  ].filter(Boolean) as { id: string; el: React.ReactNode }[];
+
+  // Publicidade ao lado: acompanha a lista enquanto se desce
+  const lateral = temLateral ? (
+    <aside className="space-y-4 self-start sticky top-[128px]">
+      <HomeBannerSlot slot={101} device="desktop" sidebar />
+      {tem(102) && <LazySection estimatedHeight={300}><HomeBannerSlot slot={102} device="desktop" sidebar /></LazySection>}
+      {tem(103) && <LazySection estimatedHeight={300}><HomeBannerSlot slot={103} device="desktop" sidebar /></LazySection>}
+    </aside>
+  ) : null;
 
   return (
     <div className="max-w-[1920px] mx-auto px-4 lg:px-6">
-      <Vitrine />
-      <LiveActivityTicker />
-      {/* Acima da dobra — o slot 301 é o hero, prioridade máxima (LCP) */}
-      <HomeBannerSlot slot={301} device="desktop" priority />
-
-      <div className={temLateral ? "grid grid-cols-[1fr_300px] gap-5 mt-4" : "mt-4"}>
-        <div className="min-w-0">
-          {/* Acima da dobra */}
-          <HomeBannerSlot slot={302} device="desktop" />
-          <HomeBannerSlot slot={303} device="desktop" />
-
-          {/* Abaixo da dobra — só reserva placeholder para slots com banner */}
-          <LazySection estimatedHeight={1} rootMargin="80px">
-            <div className="mt-4">
-              <SavingsGrid />
-            </div>
-          </LazySection>
-          <LazySection estimatedHeight={1} rootMargin="80px">
-            <div className="mt-4">
-              <RecommendedProducts />
-            </div>
-          </LazySection>
-          {(bannersLoading || occupiedSlots.has(304)) && (
-            <LazySection estimatedHeight={280}>
-              <HomeBannerSlot slot={304} device="desktop" />
-            </LazySection>
-          )}
-          {(bannersLoading || occupiedSlots.has(305)) && (
-            <LazySection estimatedHeight={280}>
-              <HomeBannerSlot slot={305} device="desktop" />
-            </LazySection>
-          )}
-          {(bannersLoading || occupiedSlots.has(306)) && (
-            <LazySection estimatedHeight={280}>
-              <HomeBannerSlot slot={306} device="desktop" />
-            </LazySection>
-          )}
-          {(bannersLoading || occupiedSlots.has(307)) && (
-            <LazySection estimatedHeight={280}>
-              <HomeBannerSlot slot={307} device="desktop" />
-            </LazySection>
-          )}
-          {(bannersLoading || occupiedSlots.has(308)) && (
-            <LazySection estimatedHeight={280}>
-              <HomeBannerSlot slot={308} device="desktop" />
-            </LazySection>
-          )}
-          {(bannersLoading || occupiedSlots.has(309)) && (
-            <LazySection estimatedHeight={280}>
-              <HomeBannerSlot slot={309} device="desktop" />
-            </LazySection>
-          )}
-          {((bannersLoading || occupiedSlots.has(310)) || (bannersLoading || occupiedSlots.has(311))) && (
-            <LazySection estimatedHeight={280}>
-              <div className="grid grid-cols-2 gap-3 mt-3">
-                <HomeBannerSlot slot={310} device="desktop" compact />
-                <HomeBannerSlot slot={311} device="desktop" compact />
-              </div>
-            </LazySection>
-          )}
-          {(bannersLoading || occupiedSlots.has(312)) && (
-            <LazySection estimatedHeight={280}>
-              <HomeBannerSlot slot={312} device="desktop" />
-            </LazySection>
-          )}
-          {((bannersLoading || occupiedSlots.has(313)) || (bannersLoading || occupiedSlots.has(314)) || (bannersLoading || occupiedSlots.has(315)) || (bannersLoading || occupiedSlots.has(316))) && (
-            <LazySection estimatedHeight={280}>
-              <div className="grid grid-cols-4 gap-3 mt-3">
-                <HomeBannerSlot slot={313} device="desktop" compact />
-                <HomeBannerSlot slot={314} device="desktop" compact />
-                <HomeBannerSlot slot={315} device="desktop" compact />
-                <HomeBannerSlot slot={316} device="desktop" compact />
-              </div>
-            </LazySection>
-          )}
-          <FeedInicial />
-        </div>
-
-        {/* Sidebar — carrega imediatamente pois está acima da dobra no desktop */}
-        {temLateral && <aside className="space-y-4 self-start sticky top-[128px]">
-          <HomeBannerSlot slot={101} device="desktop" sidebar />
-          {(bannersLoading || occupiedSlots.has(102)) && (
-            <LazySection estimatedHeight={300}>
-              <HomeBannerSlot slot={102} device="desktop" sidebar />
-            </LazySection>
-          )}
-          {(bannersLoading || occupiedSlots.has(103)) && (
-            <LazySection estimatedHeight={300}>
-              <HomeBannerSlot slot={103} device="desktop" sidebar />
-            </LazySection>
-          )}
-        </aside>}
-      </div>
+      <Vitrine antes={<LiveActivityTicker />} lateral={lateral} anuncios={anuncios} />
     </div>
   );
 };
