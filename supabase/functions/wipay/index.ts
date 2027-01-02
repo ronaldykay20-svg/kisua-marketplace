@@ -83,7 +83,8 @@ async function iniciar(pedido: any) {
 
   await garantirChaveAssinatura();
   const { token } = await pedirToken("payment");
-  const referencia = `${Date.now()}${Math.floor(Math.random() * 900 + 100)}`;
+  // Curta (12 dígitos): os processadores Multicaixa costumam limitar a 15
+  const referencia = `${String(Date.now()).slice(-9)}${Math.floor(Math.random() * 900 + 100)}`;
   const { error } = await db.from("wipay_pagamentos").insert({ referencia, order_id: pedido.id, user_id: pedido.user_id, valor });
   if (error) { console.error("wipay insert", error.message); throw new Falha("Não foi possível registar o pagamento.", 500); }
 
