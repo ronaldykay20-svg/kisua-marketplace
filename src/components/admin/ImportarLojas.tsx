@@ -42,7 +42,9 @@ const ImportarLojas = () => {
 
   // Uma loja nova ainda não tem cartão: mostra-se a leitura aqui em cima.
   const semCartao = leituras.filter((l) => l.estado === "a_ler" || (l.estado === "falhou" && !l.vista))
-    .filter((l) => !lojas.some((loja) => loja.id === l.loja_id));
+    .filter((l) => !lojas.some((loja) => loja.id === l.loja_id))
+    // Várias tentativas no mesmo site dão um só aviso: o da mais recente.
+    .filter((l, i, todas) => todas.findIndex((o) => o.nome === l.nome) === i);
 
   const ler = async (linhas: Linha[] = [], plataforma?: string) => {
     setAEscolher(null);

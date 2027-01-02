@@ -729,7 +729,7 @@ export const lerLoja = async (links: string[], pedida?: { plataforma?: string; p
     produtos.push(r.produto);
   }
   if (!produtos.length && !plataforma) {
-    throw new Aviso("Não consegui ler este site sozinho. Experimenta colar os links de alguns produtos, um por linha, ou envia os produtos por ficheiro em «Importar produtos».");
+    throw new Aviso("Não consegui ler este site sozinho. Experimenta colar os links de alguns produtos, um por linha, ou usa «Por ficheiro».");
   }
   return { ...base, plataforma: "paginas", moeda, produtos, ignorados, proximo: null, completo: true, dados: await paginaInicial(origem) };
 };

@@ -279,7 +279,8 @@ const motivo = async (u: URL) => {
   }
   const r = await ler(u);
   if (!r.http) return "O site não respondeu ao nosso servidor.";
-  if ([401, 403, 429].includes(r.http)) return `O site recusou o pedido do nosso servidor (erro ${r.http}): não deixa ser lido automaticamente.`;
+  if ([401, 403].includes(r.http)) return `O site recusou o pedido do nosso servidor (erro ${r.http}): não deixa ser lido automaticamente. Tentar outra vez não muda nada, só o dono do site pode permitir.`;
+  if (r.http === 429) return `O site recusou o pedido do nosso servidor (erro 429): recebeu pedidos a mais. Tenta mais tarde.`;
   if (r.http === 404) return "Essa página não existe no site (erro 404).";
   if (r.http >= 400) return `O site deu erro (${r.http}).`;
   const limpo = texto(r.html.replace(/<(script|style|noscript)[\s\S]*?<\/\1>/gi, " "), 5000);
@@ -302,7 +303,7 @@ export const tratar = async ({ links, pagina, linha, linhas }: { links?: string;
   if (inicial.http !== 200 || !eRedicom(inicial.html)) {
     const razao = await motivo(u);
     const tentarLinks = String(links).trim().split(/[\s,]+/).length === 1 && !/Redes sociais|recusou|não respondeu/.test(razao);
-    throw new Aviso(`${razao} ${tentarLinks ? "Podes tentar colar os links de alguns produtos, um por linha, ou usar" : "Em alternativa, usa"} «Importar produtos».`);
+    throw new Aviso(`${razao} ${tentarLinks ? "Podes tentar colar os links de alguns produtos, um por linha, ou usar" : "Em alternativa, usa"} «Por ficheiro».`);
   }
   if (linhas) return { loja: { plataforma: "redicom", dominio: origem.hostname.replace(/^www\./, ""), linhas: linhasDaLoja(inicial.html) } };
   if (!pagina && /_p\d+\.html/i.test(u.pathname)) {

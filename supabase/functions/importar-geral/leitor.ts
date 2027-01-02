@@ -491,7 +491,7 @@ export const tratar = async ({ links, pagina, linha, linhas }: { links?: string;
   let dados, total: number | null = null;
   if (inicio === 0) {
     if (!lidos.produtos.length) {
-      throw new Aviso("Este site tem mapa de produtos, mas as páginas não trazem o nome, o preço e a foto num formato que o importador leia. Experimenta «Importar produtos».");
+      throw new Aviso("Este site tem mapa de produtos, mas as páginas não trazem o nome, o preço e a foto num formato que o importador leia. Experimenta «Por ficheiro».");
     }
     dados = await daCasa(origem);
     if (ficheiros.length <= 12) {

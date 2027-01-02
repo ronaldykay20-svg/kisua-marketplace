@@ -40,7 +40,7 @@ const Andamento = ({ leitura: l, publicada }: { leitura: Leitura; publicada?: bo
         )}
         {l.nota && <p className="text-[#7A6A5B]">{l.nota}</p>}
       </div>
-      <button type="button" aria-label="Fechar aviso" onClick={() => bd.from("importacoes").update({ vista: true }).eq("id", l.id).then(recarregar)}
+      <button type="button" aria-label="Fechar aviso" onClick={() => bd.from("importacoes").update({ vista: true }).eq("nome", l.nome).neq("estado", "a_ler").then(recarregar)}
         className="shrink-0 text-[#7A6A5B]"><X className="h-4 w-4" /></button>
     </div>
   );
