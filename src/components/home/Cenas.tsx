@@ -27,7 +27,7 @@ export const Banner = ({ c, alto }: { c: Cena; alto?: boolean }) => {
         <button onClick={(e) => { e.stopPropagation(); navigate(c.para); }} className="mt-2 text-[14.5px] font-semibold underline underline-offset-4">Comprar agora</button>
         {!!c.pecas?.some(Boolean) && <span className="block mt-1 text-[12px] opacity-85">Toca num + para ver o preço</span>}
       </span>
-      <span className={`absolute bottom-[9%] flex items-end ${alto ? "left-6 right-6 h-[46%] justify-center" : "right-2 md:right-10 w-[68%] md:w-[55%] h-[52%] md:h-[74%] justify-end"}`}>
+      <span className={`absolute bottom-[9%] flex items-end ${alto ? "left-6 right-6 h-[56%] justify-center" : "right-2 md:right-10 w-[68%] md:w-[55%] h-[52%] md:h-[74%] justify-end"}`}>
         {c.imgs.map((im, k) => (
           <span key={im} className="relative min-w-0 block" style={{ width: k === 0 ? "46%" : "32%", height: k === 0 ? "100%" : "78%", marginLeft: k ? "-3%" : 0, zIndex: k === 0 ? 2 : 1 }}>
             <img src={recorte(im)} alt="" loading="lazy" draggable={false} className="w-full h-full object-contain object-bottom drop-shadow-[0_10px_8px_rgba(0,0,0,0.38)]" />

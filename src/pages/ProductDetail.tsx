@@ -374,7 +374,7 @@ const Accordion = ({ title, open, onToggle, children }: { title: string; open: b
 );
 
 // Descrição com texto corrido, títulos (linhas que acabam em ":") e listas ("• ").
-const RichDescription = ({ text }: { text: string }) => {
+const RichDescription = ({ text, colunas }: { text: string; colunas?: boolean }) => {
   const blocks: { type: "h" | "p" | "ul"; items: string[] }[] = [];
   String(text).split("\n").map(l => l.trim()).filter(Boolean).forEach(l => {
     if (l.startsWith("•")) {
@@ -382,13 +382,103 @@ const RichDescription = ({ text }: { text: string }) => {
       if (last?.type === "ul") last.items.push(item); else blocks.push({ type: "ul", items: [item] });
     } else blocks.push({ type: l.endsWith(":") && l.length < 60 ? "h" : "p", items: [l.replace(/:$/, "")] });
   });
+  const desenhar = (b: (typeof blocks)[number], i: number) => b.type === "h"
+    ? <h3 key={i} className={colunas ? "text-[13.5px] font-bold text-gray-900 mt-2.5 first:mt-0 mb-0.5" : "text-[15px] font-bold text-gray-900 mt-4 mb-1"}>{b.items[0]}</h3>
+    : b.type === "ul"
+      ? <ul key={i} className={colunas ? "list-disc pl-4" : "list-disc pl-5 space-y-1"}>{b.items.map((t, j) => <li key={j}>{t}</li>)}</ul>
+      : <p key={i} className="mt-2 first:mt-0">{b.items[0]}</p>;
+
+  if (colunas) {
+    // Cada título fica junto do seu texto; as colunas equilibram-se sozinhas
+    const partes: (typeof blocks)[] = [];
+    blocks.forEach(b => { if (b.type === "h" || !partes.length) partes.push([b]); else partes[partes.length - 1].push(b); });
+    return (
+      <div className={`text-[13px] leading-[1.6] text-gray-700 text-justify hyphens-auto [-webkit-hyphens:auto] ${text.length > 380 ? "columns-2 xl:columns-3 gap-8 [column-rule:1px_solid_#F1ECE4]" : ""}`}>
+        {partes.map((parte, k) => <div key={k} className="break-inside-avoid mb-3">{parte.map(desenhar)}</div>)}
+      </div>
+    );
+  }
   return (
     <div className="text-[14.5px] leading-relaxed text-gray-700 text-justify hyphens-auto [-webkit-hyphens:auto]">
-      {blocks.map((b, i) => b.type === "h"
-        ? <h3 key={i} className="text-[15px] font-bold text-gray-900 mt-4 mb-1">{b.items[0]}</h3>
-        : b.type === "ul"
-          ? <ul key={i} className="list-disc pl-5 space-y-1">{b.items.map((t, j) => <li key={j}>{t}</li>)}</ul>
-          : <p key={i} className="mt-2 first:mt-0">{b.items[0]}</p>)}
+      {blocks.map(desenhar)}
+    </div>
+  );
+};
+
+const VANTAGENS_LOJA = [
+  { img: badgeEnvioImg, text: "Envio para todo o país", to: "/entrega-frete" },
+  { img: badgePagamentoImg, text: "Pagamento seguro", to: "/formas-pagamento" },
+  { img: badgeSuporteImg, text: "Suporte 24/7", to: "/ajuda" },
+  { img: badgeDevolucaoImg, text: "Devolução 3 dias", to: "/devolucoes" },
+];
+const PAGAMENTOS_LOJA = [
+  { img: payTelemovelImg, title: "Telemóvel", sub: "Pagamento com telemóvel" },
+  { img: payMulticaixaImg, title: "Multicaixa", sub: "Multicaixa Express" },
+  { img: payEntregaImg, title: "Na entrega", sub: "Paga quando recebe" },
+];
+
+// "Sobre este produto" no computador: ficha em faixa, texto em colunas e três
+// quadros lado a lado. Nenhuma coluna fica mais curta que a outra.
+const SobreNoPC = ({ descricao, vendas, linhas, ir }: {
+  descricao: string; vendas: number;
+  linhas: { label: string; value: ReactNode; onClick?: () => void }[];
+  ir: (para: string) => void;
+}) => {
+  const quadro = "rounded-md border border-gray-200 bg-white p-3.5 min-w-0";
+  const cabeca = "text-[13.5px] font-bold text-gray-900 mb-2";
+  return (
+    <div className="space-y-3">
+      {linhas.length > 0 && (
+        <dl className="flex flex-wrap gap-px overflow-hidden rounded-md border border-[#EFE7DC] bg-[#EFE7DC]">
+          {linhas.map(l => (
+            <div key={l.label} className="flex-1 min-w-[170px] bg-[#FBF8F3] px-3 py-2">
+              <dt className="text-[11.5px] leading-tight text-gray-500">{l.label}</dt>
+              <dd className="mt-0.5 text-[13px] font-bold leading-tight text-gray-900">
+                {l.onClick ? <button onClick={l.onClick} className="font-bold underline underline-offset-2 text-left" style={{ color: LINK }}>{l.value}</button> : l.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+
+      <div className={quadro}>
+        <div className="flex items-baseline justify-between gap-3">
+          <h3 className={cabeca}>Detalhes do produto</h3>
+          {vendas > 0 && <span className="text-[12px] font-bold" style={{ color: N.palm }}>✓ Já foi vendido {vendas}+ {vendas === 1 ? "vez" : "vezes"} no ZANGU</span>}
+        </div>
+        <RichDescription text={descricao} colunas />
+      </div>
+
+      <div className="grid grid-cols-3 gap-3">
+        <div className={quadro}>
+          <h3 className={cabeca}>Vantagens de comprar aqui</h3>
+          <div className="grid grid-cols-4 gap-1.5">
+            {VANTAGENS_LOJA.map(b => (
+              <button key={b.text} onClick={() => ir(b.to)} className="flex flex-col items-center text-center rounded-md pt-1 pb-1.5 px-1" style={{ background: N.cream }}>
+                <img src={b.img} alt="" className="w-[46px] h-[46px] object-contain" draggable={false} />
+                <span className="text-[10.5px] font-semibold leading-tight text-gray-700">{b.text}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className={quadro}>
+          <h3 className={cabeca}>Formas de pagamento</h3>
+          <div className="grid grid-cols-3 gap-2">
+            {PAGAMENTOS_LOJA.map(x => (
+              <div key={x.title} className="flex flex-col items-center text-center">
+                <img src={x.img} alt="" className="h-[46px] w-full object-contain" draggable={false} />
+                <p className="mt-1 text-[11.5px] font-bold leading-tight text-gray-900">{x.title}</p>
+                <p className="text-[10.5px] leading-tight text-gray-500">{x.sub}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className={`${quadro} flex flex-col`}>
+          <h3 className={cabeca}>Devoluções e garantia</h3>
+          <p className="text-[13px] leading-[1.6] text-gray-700">Pode devolver grátis até 3 dias depois de receber, se o produto não for o que esperava. Guarde a embalagem e os acessórios.</p>
+          <button onClick={() => ir("/devolucoes")} className="mt-auto self-start pt-1 text-[13px] font-bold underline underline-offset-2" style={{ color: LINK }}>Ver regras de devolução</button>
+        </div>
+      </div>
     </div>
   );
 };
@@ -1773,7 +1863,7 @@ const ProductDetail = () => {
   const abas = (
     <div className={`absolute left-0 right-0 top-full md:inset-0 border-b transition-all duration-200 ${headerSolid ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-2 pointer-events-none"}`}
       style={{ background: "#FFF9F1", borderColor: "#FFD9B0" }}>
-      <div className="flex justify-between md:justify-start gap-0.5 md:gap-4 px-1 md:px-6 lg:px-8 h-12 md:h-11 md:max-w-[1600px] md:mx-auto items-center text-[12px] md:text-[14px] font-semibold overflow-x-auto scrollbar-hide">
+      <div className="flex justify-between md:justify-start gap-0.5 md:gap-4 px-1 md:px-6 h-12 md:h-11 md:max-w-[1920px] md:mx-auto items-center text-[12px] md:text-[14px] font-semibold overflow-x-auto scrollbar-hide">
         {[
           { id: "produto", label: "Produto", Icon: Package },
           compareData?.items.length ? { id: "comparar", label: "Comparar", Icon: Scale } : { id: "detalhes", label: "Detalhes", Icon: LayoutGrid },
@@ -2232,8 +2322,8 @@ const ProductDetail = () => {
 
         {/* ── SOBRE ESTE PRODUTO — acordeões como a Walmart (abre e fecha ao tocar) ── */}
         <div id="detalhes" style={{ scrollMarginTop: 120 }} className="bg-white px-3 md:px-6 py-5">
-          <SectionTitle>Sobre este produto</SectionTitle>
-          <div className="flex flex-col gap-2 lg:grid lg:grid-cols-2 lg:gap-5 lg:items-start">
+          <SectionTitle className="lg:[&_img]:h-7 lg:[&_p]:text-[15px]">Sobre este produto</SectionTitle>
+          <div className="flex flex-col gap-2 lg:hidden">
             <div className="contents lg:flex lg:flex-col lg:gap-2 lg:min-w-0">
             <Accordion title="Detalhes do produto" open={!!openAcc.detalhes} onToggle={() => setOpenAcc(o => ({ ...o, detalhes: !o.detalhes }))}>
               <RichDescription text={product.description || "Produto disponível no ZANGU."} />
@@ -2298,19 +2388,22 @@ const ProductDetail = () => {
               </Accordion>
             )}
             </div>
-            <div className="order-3 pt-4 lg:pt-0 lg:col-span-2">
-              <h3 className="text-[16px] font-bold text-gray-900 mb-2" style={display}>Perguntas frequentes</h3>
-              <div className="border border-gray-200 rounded-xl divide-y divide-gray-200 lg:grid lg:grid-cols-2 lg:gap-px lg:divide-y-0 lg:bg-gray-200 lg:overflow-hidden">
+          </div>
+          <div className="hidden lg:block">
+            <SobreNoPC descricao={product.description || "Produto disponível no ZANGU."} vendas={Number((dbProduct as any)?.sales_count) || 0} linhas={specRows} ir={navigate} />
+          </div>
+          <div className="pt-4 lg:pt-3">
+              <h3 className="text-[16px] lg:text-[14px] font-bold text-gray-900 mb-2" style={display}>Perguntas frequentes</h3>
+              <div className="border border-gray-200 rounded-xl divide-y divide-gray-200 lg:grid lg:grid-cols-2 xl:grid-cols-4 lg:gap-px lg:divide-y-0 lg:bg-gray-200 lg:overflow-hidden">
                 {PRODUCT_FAQ.map(f => (
                   <div key={f.q} className="px-4 py-3 lg:bg-white">
-                    <p className="text-[14px] font-bold text-gray-900">{f.q}</p>
-                    <p className="text-[13.5px] text-gray-700 leading-relaxed mt-1 text-justify hyphens-auto [-webkit-hyphens:auto]">{f.a}</p>
+                    <p className="text-[14px] lg:text-[13px] font-bold text-gray-900">{f.q}</p>
+                    <p className="text-[13.5px] lg:text-[12.5px] text-gray-700 leading-relaxed mt-1 text-justify hyphens-auto [-webkit-hyphens:auto]">{f.a}</p>
                   </div>
                 ))}
               </div>
             </div>
-            <DesktopAd ad={productAds[2] || sideBannerAd} className="order-4 lg:h-[260px] lg:col-span-2" />
-          </div>
+            <DesktopAd ad={productAds[2] || sideBannerAd} className="mt-3 lg:h-[260px]" />
         </div>
 
         {/* ── COMPARAR COM PRODUTOS SEMELHANTES ── */}
