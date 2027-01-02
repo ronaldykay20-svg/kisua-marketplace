@@ -74,7 +74,10 @@ const Capa = ({ porDep, products, ofertas }: { porDep: Map<string, P[]>; product
       if (p?.image_url) return p;
     }
     if (id === "promocoes") return [...ofertas].filter((p) => p.image_url).sort((a, b) => (b.discount_percent || 0) - (a.discount_percent || 0))[0];
-    return [...(porDep.get(id) || [])].filter((p) => p.image_url).sort((a, b) => (b.sales_count || 0) - (a.sales_count || 0))[0];
+    // Sem escolha do Adm: a peça mais valiosa entre as mais vendidas, para não calhar um acessório
+    return [...(porDep.get(id) || [])].filter((p) => p.image_url)
+      .sort((a, b) => (b.sales_count || 0) - (a.sales_count || 0)).slice(0, 10)
+      .sort((a, b) => b.price - a.price)[0];
   };
 
   return (
@@ -104,7 +107,7 @@ const Capa = ({ porDep, products, ofertas }: { porDep: Map<string, P[]>; product
 
             {aberto ? (
               <div className={`relative z-10 h-full flex flex-col justify-center pl-9 2xl:pl-14 pr-6 ${tinta}`}>
-                <div className="max-w-[430px] 2xl:max-w-[520px] animate-in fade-in slide-in-from-bottom-4 duration-700">
+                <div className="w-[430px] 2xl:w-[520px] shrink-0 animate-in fade-in slide-in-from-bottom-4 duration-500" style={{ animationDelay: "380ms", animationFillMode: "backwards" }}>
                   <span className="text-[13px] font-bold uppercase tracking-[0.2em] opacity-75">{x.nome}</span>
                   <h2 className="mt-3 text-[40px] 2xl:text-[58px] font-bold leading-[1.02] tracking-tight" style={display}>{x.frase}</h2>
                   <button onClick={() => navigate(x.para)}
@@ -115,7 +118,7 @@ const Capa = ({ porDep, products, ofertas }: { porDep: Map<string, P[]>; product
 
                 {p && (
                   <button onClick={() => navigate(`/produto/${p.id}`)}
-                    className="absolute left-9 2xl:left-14 bottom-6 flex items-center gap-2.5 max-w-[320px] rounded-full bg-white/95 text-[#1d130c] pl-1.5 pr-4 py-1.5 text-left shadow-lg animate-in fade-in duration-1000 hover:bg-white">
+                    className="absolute left-9 2xl:left-14 bottom-6 flex items-center gap-2.5 max-w-[320px] rounded-full bg-white/95 text-[#1d130c] pl-1.5 pr-4 py-1.5 text-left shadow-lg animate-in fade-in duration-1000 hover:bg-white" style={{ animationDelay: "500ms", animationFillMode: "backwards" }}>
                     <img src={p.image_url!} alt="" className="w-11 h-11 shrink-0 rounded-full object-contain bg-white border border-[#eee3d5]" />
                     <span className="min-w-0">
                       <span className="block text-[12.5px] font-semibold truncate">{p.title}</span>
