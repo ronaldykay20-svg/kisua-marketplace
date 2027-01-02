@@ -7,6 +7,7 @@ import { voarParaCarrinho } from "@/lib/movimento";
 import { useAuth } from "@/contexts/AuthContext";
 import Coracao from "@/components/home/Coracao";
 import { FotoViva } from "@/components/home/fotos";
+import { leve } from "@/lib/fotoLeve";
 import { kz, type P } from "@/components/home/dados";
 import CartaoEbook from "@/components/ebook/CartaoEbook";
 import { useDigitais } from "@/lib/digitais";
@@ -52,7 +53,7 @@ const CartaoFila = ({ p, branco }: PropsCartao) => {
     <div data-produto role="link" tabIndex={0} onClick={abrir} onKeyDown={abrirComTecla(abrir)}
       className="group flex-shrink-0 w-[156px] md:w-[var(--w,198px)] snap-start cursor-pointer">
       <div className={`relative aspect-square rounded-[4px] overflow-hidden ${branco ? "bg-white" : "bg-[#F6F2EC]"}`}>
-        <img src={p.image_url || "/placeholder.svg"} alt={p.title} loading="lazy" decoding="async" draggable={false} className="w-full h-full object-contain p-2.5 mix-blend-multiply transition-transform duration-300 md:group-hover:scale-105" />
+        <img src={leve(p.image_url, 420) || "/placeholder.svg"} alt={p.title} loading="lazy" decoding="async" draggable={false} className="w-full h-full object-contain p-2.5 mix-blend-multiply transition-transform duration-300 md:group-hover:scale-105" />
         {desconto > 0 && <span className="zg-brilho absolute left-0 top-2.5 pl-1.5 pr-2 py-0.5 rounded-r-full bg-[#E62E3C] text-white text-[11px] font-extrabold">-{desconto}%</span>}
         <Coracao id={p.id} titulo={p.title} className="top-1 right-1" />
         <button onClick={comprar} disabled={ocupado} aria-label={`Pôr ${p.title} no carrinho`}
@@ -96,7 +97,7 @@ const CartaoGrelha = ({ p, branco, extras }: PropsCartao) => {
   return (
     <div data-produto role="link" tabIndex={0} onClick={abrir} onKeyDown={abrirComTecla(abrir)} className="w-full min-w-0 cursor-pointer group flex flex-col">
       <div className={`relative aspect-square rounded-[4px] overflow-hidden ${branco ? "bg-white" : "bg-[#F5F5F5]"}`}>
-        <FotoViva src={p.image_url || "/placeholder.svg"} extras={extras} alt={p.title} className="w-full h-full object-contain mix-blend-multiply transition-[opacity,transform] duration-700 md:group-hover:scale-105" />
+        <FotoViva src={leve(p.image_url, 420) || "/placeholder.svg"} extras={extras} alt={p.title} className="w-full h-full object-contain mix-blend-multiply transition-[opacity,transform] duration-700 md:group-hover:scale-105" />
         <Coracao id={p.id} titulo={p.title} className="top-1.5 right-1.5" />
         <button aria-label={`Pôr ${p.title} no carrinho`} onClick={comprar} disabled={ocupado}
           className="absolute bottom-1.5 right-1.5 w-9 h-9 rounded-full bg-white shadow-[0_3px_10px_rgba(60,30,5,0.22)] flex items-center justify-center active:scale-90 transition-transform">

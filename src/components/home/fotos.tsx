@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { semMovimento } from "@/lib/movimento";
+import { leve } from "@/lib/fotoLeve";
 
 // As outras fotos dos produtos, para o cartão as ir mostrando à vez. Só se
 // pedem as dos cartões que já estão na lista, e no máximo duas por produto.
@@ -13,6 +14,7 @@ const pequena = (url: string, mini: string | null) => {
     u.searchParams.set("width", "480");
     return u.href;
   }
+  if (url.startsWith("https://imagedelivery.net/")) return leve(url, 420);
   if (mini && mini !== url) return mini;
   // Uma foto grande guardada no nosso lado gastava dados a mais.
   return url.includes(".supabase.co/") ? null : url;
