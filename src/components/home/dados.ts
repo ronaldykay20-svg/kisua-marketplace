@@ -206,3 +206,38 @@ export const useProdutosDe = (vitrine: Vitrine | undefined, ids: string[]) => {
   });
   return cheia && data ? data : daVitrine;
 };
+
+export type Oferta = P & { promotion_ends_at?: string | null; foto_grande?: string | null };
+
+// Só os produtos em oferta (são poucos): a página de promoções não precisa de
+// descarregar o catálogo todo, por isso abre depressa.
+export const useOfertas = (tipo: "desconto" | "frete") =>
+  useQuery({
+    queryKey: ["ofertas", tipo],
+    staleTime: 1000 * 60 * 2,
+    queryFn: async () => {
+      let colunas = `${COLUNAS},promotion_ends_at`;
+      const linhas: any[] = [];
+      for (let de = 0; de < 4000; de += 1000) {
+        const base = (supabase as any).from("products").select(colunas).eq("is_active", true);
+        const r: any = await (tipo === "frete" ? base.eq("free_shipping", true) : base.gt("discount_percent", 0))
+          .order("created_at", { ascending: false }).order("id").range(de, de + 999);
+        // Enquanto o site real não tiver a data de fim, vive sem o relógio.
+        if (r.error?.code === "42703" && colunas !== COLUNAS) { colunas = COLUNAS; de -= 1000; continue; }
+        if (r.error) throw r.error;
+        linhas.push(...r.data);
+        if (r.data.length < 1000) break;
+      }
+      const [c, pr, m] = await Promise.all([
+        supabase.from("categories").select("id,name,slug,image_url,color,parent_id").eq("is_active", true).order("sort_order"),
+        (supabase as any).from("provinces").select("id,name"),
+        pedirMiniaturas(),
+      ]);
+      // «preparar» troca a foto pela miniatura; a grande fica guardada para o destaque.
+      const produtos = preparar(linhas.map((x) => ({ ...x, foto_grande: x.image_url })), (pr.data || []) as any[], (m.data || []) as any[]) as Oferta[];
+      return {
+        produtos: tipo === "frete" ? produtos.filter((p) => p.zonaGratis) : produtos,
+        cats: (c.data || []) as Cat[],
+      };
+    },
+  });

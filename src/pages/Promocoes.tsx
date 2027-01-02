@@ -1,61 +1,48 @@
-import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { Flame, Ticket, Truck, Zap, type LucideIcon } from "lucide-react";
-import Cartao from "@/components/home/Cartao";
-import { useVitrine, useCatalogo, type Cat, type P } from "@/components/home/dados";
-import { supabase } from "@/integrations/supabase/client";
-import { useQuery } from "@tanstack/react-query";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link, useLocation, useNavigationType, useSearchParams } from "react-router-dom";
+import CartaoPromo from "@/components/promo/CartaoPromo";
+import FaixaCupoes from "@/components/promo/FaixaCupoes";
+import Foto from "@/components/promo/Foto";
+import Palco from "@/components/promo/Palco";
+import Relogio from "@/components/promo/Relogio";
+import Rio from "@/components/promo/Rio";
+import Sorteio from "@/components/promo/Sorteio";
+import { desconto, poupanca, restam } from "@/components/promo/precos";
+import { recorteDe } from "@/components/promo/recortes";
+import { VERDE_TEMA, VERMELHO, type Tema } from "@/components/promo/tema";
+import { useFotosExtra } from "@/components/home/fotos";
+import { kz, useOfertas, type Cat, type Oferta } from "@/components/home/dados";
+import { useCupoes } from "@/hooks/useCupoes";
 
 // Promoções e campanhas: a mesma página, com o que muda em cada uma.
 
 export type Modo = "promocoes" | "ofertas-relampago" | "frete-gratis";
 
-const MODOS: Record<Modo, { titulo: string; resumo: string; Icone: LucideIcon; fundo: string; filtro: (p: P) => boolean }> = {
-  promocoes: { titulo: "Promoções", resumo: "Preços que baixaram.", Icone: Flame, fundo: "linear-gradient(120deg,#5c0b14,#e0303f)", filtro: (p) => !!p.discount_percent && p.discount_percent > 0 },
-  "ofertas-relampago": { titulo: "Ofertas relâmpago", resumo: "Os maiores descontos, por pouco tempo.", Icone: Zap, fundo: "linear-gradient(120deg,#3d1c08,#d9741f)", filtro: (p) => !!p.discount_percent && p.discount_percent >= 15 },
-  "frete-gratis": { titulo: "Entrega grátis", resumo: "Produtos em que não pagas o transporte nas zonas indicadas.", Icone: Truck, fundo: "linear-gradient(120deg,#0f5c34,#27a567)", filtro: (p) => !!p.zonaGratis },
+const MODOS: Record<Modo, { titulo: string; tema: Tema; tipo: "desconto" | "frete"; filtro: (p: Oferta) => boolean }> = {
+  promocoes: { titulo: "Promoções", tema: VERMELHO, tipo: "desconto", filtro: (p) => desconto(p) > 0 },
+  "ofertas-relampago": { titulo: "Relâmpago", tema: VERMELHO, tipo: "desconto", filtro: (p) => desconto(p) >= 15 },
+  "frete-gratis": { titulo: "Entrega grátis", tema: VERDE_TEMA, tipo: "frete", filtro: (p) => !!p.zonaGratis },
 };
 
-type Ordem = "desconto" | "vendidos" | "barato";
+const ATALHOS = [
+  { id: "forte", grande: "20%+", nome: "de desconto", filtro: (p: Oferta) => desconto(p) >= 20 },
+  { id: "barato", grande: "10 mil", nome: "Kz ou menos", filtro: (p: Oferta) => p.price <= 10000 },
+  { id: "gratis", grande: "Grátis", nome: "a entrega", filtro: (p: Oferta) => !!p.zonaGratis },
+  { id: "ultimas", grande: "Últimas", nome: "unidades", filtro: (p: Oferta) => !!restam(p) },
+];
+
+const ORDENS = {
+  desconto: { nome: "Maior desconto", ordem: (a: Oferta, b: Oferta) => desconto(b) - desconto(a) || poupanca(b) - poupanca(a) },
+  poupanca: { nome: "Poupas mais", ordem: (a: Oferta, b: Oferta) => poupanca(b) - poupanca(a) },
+  vendidos: { nome: "Mais vendidos", ordem: (a: Oferta, b: Oferta) => (b.sales_count || 0) - (a.sales_count || 0) },
+  barato: { nome: "Mais baratos", ordem: (a: Oferta, b: Oferta) => a.price - b.price },
+};
+type Ordem = keyof typeof ORDENS;
+
 const POR_VEZ = 24;
-
-// Quando termina a primeira promoção com data marcada.
-const useFim = () =>
-  useQuery({
-    queryKey: ["promocao_fim"],
-    staleTime: 1000 * 60 * 5,
-    queryFn: async () => {
-      const { data } = await (supabase as any).from("products").select("promotion_ends_at")
-        .eq("is_active", true).gt("discount_percent", 0).gt("promotion_ends_at", new Date().toISOString())
-        .order("promotion_ends_at", { ascending: true }).limit(1);
-      return (data?.[0]?.promotion_ends_at as string) || null;
-    },
-  });
-
-const Relogio = ({ fim }: { fim: string }) => {
-  const [agora, setAgora] = useState(Date.now());
-  useEffect(() => {
-    const t = setInterval(() => setAgora(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, []);
-  const resta = new Date(fim).getTime() - agora;
-  if (resta <= 0) return null;
-  const partes = [
-    { v: Math.floor(resta / 86400000), n: "dias" }, { v: Math.floor(resta / 3600000) % 24, n: "horas" },
-    { v: Math.floor(resta / 60000) % 60, n: "min" }, { v: Math.floor(resta / 1000) % 60, n: "seg" },
-  ];
-  return (
-    <div className="relative mt-3 flex items-center gap-2">
-      <span className="text-[12px] font-bold text-white/85">A primeira acaba em</span>
-      {partes.filter((p, i) => i > 0 || p.v > 0).map((p) => (
-        <span key={p.n} className="min-w-[38px] rounded-[6px] bg-white/15 px-1.5 py-1 text-center">
-          <span className="block text-[16px] font-extrabold leading-none tabular-nums">{String(p.v).padStart(2, "0")}</span>
-          <span className="block text-[9.5px] text-white/75">{p.n}</span>
-        </span>
-      ))}
-    </div>
-  );
-};
+const GRELHA = "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-8 gap-2 md:gap-3";
+// Onde a pessoa ia, para voltar ao mesmo sítio depois de ver um produto.
+const memoria = new Map<string, { y: number; quantos: number }>();
 
 // A categoria de topo de cada produto, para filtrar sem listas enormes.
 const raiz = (cats: Cat[], id?: string | null) => {
@@ -64,87 +51,255 @@ const raiz = (cats: Cat[], id?: string | null) => {
   return c;
 };
 
+// Os produtos do palco: o que a pessoa tocou (se veio de uma faixa), depois os
+// melhores descontos, de categorias diferentes, e de preferência sem fundo.
+const escolherDestaques = (todos: Oferta[], cats: Cat[], tocado: string | null) => {
+  const bons = [...todos].sort((a, b) => Number(!!recorteDe(b)) - Number(!!recorteDe(a)) || desconto(b) - desconto(a) || poupanca(b) - poupanca(a));
+  const vistas = new Set<string>();
+  const primeiros = bons.filter((p) => {
+    const k = raiz(cats, p.category_id)?.id || "";
+    if (vistas.has(k)) return false;
+    vistas.add(k);
+    return true;
+  });
+  const escolhido = todos.find((p) => p.id === tocado);
+  const lista = [...(escolhido ? [escolhido] : []), ...primeiros, ...bons];
+  return lista.filter((p, i) => lista.findIndex((x) => x.id === p.id) === i).slice(0, 6);
+};
+
 export const Montra = ({ modo }: { modo: Modo }) => {
   const m = MODOS[modo];
-  const { data, isLoading, isError, refetch } = useVitrine();
-  const { products } = useCatalogo(data);
-  const { data: fim } = useFim();
-  const [ordem, setOrdem] = useState<Ordem>(modo === "frete-gratis" ? "vendidos" : "desconto");
-  const [cat, setCat] = useState("");
-  const [quantos, setQuantos] = useState(POR_VEZ);
-  useEffect(() => { setCat(""); setQuantos(POR_VEZ); setOrdem(modo === "frete-gratis" ? "vendidos" : "desconto"); }, [modo]);
+  const tema = m.tema;
+  const { data, isLoading, isError, refetch } = useOfertas(m.tipo);
+  const { data: cupoes = [] } = useCupoes();
+  const { key } = useLocation();
+  const voltou = useNavigationType() === "POP";
+  const [params, setParams] = useSearchParams();
+  const cat = params.get("cat") || "";
+  const so = params.get("so") || "";
+  const tocado = params.get("produto");
+  const pedida = params.get("ordem") as Ordem;
+  const ordem: Ordem = ORDENS[pedida] ? pedida : modo === "frete-gratis" ? "vendidos" : "desconto";
+  const [quantos, setQuantos] = useState(() => (voltou && memoria.get(key)?.quantos) || POR_VEZ);
+  const [sorteio, setSorteio] = useState(false);
+  const ancora = useRef<HTMLDivElement>(null);
+  const fundo = useRef<HTMLDivElement>(null);
 
-  const todos = useMemo(() => products.filter(m.filtro), [products, modo]);
-  const cats = useMemo(() => {
-    const conta = new Map<string, { nome: string; n: number }>();
-    todos.forEach((p) => {
-      const r = raiz(data?.cats || [], p.category_id);
-      if (r) conta.set(r.id, { nome: r.name, n: (conta.get(r.id)?.n || 0) + 1 });
-    });
-    return [...conta.entries()].sort((a, b) => b[1].n - a[1].n);
+  const cats = data?.cats || [];
+  const todos = useMemo(() => (data?.produtos || []).filter(m.filtro), [data, m]);
+  const destaques = useMemo(() => escolherDestaques(todos, data?.cats || [], tocado), [todos, data, tocado]);
+  const vendidos = useMemo(() => [...todos].sort(ORDENS.vendidos.ordem), [todos]);
+  const atalhos = useMemo(() => {
+    const usados = new Set<string>();
+    return ATALHOS.map((a) => {
+      const dele = todos.filter(a.filtro);
+      const cara = dele.find((p) => recorteDe(p) && !usados.has(p.id)) || dele.find((p) => !usados.has(p.id));
+      if (cara) usados.add(cara.id);
+      return { ...a, n: dele.length, cara };
+    }).filter((a) => a.n > 0 && a.n < todos.length);
   }, [todos]);
 
-  const lista = todos
-    .filter((p) => !cat || raiz(data?.cats || [], p.category_id)?.id === cat)
-    .sort((a, b) => ordem === "barato" ? a.price - b.price : ordem === "vendidos" ? (b.sales_count || 0) - (a.sales_count || 0) : (b.discount_percent || 0) - (a.discount_percent || 0));
+  const atalho = ATALHOS.find((a) => a.id === so);
+  const doAtalho = atalho ? todos.filter(atalho.filtro) : todos;
+  const contagem = new Map<string, { nome: string; n: number }>();
+  doAtalho.forEach((p) => {
+    const r = raiz(cats, p.category_id);
+    if (r) contagem.set(r.id, { nome: r.name, n: (contagem.get(r.id)?.n || 0) + 1 });
+  });
+  const categorias = [...contagem.entries()].sort((a, b) => b[1].n - a[1].n);
+  const lista = doAtalho.filter((p) => !cat || raiz(cats, p.category_id)?.id === cat).sort(ORDENS[ordem].ordem);
+  const filtrado = !!(cat || atalho);
+  const levados = vendidos.filter((p) => (p.sales_count || 0) > 0).slice(0, 8);
+  const outras = lista.length < 8 ? todos.filter((p) => !lista.includes(p)).sort(ORDENS.desconto.ordem).slice(0, 16) : [];
+  const extras = useFotosExtra([...levados.map((p) => p.id), ...lista.slice(0, quantos).map((p) => p.id)]);
 
-  const chip = (activo: boolean) => `flex-shrink-0 h-9 px-3.5 rounded-[4px] border text-[13px] whitespace-nowrap ${activo ? "bg-[#2B1A10] border-[#2B1A10] text-white font-extrabold" : "bg-white border-[#E5DACB] text-[#3D1C08] font-semibold"}`;
+  const maior = Math.max(0, ...todos.map(desconto));
+  const maisPoupa = Math.max(0, ...todos.map(poupanca));
+  const fim = todos.map((p) => p.promotion_ends_at).filter((d): d is string => !!d && new Date(d).getTime() > Date.now()).sort()[0];
+  const gratis = todos.filter((p) => p.zonaGratis).length;
+  const aAcabar = todos.filter((p) => restam(p)).length;
+
+  const mudar = (novo: Record<string, string>) => {
+    const p = new URLSearchParams(params);
+    Object.entries(novo).forEach(([k, v]) => (v ? p.set(k, v) : p.delete(k)));
+    setParams(p, { replace: true });
+    setQuantos(POR_VEZ);
+  };
+  const aosResultados = () => requestAnimationFrame(() => ancora.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  const fechar = useCallback(() => setSorteio(false), []);
+  const guardar = () => memoria.set(key, { y: window.scrollY, quantos });
+
+  // Voltou atrás: vai para onde estava.
+  const reposto = useRef(false);
+  useEffect(() => {
+    if (reposto.current || !todos.length) return;
+    reposto.current = true;
+    const m = voltou && memoria.get(key);
+    if (m) setTimeout(() => window.scrollTo(0, m.y), 80);
+  }, [todos, voltou, key]);
+
+  // Ao chegar perto do fim, mostra mais.
+  useEffect(() => {
+    const el = fundo.current;
+    if (!el || quantos >= lista.length) return;
+    const o = new IntersectionObserver(([e]) => e.isIntersecting && setQuantos((q) => q + POR_VEZ), { rootMargin: "700px" });
+    o.observe(el);
+    return () => o.disconnect();
+  }, [quantos, lista.length]);
+
+  const noticias = [
+    maior > 0 && `Até -${maior}% de desconto`,
+    "Pague na entrega",
+    gratis > 0 && modo !== "frete-gratis" && `${gratis} ofertas com entrega grátis`,
+    ...cupoes.slice(0, 2).map((c) => `Cupão ${c.code}: ${c.discount_type === "percent" ? `${c.discount_value}%` : kz(c.discount_value)}`),
+    aAcabar > 0 && `${aAcabar} ofertas nas últimas unidades`,
+  ].filter(Boolean) as string[];
+
+  const cabeca = (
+    <div>
+      <p className="text-[11.5px] font-extrabold uppercase tracking-[0.18em] text-white/75">Zangu · a valer agora</p>
+      <h1 className="text-[36px] md:text-[54px] xl:text-[68px] font-black leading-[0.95]" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>{m.titulo}</h1>
+      <p className="mt-1 text-[14px] md:text-[17px] font-bold">
+        {m.tipo === "frete"
+          ? `${todos.length} produtos em que não pagas o transporte nas zonas indicadas`
+          : <>Até <span className="text-[#ffe45c] text-[20px] md:text-[26px] font-black">-{maior}%</span> em {todos.length} produtos</>}
+      </p>
+      {m.tipo !== "frete" && maisPoupa > 0 && <p className="hidden lg:block text-[14px] text-white/85">Poupas até {kz(maisPoupa)} num só produto.</p>}
+      {fim && m.tipo !== "frete" && <Relogio fim={fim} tema={tema} />}
+    </div>
+  );
+
+  const botaoBranco = "h-11 rounded-[5px] bg-white border flex items-center justify-center px-1 text-center text-[12.5px] md:text-[14px] font-extrabold leading-tight active:scale-95 transition-transform";
+
+  if (isLoading) {
+    return (
+      <div className="pdp-body pb-10" style={{ background: tema.pagina }}>
+        <div className="h-[520px] lg:h-[460px] animate-pulse" style={{ background: tema.heroi }} />
+        <div className={`${GRELHA} px-3 md:px-6 pt-3 animate-pulse`}>{[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="aspect-[3/5] rounded-[5px] bg-white" />)}</div>
+      </div>
+    );
+  }
+  if (isError || !todos.length) {
+    return (
+      <div className="pdp-body px-3 py-16 text-center" style={{ background: tema.pagina }}>
+        <p className="text-[17px] font-black" style={{ color: tema.escuro }}>{isError ? "Não conseguimos carregar as ofertas" : "Não há ofertas neste momento"}</p>
+        {isError
+          ? <button type="button" onClick={() => refetch()} className="mt-3 h-11 px-6 rounded-[4px] text-white text-[14px] font-extrabold" style={{ background: tema.barra }}>Tentar de novo</button>
+          : <Link to="/categorias" className="mt-3 inline-flex h-11 px-6 items-center rounded-[4px] text-white text-[14px] font-extrabold" style={{ background: tema.barra }}>Ver todos os produtos</Link>}
+      </div>
+    );
+  }
 
   return (
-    <div className="pdp-body mx-auto max-w-[2400px] px-3 md:px-6 pt-1 pb-10">
-      <header className="relative overflow-hidden rounded-[6px] text-white p-4 md:p-7" style={{ background: m.fundo }}>
-        <m.Icone aria-hidden className="absolute -right-5 -bottom-6 w-32 h-32 md:w-48 md:h-48 text-white/15" strokeWidth={1.4} />
-        <h1 className="relative text-[27px] md:text-[38px] font-extrabold leading-tight" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>{m.titulo}</h1>
-        <p className="relative text-[13.5px] md:text-[15.5px] text-white/90">{m.resumo}{todos.length > 0 && ` ${todos.length} produtos.`}</p>
-        {modo !== "frete-gratis" && fim && <Relogio fim={fim} />}
+    <div onClickCapture={guardar} className="pdp-body pb-12" style={{ background: tema.pagina }}>
+      <header className="relative overflow-hidden text-white" style={{ background: tema.heroi }}>
+        <span aria-hidden className="zg-luz absolute -top-24 right-[-20%] w-[80%] h-[420px] rounded-full" style={{ background: "radial-gradient(closest-side, rgba(255,150,110,0.45), transparent)" }} />
+        <div className="relative mx-auto max-w-[1920px] px-3 md:px-6 pt-4 pb-3 md:py-6">
+          <Palco lista={destaques} tema={tema} escolhido={tocado} cabeca={cabeca} />
+        </div>
+        <div className="zg-faixa relative" style={{ background: tema.faixa }}>
+          <div className="zg-correr flex w-max py-2" style={{ animationDuration: `${noticias.length * 7}s` }}>
+            {[0, 1].map((copia) => (
+              <div key={copia} aria-hidden={copia ? true : undefined} className="flex">
+                {[...noticias, ...noticias].map((t, i) => (
+                  <span key={i} className="flex items-center whitespace-nowrap text-[13px] font-extrabold">
+                    <span className="px-4">{t}</span><span aria-hidden className="w-1.5 h-1.5 rounded-full bg-[#ffe45c]" />
+                  </span>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
       </header>
 
-      <div className="mt-2.5 grid grid-cols-3 gap-2">
-        {[
-          { para: "/cupoes", nome: "Cupões", Icone: Ticket },
-          { para: modo === "ofertas-relampago" ? "/promocoes" : "/campanha/ofertas-relampago", nome: modo === "ofertas-relampago" ? "Promoções" : "Relâmpago", Icone: modo === "ofertas-relampago" ? Flame : Zap },
-          { para: modo === "frete-gratis" ? "/promocoes" : "/campanha/frete-gratis", nome: modo === "frete-gratis" ? "Promoções" : "Entrega grátis", Icone: modo === "frete-gratis" ? Flame : Truck },
-        ].map(({ para, nome, Icone }) => (
-          <Link key={nome} to={para} className="h-12 rounded-[6px] border border-[#EFE7DC] bg-white flex items-center justify-center gap-1.5 text-[12.5px] font-extrabold text-[#2B1A10] active:bg-[#FFF8F1]">
-            <Icone className="w-4 h-4 text-[#E8531F]" /> {nome}
-          </Link>
-        ))}
-      </div>
+      <div className="mx-auto max-w-[1920px] px-3 md:px-6">
+        <nav aria-label="Mais ofertas" className="mt-3 grid grid-cols-4 gap-2">
+          <button type="button" onClick={() => setSorteio(true)} className="h-11 rounded-[5px] bg-[#ffe45c] px-1 text-[12.5px] md:text-[14px] font-black leading-tight active:scale-95 transition-transform" style={{ color: tema.escuro }}>
+            Sortear oferta
+          </button>
+          <Link to="/cupoes" className={botaoBranco} style={{ borderColor: tema.borda, color: tema.forte }}>Cupões</Link>
+          <Link to={modo === "ofertas-relampago" ? "/promocoes" : "/campanha/ofertas-relampago"} className={botaoBranco} style={{ borderColor: tema.borda, color: tema.forte }}>{modo === "ofertas-relampago" ? "Promoções" : "Relâmpago"}</Link>
+          <Link to={modo === "frete-gratis" ? "/promocoes" : "/campanha/frete-gratis"} className={botaoBranco} style={{ borderColor: tema.borda, color: tema.forte }}>{modo === "frete-gratis" ? "Promoções" : "Entrega grátis"}</Link>
+        </nav>
 
-      <div className="flex gap-1.5 overflow-x-auto scrollbar-hide -mx-3 px-3 md:mx-0 md:px-0 pt-2.5">
-        {([["desconto", "Maior desconto"], ["vendidos", "Mais vendidos"], ["barato", "Mais baratos"]] as const)
-          .filter(([id]) => modo !== "frete-gratis" || id !== "desconto")
-          .map(([id, nome]) => <button key={id} aria-pressed={ordem === id} onClick={() => setOrdem(id)} className={chip(ordem === id)}>{nome}</button>)}
-      </div>
-      {cats.length > 1 && (
-        <div className="flex gap-1.5 overflow-x-auto scrollbar-hide -mx-3 px-3 md:mx-0 md:px-0 py-2">
-          <button aria-pressed={!cat} onClick={() => setCat("")} className={chip(!cat)}>Tudo</button>
-          {cats.map(([id, c]) => (
-            <button key={id} aria-pressed={cat === id} onClick={() => { setCat(cat === id ? "" : id); setQuantos(POR_VEZ); }} className={chip(cat === id)}>{c.nome} <span className="opacity-60">{c.n}</span></button>
-          ))}
-        </div>
-      )}
+        {!filtrado && <Rio lista={vendidos.slice(0, 28)} tema={tema} />}
 
-      {isLoading ? (
-        <div className="mt-2 grid grid-cols-2 md:grid-cols-4 xl:grid-cols-6 gap-2.5 animate-pulse">{[0, 1, 2, 3].map((i) => <div key={i} className="aspect-[3/5] rounded-[6px] bg-[#F6F2EC]" />)}</div>
-      ) : isError ? (
-        <p className="py-10 text-center text-[14px]">Não conseguimos carregar. <button onClick={() => refetch()} className="font-extrabold text-[#0053E2]">Tentar de novo</button></p>
-      ) : !lista.length ? (
-        <div className="mt-2 rounded-[6px] border border-[#EFE7DC] bg-white px-4 py-10 text-center">
-          <m.Icone className="w-10 h-10 mx-auto text-[#E8531F]" />
-          <p className="mt-2 text-[15px] font-extrabold text-[#2B1A10]">Nada por agora</p>
-          <Link to="/categorias" className="mt-3 inline-flex h-10 px-5 items-center rounded-[4px] bg-[#F97316] text-white text-[13px] font-extrabold">Ver todos os produtos</Link>
-        </div>
-      ) : (
-        <>
-          <div className="mt-2 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-8 gap-x-2.5 gap-y-5">
-            {lista.slice(0, quantos).map((p) => <Cartao key={p.id} p={p} grelha />)}
+        {atalhos.length > 0 && (
+          <div className={`mt-3 grid grid-cols-2 gap-2 md:gap-3 ${atalhos.length === 3 ? "md:grid-cols-3" : "md:grid-cols-4"}`}>
+            {atalhos.map((a, k) => {
+              const activo = so === a.id;
+              return (
+                <button key={a.id} type="button" aria-pressed={activo} onClick={() => { mudar({ so: activo ? "" : a.id, cat: "" }); if (!activo) aosResultados(); }}
+                  className={`relative h-[108px] md:h-[150px] overflow-hidden rounded-[6px] p-2.5 md:p-4 text-left text-white active:scale-[0.98] transition-transform ${activo ? "ring-4 ring-[#ffe45c]" : ""} ${atalhos.length === 3 && k === 2 ? "col-span-2 md:col-span-1" : ""}`}
+                  style={{ background: tema.azulejos[k % tema.azulejos.length] }}>
+                  <span aria-hidden className="absolute -right-6 -bottom-8 w-40 h-40 rounded-full bg-white/15 blur-xl" />
+                  {a.cara && <span aria-hidden className="absolute right-1 bottom-1 top-3 w-[46%] flex items-end justify-end"><Foto p={a.cara} sombra="0 8px 10px rgba(30,0,4,0.45)" /></span>}
+                  <span className="relative block text-[25px] md:text-[38px] font-black leading-none" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>{a.grande}</span>
+                  <span className="relative block text-[12.5px] md:text-[15px] font-bold leading-tight">{a.nome}</span>
+                  <span className="relative mt-2 md:mt-4 inline-block rounded-[3px] bg-white px-1.5 py-0.5 text-[11.5px] font-black" style={{ color: tema.forte }}>{activo ? "A mostrar ✓" : `${a.n} ofertas`}</span>
+                </button>
+              );
+            })}
           </div>
-          {lista.length > quantos && (
-            <button onClick={() => setQuantos(quantos + POR_VEZ)} className="mt-5 mx-auto block h-11 px-8 rounded-[4px] border border-[#E5DACB] bg-white text-[14px] font-extrabold text-[#3D1C08]">Ver mais ({lista.length - quantos})</button>
-          )}
-        </>
-      )}
+        )}
+
+        <FaixaCupoes tema={tema} />
+
+        {!filtrado && levados.length >= 4 && (
+          <section className="mt-5">
+            <h2 className="text-[20px] md:text-[24px] font-black" style={{ color: tema.escuro }}>Os que mais saem</h2>
+            <div className="mt-2 flex gap-2 overflow-x-auto scrollbar-hide -mx-3 px-3 md:mx-0 md:px-0 md:grid md:grid-cols-4 xl:grid-cols-8 md:gap-3">
+              {levados.map((p, i) => (
+                <div key={p.id} className="w-[158px] flex-shrink-0 md:w-auto flex"><CartaoPromo p={p} tema={tema} extras={extras[p.id]} lugar={i + 1} /></div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <div ref={ancora} className="scroll-mt-[96px] md:scroll-mt-[112px]" />
+        <h2 className="mt-5 text-[20px] md:text-[24px] font-black" style={{ color: tema.escuro }}>
+          {atalho ? `${atalho.grande} ${atalho.nome}` : "Todas as ofertas"} <span className="text-[14px] font-bold opacity-60">{lista.length}</span>
+        </h2>
+        <div className="sticky top-[calc(96px+env(safe-area-inset-top))] md:top-[112px] z-30 -mx-3 px-3 md:-mx-6 md:px-6 py-2" style={{ background: tema.pagina }}>
+          <div className="flex gap-1.5 overflow-x-auto scrollbar-hide">
+            <select aria-label="Ordenar" value={ordem} onChange={(e) => mudar({ ordem: e.target.value })}
+              className="flex-shrink-0 h-10 rounded-[4px] px-2 text-[13px] font-extrabold text-white outline-none" style={{ background: tema.escuro }}>
+              {(Object.keys(ORDENS) as Ordem[]).filter((o) => m.tipo !== "frete" || o === "vendidos" || o === "barato").map((o) => <option key={o} value={o}>{ORDENS[o].nome}</option>)}
+            </select>
+            {[["", { nome: "Tudo", n: doAtalho.length }] as const, ...categorias].map(([id, c]) => {
+              const activo = cat === id;
+              return (
+                <button key={id || "tudo"} type="button" aria-pressed={activo} onClick={() => mudar({ cat: activo ? "" : id })}
+                  className="flex-shrink-0 h-10 px-3.5 rounded-[4px] border text-[13px] font-extrabold whitespace-nowrap"
+                  style={activo ? { background: tema.forte, borderColor: tema.forte, color: "#fff" } : { background: "#fff", borderColor: tema.borda, color: tema.escuro }}>
+                  {c.nome} <span className="opacity-60">{c.n}</span>
+                </button>
+              );
+            })}
+            {filtrado && <button type="button" onClick={() => mudar({ cat: "", so: "" })} className="flex-shrink-0 h-10 px-3 text-[13px] font-extrabold text-[#0053E2] whitespace-nowrap">Limpar</button>}
+          </div>
+        </div>
+
+        {lista.length ? (
+          <div className={GRELHA}>
+            {lista.slice(0, quantos).map((p) => <CartaoPromo key={p.id} p={p} tema={tema} extras={extras[p.id]} />)}
+          </div>
+        ) : (
+          <p className="rounded-[5px] bg-white px-4 py-8 text-center text-[14px] font-bold text-[#2B1A10]">
+            Não há ofertas com esta escolha. <button type="button" onClick={() => mudar({ cat: "", so: "" })} className="font-extrabold text-[#0053E2]">Ver todas</button>
+          </p>
+        )}
+        <div ref={fundo} aria-hidden className="h-1" />
+
+        {outras.length > 0 && (
+          <section className="mt-6">
+            <h2 className="text-[20px] font-black" style={{ color: tema.escuro }}>Mais ofertas para ti</h2>
+            <div className={`mt-2 ${GRELHA}`}>{outras.map((p) => <CartaoPromo key={p.id} p={p} tema={tema} />)}</div>
+          </section>
+        )}
+      </div>
+
+      {sorteio && <Sorteio lista={todos} tema={tema} onFechar={fechar} />}
     </div>
   );
 };

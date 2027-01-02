@@ -3,31 +3,14 @@ import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Copy, Loader2, Ticket } from "lucide-react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { collectCoupon, fetchWalletCoupons } from "@/lib/coupons";
+import { useCupoes, type Cupao } from "@/hooks/useCupoes";
 import { kz, semExemplo } from "@/components/home/dados";
 import { Caixa, Pagina, Perguntas, Titulo } from "@/components/info/Kit";
 
 // Todos os cupões que estão a valer agora. Quem tem conta apanha-os para a
 // carteira e o melhor entra sozinho na finalização da compra.
-interface Cupao {
-  id: string; code: string; title: string | null; discount_type: string; discount_value: number;
-  scope: string; owner_id: string | null; min_purchase_amount: number | null; max_discount_amount: number | null; expires_at: string | null;
-}
-
-const useCupoes = () =>
-  useQuery({
-    queryKey: ["cupoes_publicos"],
-    queryFn: async () => {
-      const { data, error } = await (supabase as any).from("coupons")
-        .select("id,code,title,discount_type,discount_value,scope,owner_id,min_purchase_amount,max_discount_amount,expires_at")
-        .eq("is_active", true).order("discount_value", { ascending: false });
-      if (error) throw error;
-      return ((data || []) as Cupao[]).filter((c) => c.code && (!c.expires_at || new Date(c.expires_at) > new Date()));
-    },
-  });
-
 const valor = (c: Cupao) => (c.discount_type === "percent" ? `${c.discount_value}%` : kz(c.discount_value));
 const ate = (d: string) => new Date(d).toLocaleDateString("pt-PT", { day: "numeric", month: "long" });
 

@@ -218,3 +218,21 @@ html.tema-zangu .bg-primary.rounded-2xl, html.tema-zangu .bg-primary.rounded-car
 /* Montra viva: a linha que mostra quando muda o produto */
 @keyframes zg-enche { from { width: 0 } to { width: 100% } }
 .zg-enche { animation: zg-enche linear forwards; }
+
+/* ── Página de promoções: movimento feito com as fotos dos produtos ── */
+@media (prefers-reduced-motion: no-preference) {
+  .zg-pairar { animation: zg-pairar 5s ease-in-out infinite; }
+  @keyframes zg-pairar { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+
+  .zg-chegar { animation: zg-chegar 0.6s cubic-bezier(0.2, 0.8, 0.25, 1); }
+  @keyframes zg-chegar { from { opacity: 0; transform: translateX(46px) scale(0.86); } to { opacity: 1; transform: none; } }
+
+  .zg-entrar { animation: zg-entrar 0.4s ease-out; }
+  @keyframes zg-entrar { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+  .zg-tique { animation: zg-tique 0.35s ease-out; }
+  @keyframes zg-tique { from { opacity: 0.2; transform: translateY(-7px); } to { opacity: 1; transform: none; } }
+
+  .zg-luz { animation: zg-luz 7s ease-in-out infinite; }
+  @keyframes zg-luz { 0%, 100% { opacity: 0.55; transform: translateX(-6%) scale(1); } 50% { opacity: 1; transform: translateX(6%) scale(1.12); } }
+}
