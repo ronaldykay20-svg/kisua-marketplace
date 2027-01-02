@@ -6,7 +6,7 @@ import Estendal, { tomDe } from "@/components/home/Estendal";
 import QuandoPerto from "@/components/home/QuandoPerto";
 import VideoVendedor from "@/components/home/VideoVendedor";
 import Montras from "@/components/home/Montras";
-import MontraViva from "@/components/home/MontraViva";
+import Capa from "@/components/home/Capa";
 import Kits from "@/components/home/Kits";
 import Feed, { type Intervalo } from "@/components/home/Feed";
 import Espreitar from "@/components/home/Espreitar";
@@ -522,10 +522,10 @@ const Vitrine = ({ antes, lateral, anuncios = [] }: PropsPC) => {
         <span aria-hidden className="h-[3px] flex-1 min-w-[12px] rounded-full bg-[#F97316]" />
       </p>
 
-      {pc ? (data ? <MontraViva porDep={v.porDep} products={products} ofertas={v.ofertas} /> : <div className="h-[560px] rounded-[10px] bg-[#f4ede4]" />) : !movel && <Destaque />}
+      {pc ? (data ? <Capa porDep={v.porDep} products={products} ofertas={v.ofertas} /> : <div className="h-[440px] 2xl:h-[500px] rounded-[10px] bg-[#f4ede4]" />) : !movel && <Destaque />}
       {!movel && <Vantagens fino={pc} className={pc ? "mt-4" : "grid mt-4"} />}
       {!movel && <Historias lojas={lojas} products={products} className="mt-4" />}
-      {!movel && <FaixaOfertas items={v.ofertas} className="mt-3" />}
+      {!movel && !pc && <FaixaOfertas items={v.ofertas} className="mt-3" />}
 
       <section className="mt-4 md:mt-6" aria-label="Categorias">
         <Titulo more="Ver todas" onMore={() => navigate("/categorias")}>Categorias</Titulo>
