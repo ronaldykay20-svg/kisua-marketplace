@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Link2 } from "lucide-react";
 import { toast } from "sonner";
-import { bd, botao, caixa, rotulo, useCategorias, useLugares, type Linha, type LojaImportada } from "./importar/comum";
-import { lerEGuardar, MAXIMO } from "./importar/leitura";
+import { bd, botao, caixa, rotulo, useCategorias, type Linha, type LojaImportada } from "./importar/comum";
+import { comecarLeitura, useLeituras } from "./importar/leitura";
+import Andamento from "./importar/Andamento";
 import Cartao from "./importar/Cartao";
 import Linhas from "./importar/Linhas";
 
@@ -14,11 +15,11 @@ const ImportarLojas = () => {
   const qc = useQueryClient();
   const [links, setLinks] = useState("");
   const [margem, setMargem] = useState("20");
-  const [progresso, setProgresso] = useState<string | null>(null);
+  const [aEnviar, setAEnviar] = useState(false);
   const [filtro, setFiltro] = useState("");
   const [aEscolher, setAEscolher] = useState<string | null>(null);
   const { data: categorias = [] } = useCategorias();
-  const { data: lugares } = useLugares();
+  const { data: leituras = [] } = useLeituras();
 
   const { data: lojas = [], error } = useQuery<LojaImportada[]>({
     queryKey: ["lojas_importadas"],
@@ -32,27 +33,33 @@ const ImportarLojas = () => {
   const primeiroLink = links.trim().split(/[\s,]+/)[0] ?? "";
   const dominioDoLink = primeiroLink.replace(/^https?:\/\//i, "").replace(/^www\./i, "").split("/")[0].toLowerCase();
 
+  // A loja nova é criada pelo servidor: quando aparece, vai-se buscar.
+  useEffect(() => {
+    if (leituras.some((l) => l.loja_id && !lojas.some((x) => x.id === l.loja_id))) qc.invalidateQueries({ queryKey: ["lojas_importadas"] });
+  }, [leituras]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Uma loja nova ainda não tem cartão: mostra-se a leitura aqui em cima.
+  const semCartao = leituras.filter((l) => l.estado === "a_ler" || (l.estado === "falhou" && !l.vista))
+    .filter((l) => !lojas.some((loja) => loja.id === l.loja_id));
+
   const ler = async (linhas: Linha[] = [], plataforma?: string) => {
     setAEscolher(null);
-    setProgresso("A ler a loja…");
+    setAEnviar(true);
     try {
-      const r = await lerEGuardar({
-        links, linhas, plataforma, filtro, margem: Math.min(500, Math.max(0, Number(margem) || 0)),
-        categorias, municipios: lugares?.municipios ?? [], progresso: setProgresso,
-      });
-      const resto = r.porContinuar
-        ? `. ${r.erro ? `Parou a meio (${r.erro})` : "Há mais"} Toca em «Continuar» na loja`
-        : r.completo ? "" : ". Não cheguei ao fim do catálogo";
-      toast.success(`${r.lidos} produtos lidos${r.ignorados ? `, ${r.ignorados} sem preço ou foto ficaram de fora` : ""}${resto}`, { duration: 9000 });
+      const antiga = lojas.find((l) => l.dominio === dominioDoLink);
+      if (leituras.some((l) => l.estado === "a_ler" && l.nome === (antiga?.nome ?? dominioDoLink))) throw new Error("Esta loja já está a ser lida.");
+      await comecarLeitura(antiga?.nome ?? dominioDoLink, {
+        links, linhas: linhas.map(({ id, nome, total }) => ({ id, nome, total })), plataforma,
+        filtro: filtro.trim() || null, margem: Math.min(500, Math.max(0, Number(margem) || 0)),
+      }, antiga?.id);
+      toast.success("A ler no servidor. Podes sair desta página: o sino avisa-te quando acabar.", { duration: 9000 });
       setLinks("");
       setFiltro("");
-      qc.invalidateQueries({ queryKey: ["produtos_importados", r.id] });
-      qc.invalidateQueries({ queryKey: ["importados_contas", r.id] });
     } catch (e: any) {
       toast.error(e.message, { duration: 9000 });
     }
-    qc.invalidateQueries({ queryKey: ["lojas_importadas"] });
-    setProgresso(null);
+    qc.invalidateQueries({ queryKey: ["importacoes"] });
+    setAEnviar(false);
   };
 
   return (
@@ -61,7 +68,7 @@ const ImportarLojas = () => {
         <h2 className="flex items-center gap-1.5 text-sm font-bold"><Link2 className="h-4 w-4" /> Importar uma loja</h2>
         <p className="text-xs text-[#7A6A5B]">
           Cola o link da loja. Se o site não deixar ler tudo, cola os links dos produtos, um por linha (até 50 de cada vez).
-          Lê {MAXIMO} produtos de cada vez; depois tocas em «Continuar». Nada aparece no site antes de publicares.
+          A leitura corre no servidor: podes fechar a página, e o sino avisa-te quando acabar. Nada aparece no site antes de publicares.
         </p>
         <textarea className={caixa} rows={2} value={links} onChange={(e) => { setLinks(e.target.value); setAEscolher(null); }} placeholder="www.lojaexemplo.co.ao" autoCapitalize="none" />
         <label className="block">
@@ -73,14 +80,14 @@ const ImportarLojas = () => {
             <span className={rotulo}>Margem (%)</span>
             <input type="number" inputMode="decimal" className={caixa} value={margem} onChange={(e) => setMargem(e.target.value)} />
           </label>
-          {progresso ? (
-            <button type="button" disabled className={`${botao} flex-1 bg-[#2B1A10] text-white`}><Loader2 className="h-4 w-4 animate-spin" /> {progresso}</button>
+          {aEnviar ? (
+            <button type="button" disabled className={`${botao} flex-1 bg-[#2B1A10] text-white`}><Loader2 className="h-4 w-4 animate-spin" /> Um momento…</button>
           ) : (
             <>
-              <button type="button" onClick={() => setAEscolher(primeiroLink)} disabled={!primeiroLink || !categorias.length || !lugares} className={`${botao} flex-1 border border-[#2B1A10] text-[#2B1A10]`}>
+              <button type="button" onClick={() => setAEscolher(primeiroLink)} disabled={!primeiroLink || !categorias.length} className={`${botao} flex-1 border border-[#2B1A10] text-[#2B1A10]`}>
                 Escolher categorias
               </button>
-              <button type="button" onClick={() => ler()} disabled={!primeiroLink || !categorias.length || !lugares} className={`${botao} flex-1 bg-[#2B1A10] text-white`}>
+              <button type="button" onClick={() => ler()} disabled={!primeiroLink || !categorias.length} className={`${botao} flex-1 bg-[#2B1A10] text-white`}>
                 {filtro.trim() ? "Ler com as palavras" : "Ler tudo"}
               </button>
             </>
@@ -92,8 +99,9 @@ const ImportarLojas = () => {
         )}
       </div>
 
+      {semCartao.map((l) => <Andamento key={l.id} leitura={l} />)}
       {error && <p className="text-xs text-[#C62828]">Não foi possível abrir as lojas importadas.</p>}
-      {lojas.map((l) => <Cartao key={l.id} loja={l} categorias={categorias} />)}
+      {lojas.map((l) => <Cartao key={l.id} loja={l} categorias={categorias} leitura={leituras.find((x) => x.loja_id === l.id)} />)}
     </div>
   );
 };

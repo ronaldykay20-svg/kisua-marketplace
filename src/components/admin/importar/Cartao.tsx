@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, Eye, EyeOff, ExternalLink, Loader2, Mail, Phone, RefreshCw, Trash2, Upload, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { bd, botao, caixa, rotulo, useLugares, type Categoria, type Linha, type LojaImportada } from "./comum";
-import { lerEGuardar, MAXIMO, publicar } from "./leitura";
+import { comecarLeitura, darPorVista, publicar, type Leitura } from "./leitura";
+import Andamento from "./Andamento";
 import Foto from "./Fotos";
 import Produtos from "./Produtos";
 import Linhas from "./Linhas";
@@ -11,7 +12,7 @@ import Categorias from "./Categorias";
 
 const ABAS = [["loja", "Loja"], ["precos", "Preços"], ["produtos", "Produtos"]] as const;
 
-const Cartao = ({ loja, categorias }: { loja: LojaImportada; categorias: Categoria[] }) => {
+const Cartao = ({ loja, categorias, leitura }: { loja: LojaImportada; categorias: Categoria[]; leitura?: Leitura }) => {
   const qc = useQueryClient();
   const { data: lugares } = useLugares();
   const [f, setF] = useState(loja);
@@ -71,23 +72,36 @@ const Cartao = ({ loja, categorias }: { loja: LojaImportada; categorias: Categor
       return feito;
     });
 
+  const aLer = leitura?.estado === "a_ler";
+  // Enquanto o servidor lê, as contas acompanham; quando muda de estado, refresca tudo.
+  // (A loja em si não se relê a meio, para não apagar o que se está a editar.)
+  const estadoAntes = useRef(leitura?.estado);
+  useEffect(() => {
+    if (estadoAntes.current === leitura?.estado) return;
+    estadoAntes.current = leitura?.estado;
+    recarregar();
+  }, [leitura?.estado]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (aLer) qc.invalidateQueries({ queryKey: ["importados_contas", loja.id] });
+  }, [leitura?.lidos]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const porNoSite = () => correr("A publicar…", async () => {
     await publicar(loja.id, setOcupado);
+    await darPorVista(loja.id);
+    qc.invalidateQueries({ queryKey: ["importacoes"] });
     return loja.publicada ? "Mudanças aplicadas no site" : "Loja publicada no site";
   });
 
-  const actualizar = (linhas?: Linha[], plataforma?: string, continuar = false) => {
+  const actualizar = async (linhas?: Linha[], plataforma?: string, continuar = false) => {
     setAEscolher(false);
     if (loja.seller_id && loja.contacto_dono && !window.confirm(`${loja.nome} já tem dono. Actualizar substitui os preços e o stock pelos do site dele. Continuar?`)) return;
-    correr("A ler a loja…", async () => {
-      const r = await lerEGuardar({ loja, linhas, plataforma, continuar, categorias, municipios: lugares?.municipios ?? [], progresso: setOcupado });
-      if (loja.publicada) await publicar(loja.id, setOcupado);
-      const partes = [`${r.lidos} produtos lidos`, `${r.novos} novos`, `${r.precos} com outro preço`, `${r.desaparecidos} já não existem`];
-      if (r.porContinuar) partes.push(r.erro ? `parou a meio (${r.erro}) Toca em «Continuar»` : "há mais: toca em «Continuar»");
-      else if (!r.completo) partes.push("não cheguei ao fim do catálogo");
-      if (r.semSeparadores) partes.push("não consegui ler os separadores");
-      return `${partes.join(", ")}${loja.publicada ? ". O site já está actualizado." : "."}`;
-    });
+    try {
+      await comecarLeitura(loja.nome, { linhas: linhas?.map(({ id, nome, total }) => ({ id, nome, total })), plataforma, continuar }, loja.id);
+      toast.success("A ler no servidor. Podes sair desta página: o sino avisa-te quando acabar.", { duration: 8000 });
+    } catch (e: any) {
+      toast.error(e.message, { duration: 9000 });
+    }
+    qc.invalidateQueries({ queryKey: ["importacoes"] });
   };
 
   const margem = Number(f.margem) || 0;
@@ -124,13 +138,15 @@ const Cartao = ({ loja, categorias }: { loja: LojaImportada; categorias: Categor
           </p>
         )}
 
+        {leitura && <Andamento leitura={leitura} publicada={loja.publicada} />}
+
         <div className="grid grid-cols-2 gap-2">
-          {loja.retoma && (
+          {loja.retoma && !aLer && (
             <button type="button" disabled={!!ocupado} onClick={() => actualizar(undefined, undefined, true)} className={`${botao} col-span-2 bg-[#158A4A] text-white`}>
-              Continuar: ler os próximos {MAXIMO}{loja.retoma.total && contas ? ` (${contas.todos} de cerca de ${loja.retoma.total})` : ""}
+              Continuar a leitura{loja.retoma.total && contas ? ` (${contas.todos} de cerca de ${loja.retoma.total})` : ""}
             </button>
           )}
-          <button type="button" disabled={!!ocupado} onClick={() => actualizar()} className={`${botao} col-span-2 bg-[#2B1A10] text-white`}>
+          <button type="button" disabled={!!ocupado || aLer} onClick={() => actualizar()} className={`${botao} col-span-2 bg-[#2B1A10] text-white`}>
             <RefreshCw className={`h-4 w-4 ${ocupado ? "animate-spin" : ""}`} /> {ocupado ?? "Actualizar do site"}
           </button>
           <button type="button" disabled={!!ocupado || !loja.autorizado || !contas?.todos} onClick={porNoSite} className={`${botao} bg-[#F26A1B] text-white`}>

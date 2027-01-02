@@ -39,7 +39,7 @@ export interface LojaImportada {
   retoma: Retoma | null;
 }
 
-export interface Retoma { caminho: number; pagina: number; inicio: string; total?: number | null }
+export interface Retoma { caminho: number; pagina: number; inicio: string; total?: number | null; incompleto?: boolean }
 
 /** «Alimentação / Frutas / Banana» → «Alimentação / Frutas» (igual à base de dados). */
 export const categoriaCurta = (categoria: string | null | undefined) =>
