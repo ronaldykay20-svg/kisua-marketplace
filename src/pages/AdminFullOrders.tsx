@@ -24,6 +24,7 @@ const PAY_METHOD_LABELS: Record<string, string> = {
   cash_on_delivery: "Pagamento na entrega",
   bank_transfer: "Transferência bancária",
   multicaixa_express: "Multicaixa Express",
+  wipay: "Multicaixa Express (teste)",
 };
 
 const statusColor = (s: string) => {

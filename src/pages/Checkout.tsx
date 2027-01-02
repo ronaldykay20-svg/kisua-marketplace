@@ -9,6 +9,7 @@ import { useClearCart, useRemoveCartItem } from "@/hooks/useCartActions";
 import { useAuth } from "@/contexts/AuthContext";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { abrirPagamentoWipay } from "@/lib/wipay";
 import { toast } from "sonner";
 import FreightCalculator from "@/components/freight/FreightCalculator";
 import { useFreight, idGeo } from "@/hooks/useFreight";
@@ -168,6 +169,8 @@ const Checkout = () => {
   } | null>(null);
   const [appypayError, setAppypayError] = useState<string | null>(null);
   const [createdOrderId, setCreatedOrderId] = useState<string | null>(null);
+  // WiPay: endereço da página de pagamento, ou a razão de não ter aberto
+  const [wipay, setWipay] = useState<{ url?: string; erro?: string } | null>(null);
 
   // ── Comprovativo de pagamento ──
   const [proofFile, setProofFile] = useState<File | null>(null);
@@ -745,6 +748,17 @@ const Checkout = () => {
         }
       }
 
+      // WiPay: pede a página de pagamento. Se falhar, o pedido fica guardado
+      // e dá para pagar depois a partir dele.
+      let wipayResult: { url?: string; erro?: string } | null = null;
+      if (paymentMethod === "wipay") {
+        try {
+          wipayResult = { url: await abrirPagamentoWipay(order.id) };
+        } catch (e: any) {
+          wipayResult = { erro: e.message };
+        }
+      }
+
       // Regista o evento de compra no analytics. Feito como "fire and forget"
       // (mesma convenção do useCartActions): se falhar, não deve travar o
       // pedido, que já está criado nas duas linhas acima.
@@ -763,6 +777,7 @@ const Checkout = () => {
         paymentMethod === "bank_transfer" ? "Transferência bancária" :
         paymentMethod === "appypay_gpo" ? "Multicaixa Express" :
         paymentMethod === "appypay_ref" ? "Referência Multicaixa" :
+        paymentMethod === "wipay" ? "Multicaixa Express (teste)" :
         paymentMethod;
 
       if (requiresProof) {
@@ -804,6 +819,8 @@ const Checkout = () => {
 
           await supabase.from("notifications").insert(reviewNotifications as any);
         }
+      } else if (paymentMethod === "wipay") {
+        // Quem avisa o vendedor é o servidor, depois de a WiPay confirmar.
       } else if (isAppyPay) {
         // Pagamento automático AppyPay: o vendedor só deve saber depois do
         // pagamento estar confirmado. Essa notificação (e a do comprador)
@@ -872,14 +889,16 @@ const Checkout = () => {
       } else if (!isSoloCheckout) {
         await clearCart.mutateAsync();
       }
-      return { order, appypayChargeResult, appypayChargeError };
+      return { order, appypayChargeResult, appypayChargeError, wipayResult };
     },
-    onSuccess: ({ order, appypayChargeResult, appypayChargeError }) => {
+    onSuccess: ({ order, appypayChargeResult, appypayChargeError, wipayResult }) => {
       queryClient.invalidateQueries({ queryKey: ["orders"] });
       setCreatedOrderId(order.id);
       setAppypayResult(appypayChargeResult);
       setAppypayError(appypayChargeError);
+      setWipay(wipayResult);
       setStep("success");
+      if (wipayResult?.url) window.location.assign(wipayResult.url);
     },
     onError: (err: any) => {
       toast.error(err.message || "Erro ao criar pedido");
@@ -1170,6 +1189,7 @@ const Checkout = () => {
                 {[
                   { id: "cash_on_delivery", label: "Pagamento na entrega", desc: "Pagas em dinheiro quando receberes" },
                   { id: "bank_transfer", label: "Transferência bancária", desc: "Transferes para a conta do Zangu e anexas o comprovativo" },
+                  { id: "wipay", label: "Multicaixa Express (teste)", desc: "Pagamento simulado pela WiPay, não sai dinheiro" },
                   // AppyPay (Multicaixa Express / Referência) temporariamente escondido:
                   // a conta AppyPay ainda está a devolver 401 (Unauthorized) tanto na
                   // integração direta como no widget oficial deles — a reativar assim
@@ -1192,7 +1212,7 @@ const Checkout = () => {
                       }`}
                     >
                       <span className="w-10 h-10 rounded-full bg-[#FFF1E6] flex items-center justify-center flex-shrink-0">
-                        {method.id === "cash_on_delivery" ? <Banknote className="w-5 h-5 text-[#E8531F]" /> : <Building2 className="w-5 h-5 text-[#E8531F]" />}
+                        {method.id === "cash_on_delivery" ? <Banknote className="w-5 h-5 text-[#E8531F]" /> : method.id === "wipay" ? <Smartphone className="w-5 h-5 text-[#E8531F]" /> : <Building2 className="w-5 h-5 text-[#E8531F]" />}
                       </span>
                       <span className="flex-1">
                         <span className="block text-sm font-bold text-foreground">{method.label}</span>
@@ -1204,7 +1224,7 @@ const Checkout = () => {
               </div>
               {!productSellersLoading && cartItems.length > 0 && !cartCodEligible && (
                 <p className="text-[11px] text-muted-foreground pt-2">
-                  Pagamento na entrega não está disponível para um ou mais produtos deste pedido — só transferência bancária.
+                  Pagamento na entrega não está disponível para um ou mais produtos deste pedido.
                 </p>
               )}
             </div>
@@ -1318,6 +1338,7 @@ const Checkout = () => {
               <p className="text-xs text-muted-foreground">
                 {paymentMethod === "cash_on_delivery" ? "Pagamento na entrega" :
                  paymentMethod === "bank_transfer" ? "Transferência bancária" :
+                 paymentMethod === "wipay" ? "Multicaixa Express (teste)" :
                  paymentMethod === "appypay_gpo" ? `Multicaixa Express${appypayPhone ? ` — ${appypayPhone}` : ""}` :
                  "Referência Multicaixa"}
               </p>
@@ -1549,7 +1570,20 @@ const Checkout = () => {
         {/* SUCCESS */}
         {step === "success" && (
           <div className="text-center py-16">
-            {isAppyPay && appypayError ? (
+            {wipay ? (
+              <>
+                <Smartphone className="w-20 h-20 text-[#E8531F] mx-auto mb-4" />
+                <h2 className="text-xl font-black text-foreground mb-2">
+                  {wipay.url ? "A abrir o pagamento…" : "Pedido criado, falta pagar"}
+                </h2>
+                <p className="text-sm text-muted-foreground mb-4 px-2">
+                  {wipay.url ? "Vais para a página da WiPay. Se não abrir, toca no botão." : wipay.erro}
+                </p>
+                {wipay.url && (
+                  <a href={wipay.url} className="inline-block mb-4 px-8 py-3 rounded-full bg-[#158A4A] text-white font-bold text-sm">Pagar agora</a>
+                )}
+              </>
+            ) : isAppyPay && appypayError ? (
               <>
                 <ShieldCheck className="w-20 h-20 text-yellow-500 mx-auto mb-4" />
                 <h2 className="text-xl font-black text-foreground mb-2">Pedido criado, pagamento pendente</h2>

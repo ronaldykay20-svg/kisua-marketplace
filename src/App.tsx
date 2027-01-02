@@ -86,6 +86,7 @@ const ModeratorPanel = paginaLazy(() => import("./pages/ModeratorPanel.tsx"));
 const Carrinho = paginaLazy(() => import("./pages/Carrinho.tsx"));
 const Checkout = paginaLazy(() => import("./pages/Checkout.tsx"));
 const PedidoDetalhe = paginaLazy(() => import("./pages/PedidoDetalhe.tsx"));
+const PagamentoWipay = paginaLazy(() => import("./pages/PagamentoWipay.tsx"));
 const SejFornecedor = paginaLazy(() => import("./pages/SejFornecedor.tsx"));
 const FornecedorDashboard = paginaLazy(() => import("./pages/FornecedorDashboard.tsx"));
 const CriarLoja = paginaLazy(() => import("./pages/CriarLoja.tsx"));
@@ -250,6 +251,7 @@ const App = () => (
               <Route path="/painel-moderador" element={<ProtectedRoute requiredRole="moderator"><ModeratorPanel /></ProtectedRoute>} />
               <Route path="/carrinho" element={<ProtectedRoute><Carrinho /></ProtectedRoute>} />
               <Route path="/checkout" element={<ProtectedRoute><Checkout /></ProtectedRoute>} />
+              <Route path="/pagamento/wipay" element={<ProtectedRoute><PagamentoWipay /></ProtectedRoute>} />
               <Route path="/painel-vendedor" element={<ProtectedRoute><SellerDashboard /></ProtectedRoute>} />
               <Route path="/painel-empresa" element={<ProtectedRoute><CompanyDashboard /></ProtectedRoute>} />
               <Route path="/seja-fornecedor" element={<SejFornecedor />} />

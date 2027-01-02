@@ -9,12 +9,13 @@ import { CONTACTOS } from "@/lib/contactos";
 import { kz, semExemplo } from "@/components/home/dados";
 import { Conta, Esqueleto, estado, Selo, useCapas, Vazio } from "@/components/conta/Conta";
 import { useRepetir } from "@/pages/Pedidos";
+import { abrirPagamentoWipay } from "@/lib/wipay";
 
 const PASSOS = [
   { key: "pending", nome: "Recebido" }, { key: "confirmed", nome: "Confirmado" },
   { key: "shipped", nome: "A caminho" }, { key: "delivered", nome: "Entregue" },
 ];
-const PAGAMENTO: Record<string, string> = { cash_on_delivery: "Pagamento na entrega", bank_transfer: "Transferência bancária" };
+const PAGAMENTO: Record<string, string> = { cash_on_delivery: "Pagamento na entrega", bank_transfer: "Transferência bancária", wipay: "Multicaixa Express (teste)" };
 const quando = (d: string) => new Date(d).toLocaleString("pt-PT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const botao = "h-11 px-4 rounded-[4px] text-[13.5px] font-extrabold flex items-center justify-center gap-1.5";
 
@@ -80,6 +81,11 @@ const PedidoDetalhe = () => {
     onError: () => { toast.error("Não deu para cancelar aqui. Fala connosco pelo WhatsApp."); setACancelar(false); },
   });
 
+  const pagar = useMutation({
+    mutationFn: async () => { window.location.assign(await abrirPagamentoWipay(id!)); },
+    onError: (e: any) => toast.error(e.message),
+  });
+
   if (!user || isLoading) {
     return <Conta titulo="Pedido" voltar="/pedidos"><Esqueleto /></Conta>;
   }
@@ -134,6 +140,11 @@ const PedidoDetalhe = () => {
           </ol>
 
           <div className="mt-3.5 grid gap-2">
+            {meu && order.payment_method === "wipay" && !order.payment_verified && (
+              <button onClick={() => pagar.mutate()} disabled={pagar.isPending} className={`${botao} bg-[#F97316] text-white`}>
+                {pagar.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <CreditCard className="w-4 h-4" />} Pagar agora (teste)
+              </button>
+            )}
             {meu && (order.status === "confirmed" || order.status === "shipped") && (
               <button onClick={() => confirmar.mutate()} disabled={confirmar.isPending} className={`${botao} bg-[#158A4A] text-white`}>
                 {confirmar.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />} Já recebi o meu pedido
