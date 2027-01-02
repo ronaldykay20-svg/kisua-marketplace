@@ -35,13 +35,13 @@ const Linhas = ({ link, jaEscolhidas, confirmar, fechar }: {
 
   return (
     <div className="space-y-2 rounded-[5px] bg-[#FAF7F4] p-2.5">
-      {isFetching && !data && <p className="flex items-center gap-1.5 text-xs text-[#7A6A5B]"><Loader2 className="h-4 w-4 animate-spin" /> A ver as linhas da loja…</p>}
+      {isFetching && !data && <p className="flex items-center gap-1.5 text-xs text-[#7A6A5B]"><Loader2 className="h-4 w-4 animate-spin" /> A ver as categorias da loja… pode demorar um pouco</p>}
       {error && <p className="text-xs text-[#C62828]">{(error as Error).message}</p>}
       {data && (
         <>
           <div className="relative">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-[#7A6A5B]" />
-            <input className={`${caixa} pl-8`} value={busca} onChange={(e) => setBusca(e.target.value)} placeholder={`Procurar em ${data.linhas.length} linhas (ex.: sandália)`} />
+            <input className={`${caixa} pl-8`} value={busca} onChange={(e) => setBusca(e.target.value)} placeholder={`Procurar em ${data.linhas.length} categorias (ex.: sandália)`} />
           </div>
           <ul className="max-h-64 divide-y divide-[#EFE7DC] overflow-y-auto rounded-[5px] border border-[#E5DACB] bg-white">
             {linhas.map((l) => (
@@ -53,14 +53,14 @@ const Linhas = ({ link, jaEscolhidas, confirmar, fechar }: {
                 </label>
               </li>
             ))}
-            {!linhas.length && <li className="px-2.5 py-3 text-xs text-[#7A6A5B]">Nenhuma linha com esse nome.</li>}
+            {!linhas.length && <li className="px-2.5 py-3 text-xs text-[#7A6A5B]">Nenhuma categoria com esse nome.</li>}
           </ul>
         </>
       )}
       <div className="flex gap-2">
         {data && (
           <button type="button" disabled={!marcadas.size} onClick={() => confirmar([...marcadas.values()], data.plataforma)} className={`${botao} flex-1 bg-[#2B1A10] text-white`}>
-            Importar {marcadas.size === 1 ? "1 linha" : `${marcadas.size} linhas`}
+            Ler {marcadas.size === 1 ? "1 categoria" : `${marcadas.size} categorias`}
           </button>
         )}
         <button type="button" onClick={fechar} className={`${botao} text-[#7A6A5B]`}>Cancelar</button>

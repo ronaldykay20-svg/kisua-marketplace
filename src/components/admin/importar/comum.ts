@@ -10,7 +10,7 @@ export interface LojaImportada {
   nome: string;
   site_url: string;
   dominio: string;
-  plataforma: "woocommerce" | "shopify" | "vtex" | "redicom" | "paginas";
+  plataforma: "woocommerce" | "shopify" | "vtex" | "redicom" | "mapa" | "paginas";
   moeda: string;
   cambio: number;
   margem: number;
@@ -33,7 +33,16 @@ export interface LojaImportada {
   linhas: Linha[] | null;
   /** Só produtos com estas palavras (separadas por vírgulas). */
   filtro: string | null;
+  /** Categorias que se vendem; nulo quer dizer todas. */
+  categorias: string[] | null;
+  /** Onde a leitura parou, para continuar na próxima parte. */
+  retoma: Retoma | null;
 }
+
+export interface Retoma { caminho: number; pagina: number; inicio: string; total?: number | null }
+
+/** «Alimentação / Frutas / Banana» → «Alimentação / Frutas» (igual à base de dados). */
+export const categoriaCurta = (categoria: string | null | undefined) => (categoria ?? "").split(" / ").slice(0, 2).join(" / ");
 
 export interface Linha { id: string; nome: string; total?: number | null }
 

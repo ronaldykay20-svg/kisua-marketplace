@@ -3,10 +3,11 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, Eye, EyeOff, ExternalLink, Loader2, Mail, Phone, RefreshCw, Trash2, Upload, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { bd, botao, caixa, rotulo, useLugares, type Categoria, type Linha, type LojaImportada } from "./comum";
-import { lerEGuardar, publicar } from "./leitura";
+import { lerEGuardar, MAXIMO, publicar } from "./leitura";
 import Foto from "./Fotos";
 import Produtos from "./Produtos";
 import Linhas from "./Linhas";
+import Categorias from "./Categorias";
 
 const ABAS = [["loja", "Loja"], ["precos", "Preços"], ["produtos", "Produtos"]] as const;
 
@@ -75,14 +76,15 @@ const Cartao = ({ loja, categorias }: { loja: LojaImportada; categorias: Categor
     return loja.publicada ? "Mudanças aplicadas no site" : "Loja publicada no site";
   });
 
-  const actualizar = (linhas?: Linha[], plataforma?: string) => {
+  const actualizar = (linhas?: Linha[], plataforma?: string, continuar = false) => {
     setAEscolher(false);
     if (loja.seller_id && loja.contacto_dono && !window.confirm(`${loja.nome} já tem dono. Actualizar substitui os preços e o stock pelos do site dele. Continuar?`)) return;
     correr("A ler a loja…", async () => {
-      const r = await lerEGuardar({ loja, linhas, plataforma, categorias, municipios: lugares?.municipios ?? [], progresso: setOcupado });
+      const r = await lerEGuardar({ loja, linhas, plataforma, continuar, categorias, municipios: lugares?.municipios ?? [], progresso: setOcupado });
       if (loja.publicada) await publicar(loja.id, setOcupado);
       const partes = [`${r.lidos} produtos lidos`, `${r.novos} novos`, `${r.precos} com outro preço`, `${r.desaparecidos} já não existem`];
-      if (!r.completo) partes.push("não cheguei ao fim do catálogo");
+      if (r.porContinuar) partes.push(r.erro ? `parou a meio (${r.erro}) Toca em «Continuar»` : "há mais: toca em «Continuar»");
+      else if (!r.completo) partes.push("não cheguei ao fim do catálogo");
       if (r.semSeparadores) partes.push("não consegui ler os separadores");
       return `${partes.join(", ")}${loja.publicada ? ". O site já está actualizado." : "."}`;
     });
@@ -123,6 +125,11 @@ const Cartao = ({ loja, categorias }: { loja: LojaImportada; categorias: Categor
         )}
 
         <div className="grid grid-cols-2 gap-2">
+          {loja.retoma && (
+            <button type="button" disabled={!!ocupado} onClick={() => actualizar(undefined, undefined, true)} className={`${botao} col-span-2 bg-[#158A4A] text-white`}>
+              Continuar: ler os próximos {MAXIMO}{loja.retoma.total && contas ? ` (${contas.todos} de cerca de ${loja.retoma.total})` : ""}
+            </button>
+          )}
           <button type="button" disabled={!!ocupado} onClick={() => actualizar()} className={`${botao} col-span-2 bg-[#2B1A10] text-white`}>
             <RefreshCw className={`h-4 w-4 ${ocupado ? "animate-spin" : ""}`} /> {ocupado ?? "Actualizar do site"}
           </button>
@@ -153,7 +160,7 @@ const Cartao = ({ loja, categorias }: { loja: LojaImportada; categorias: Categor
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
               <p className="min-w-0 text-xs text-[#7A6A5B]">
-                <b className="text-[#2B1A10]">Linhas:</b> {loja.linhas?.length ? loja.linhas.map((l) => l.nome).join(", ") : "a loja toda"}
+                <b className="text-[#2B1A10]">Lidas:</b> {loja.linhas?.length ? loja.linhas.map((l) => l.nome).join(", ") : "a loja toda"}
                 {loja.filtro && ` (só com «${loja.filtro}»)`}
               </p>
               <button type="button" disabled={!!ocupado} onClick={() => setAEscolher(!aEscolher)} className="shrink-0 text-xs font-bold text-[#1D5FD1]">Mudar</button>
@@ -168,6 +175,8 @@ const Cartao = ({ loja, categorias }: { loja: LojaImportada; categorias: Categor
             )}
           </div>
         )}
+
+        {!!contas?.todos && <Categorias loja={loja} aplicar={porNoSite} />}
 
         <label className="flex items-start gap-2 rounded-[5px] bg-[#FAF7F4] p-2.5">
           <input type="checkbox" checked={f.autorizado} className="mt-0.5 h-4 w-4 accent-[#F26A1B]"

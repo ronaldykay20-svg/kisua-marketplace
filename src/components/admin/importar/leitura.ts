@@ -1,6 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { adivinharCategoria } from "@/lib/adivinharCategoria";
-import { bd, type Categoria, type Linha, type LojaImportada, type Municipio } from "./comum";
+import { bd, categoriaCurta, type Categoria, type Linha, type LojaImportada, type Municipio, type Retoma } from "./comum";
 import { coleccoesUteis, escolherSeccoes, seccaoDaCategoria } from "./seccoes";
 
 // Lê a loja no servidor, página a página, e guarda o que vier.
@@ -17,21 +17,38 @@ const chamar = async (funcao: string, corpo: Corpo) => {
   return { data: null, erro: String(resposta?.erro || "") };
 };
 
-/** Quando o leitor principal não percebe o site, o segundo tenta (Redicom, ex.: Kibabo) ou diz porquê. */
+/** Quando o leitor principal não percebe o site, tentam-se os outros dois. */
 const NAO_PERCEBEU = /^$|Não consegui ler este site|não mostra as linhas|Não foi possível ler a loja/;
+const LEITORES: Record<string, string> = { redicom: "importar-redicom", mapa: "importar-geral" };
+
+/** Só o endereço do site, sem página nenhuma. */
+const soOSite = (links: string) => {
+  const partes = links.trim().split(/[\s,]+/);
+  return partes.length === 1 && partes[0].replace(/^https?:\/\//i, "").replace(/\/+$/, "").indexOf("/") < 0;
+};
 
 const doServidor = async (corpo: Corpo, falha: string) => {
-  if (corpo.plataforma === "redicom") {
-    const r = await chamar("importar-redicom", corpo);
+  const proprio = LEITORES[corpo.plataforma ?? ""];
+  if (proprio) {
+    const r = await chamar(proprio, corpo);
     if (!r.data) throw new Error(r.erro || falha);
     return r.data;
   }
   const r = await chamar("importar-loja", corpo);
-  if (r.data) return r.data;
+  if (r.data) {
+    // Na página inicial de um site pode haver um só produto em destaque: o mapa do site diz mais.
+    if (!corpo.plataforma && r.data.lote?.plataforma === "paginas" && soOSite(corpo.links)) {
+      const mapa = await chamar("importar-geral", corpo);
+      if (mapa.data) return mapa.data;
+    }
+    return r.data;
+  }
   if (!corpo.plataforma && NAO_PERCEBEU.test(r.erro)) {
-    const outro = await chamar("importar-redicom", corpo);
-    if (outro.data) return outro.data;
-    throw new Error(outro.erro || r.erro || falha);
+    const redicom = await chamar("importar-redicom", corpo);
+    if (redicom.data) return redicom.data;
+    const geral = await chamar("importar-geral", corpo);
+    if (geral.data) return geral.data;
+    throw new Error(geral.erro || redicom.erro || r.erro || falha);
   }
   throw new Error(r.erro || falha);
 };
@@ -107,6 +124,10 @@ export interface Resultado {
   completo: boolean;
   /** O site não deixou ler os separadores. */
   semSeparadores?: boolean;
+  /** Ficou por ler: há o botão «Continuar». */
+  porContinuar?: boolean;
+  /** Porque parou a meio, quando não foi por chegar ao limite. */
+  erro?: string;
 }
 
 interface Opcoes {
@@ -122,13 +143,18 @@ interface Opcoes {
   linhas?: Linha[];
   plataforma?: string;
   filtro?: string | null;
+  /** Pegar onde a última leitura parou. */
+  continuar?: boolean;
 }
 
-export const lerEGuardar = async ({ links, margem = 20, loja, linhas, plataforma, filtro, categorias, municipios, progresso }: Opcoes): Promise<Resultado> => {
+export const lerEGuardar = async ({ links, margem = 20, loja, linhas, plataforma, filtro, continuar, categorias, municipios, progresso }: Opcoes): Promise<Resultado> => {
   const escolhidas = linhas ?? loja?.linhas ?? [];
   const palavras = filtro !== undefined ? filtro : loja?.filtro;
   const interessa = filtrar(palavras);
-  const inicio = new Date().toISOString();
+  const retomar: Retoma | null = continuar ? loja?.retoma ?? null : null;
+  if (continuar && !retomar) throw new Error("Não há nada por continuar nesta loja.");
+  // O «inicio» é o do catálogo inteiro, mesmo quando é lido em várias partes.
+  const inicio = retomar?.inicio ?? new Date().toISOString();
   const idDe = new Map(categorias.map((c) => [c.slug, c.id]));
   progresso("A ler a loja…");
 
@@ -140,11 +166,15 @@ export const lerEGuardar = async ({ links, margem = 20, loja, linhas, plataforma
 
   const endereco = loja?.site_url ?? links!;
   const porLinha = !porLinks && escolhidas.length > 0;
+  // Sem linhas escolhidas há um só «caminho»: a loja toda.
+  const caminhos = porLinha ? escolhidas.map((l) => l.id) : [undefined];
+  const deCaminho = retomar ? Math.min(retomar.caminho, caminhos.length - 1) : 0;
+  const dePagina = retomar?.pagina ?? 1;
   const primeiro = porLinks
     ? await pedir({ links: meusLinks.slice(0, 10).join("\n"), plataforma: "paginas" })
     : porLinha
-      ? await pedir({ links: endereco, plataforma: plataforma ?? loja!.plataforma, pagina: 1, linha: escolhidas[0].id })
-      : await pedir(loja ? { links: endereco, plataforma: loja.plataforma, pagina: 1 } : { links: endereco });
+      ? await pedir({ links: endereco, plataforma: plataforma ?? loja!.plataforma, pagina: dePagina, linha: caminhos[deCaminho] })
+      : await pedir(loja ? { links: endereco, plataforma: loja.plataforma, pagina: dePagina } : { links: endereco });
 
   const dados = primeiro.dados;
   let { data: antiga, error: e1 } = await bd.from("lojas_importadas").select("*").eq("dominio", loja?.dominio ?? primeiro.dominio).maybeSingle();
@@ -180,6 +210,8 @@ export const lerEGuardar = async ({ links, margem = 20, loja, linhas, plataforma
     antiga = data;
   }
   const id: string = antiga.id;
+  // Com categorias escolhidas, o que for novo e de outra categoria fica de fora.
+  const vende = antiga.categorias ? new Set<string>(antiga.categorias) : null;
 
   const precoAntes = new Map(antes.map((p) => [p.ref_origem, Number(p.preco_origem)]));
   const vistos = new Set<string>();
@@ -218,15 +250,27 @@ export const lerEGuardar = async ({ links, margem = 20, loja, linhas, plataforma
         visto_em: inicio,
       });
     }
-    const unicas = [...linhas.values()];
-    for (let i = 0; i < unicas.length; i += 100) {
-      const { error } = await bd.from("produtos_importados").upsert(unicas.slice(i, i + 100), { onConflict: "loja_id,ref_origem" });
-      if (error) throw error;
+    // Só os novos levam «escolhido»: o que já existe fica como o administrador deixou.
+    const todas = [...linhas.values()];
+    const grupos = vende
+      ? [todas.filter((p) => precoAntes.has(p.ref_origem)),
+        todas.filter((p) => !precoAntes.has(p.ref_origem)).map((p) => ({ ...p, escolhido: vende.has(categoriaCurta(p.categoria_origem)) }))]
+      : [todas];
+    for (const grupo of grupos) {
+      for (let i = 0; i < grupo.length; i += 100) {
+        const { error } = await bd.from("produtos_importados").upsert(grupo.slice(i, i + 100), { onConflict: "loja_id,ref_origem" });
+        if (error) throw error;
+      }
     }
     progresso(`Lidos ${vistos.size} produtos…`);
   };
 
   let completo = true;
+  let retoma: Retoma | null = null;
+  let erro = "";
+  // Quantos produtos o site diz que há (das categorias escolhidas, ou do catálogo todo).
+  const somaLinhas = porLinha ? escolhidas.reduce((n, l) => n + (l.total ?? 0), 0) : 0;
+  const total: number | null = retomar?.total ?? primeiro.total ?? (somaLinhas || null);
   await guardar(primeiro);
   if (porLinks) {
     for (let i = 10; i < meusLinks.length; i += 10) {
@@ -240,34 +284,56 @@ export const lerEGuardar = async ({ links, margem = 20, loja, linhas, plataforma
       }
     }
   } else {
-    // Sem linhas escolhidas há um só «caminho»: a loja toda.
-    const caminhos = porLinha ? escolhidas.map((l) => l.id) : [undefined];
-    for (const [i, linha] of caminhos.entries()) {
-      let lote = i === 0 ? primeiro : await pedir({ links: antiga.site_url, plataforma: primeiro.plataforma, pagina: 1, linha });
-      if (i > 0) await guardar(lote);
-      while (lote.proximo && vistos.size < MAXIMO) {
-        lote = await pedir({ links: antiga.site_url, plataforma: lote.plataforma, pagina: lote.proximo, linha });
-        await guardar(lote);
+    // «aqui» é o próximo pedido: se algo falhar, é daí que se continua.
+    let aqui = { caminho: deCaminho, pagina: dePagina };
+    try {
+      let lote = primeiro;
+      for (let c = deCaminho; c < caminhos.length; c++) {
+        if (c > deCaminho) {
+          aqui = { caminho: c, pagina: 1 };
+          if (vistos.size >= MAXIMO) break;
+          lote = await pedir({ links: antiga.site_url, plataforma: primeiro.plataforma, pagina: 1, linha: caminhos[c] });
+          await guardar(lote);
+        }
+        while (lote.proximo) {
+          aqui = { caminho: c, pagina: lote.proximo };
+          if (vistos.size >= MAXIMO) break;
+          lote = await pedir({ links: antiga.site_url, plataforma: lote.plataforma, pagina: lote.proximo, linha: caminhos[c] });
+          await guardar(lote);
+        }
+        if (!lote.completo) completo = false;
+        if (lote.proximo) break;
+        aqui = { caminho: c + 1, pagina: 1 };
       }
-      if (lote.proximo || !lote.completo) completo = false;
+    } catch (e: any) {
+      erro = e.message || "A leitura parou a meio.";
+    }
+    if (aqui.caminho < caminhos.length) {
+      retoma = { ...aqui, inicio, total };
+      completo = false;
     }
   }
 
   // Só se dá um produto como desaparecido quando o catálogo foi lido até ao fim.
   let desaparecidos = removidos.length;
   if (completo && primeiro.plataforma !== "paginas") {
-    const emFaltaNoSite = antes.filter((p) => !p.removido && !vistos.has(p.ref_origem)).length;
+    // Conta-se na base de dados, porque o catálogo pode ter sido lido em várias partes.
+    const velhos = `visto_em.is.null,visto_em.lt.${inicio}`;
+    const { count, error: e3 } = await bd.from("produtos_importados").select("id", { count: "exact", head: true })
+      .eq("loja_id", id).eq("removido", false).or(velhos);
+    if (e3) throw e3;
+    const emFaltaNoSite = count ?? 0;
     const muitos = emFaltaNoSite > 10 && emFaltaNoSite > antes.length / 2;
-    if (!muitos || window.confirm(`Agora vieram ${vistos.size} produtos e a loja tinha ${antes.length}. Esconder os ${emFaltaNoSite} que ficaram de fora?`)) {
+    if (!muitos || window.confirm(`A loja tinha ${antes.length} produtos e ${emFaltaNoSite} não apareceram agora. Esconder esses?`)) {
       const { error } = await bd.from("produtos_importados").update({ removido: true, disponivel: false })
-        .eq("loja_id", id).or(`visto_em.is.null,visto_em.lt.${inicio}`);
+        .eq("loja_id", id).or(velhos);
       if (error) throw error;
       desaparecidos = emFaltaNoSite;
     } else {
       completo = false;
     }
   }
-  const { error } = await bd.from("lojas_importadas").update({ lida_em: new Date().toISOString() }).eq("id", id);
+  const { error } = await bd.from("lojas_importadas").update({ lida_em: new Date().toISOString(), retoma }).eq("id", id);
   if (error) throw error;
 
   // Sem separadores a loja funciona na mesma: uma falha aqui não estraga a leitura.
@@ -276,7 +342,7 @@ export const lerEGuardar = async ({ links, margem = 20, loja, linhas, plataforma
     try { await separadoresShopify(id, antiga.site_url, progresso); } catch (e) { console.error(e); semSeparadores = true; }
   }
 
-  return { id, lidos: vistos.size, novos: jaExistia ? novos : vistos.size, precos, desaparecidos, ignorados, completo, semSeparadores };
+  return { id, lidos: vistos.size, novos: jaExistia ? novos : vistos.size, precos, desaparecidos, ignorados, completo, semSeparadores, porContinuar: !!retoma, erro };
 };
 
 /** Passa a loja toda para o site, cem produtos de cada vez. */

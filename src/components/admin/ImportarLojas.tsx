@@ -40,7 +40,10 @@ const ImportarLojas = () => {
         links, linhas, plataforma, filtro, margem: Math.min(500, Math.max(0, Number(margem) || 0)),
         categorias, municipios: lugares?.municipios ?? [], progresso: setProgresso,
       });
-      toast.success(`${r.lidos} produtos lidos${r.ignorados ? `, ${r.ignorados} sem preço ou foto ficaram de fora` : ""}${r.completo ? "" : ". Não cheguei ao fim do catálogo"}`, { duration: 7000 });
+      const resto = r.porContinuar
+        ? `. ${r.erro ? `Parou a meio (${r.erro})` : "Há mais"} Toca em «Continuar» na loja`
+        : r.completo ? "" : ". Não cheguei ao fim do catálogo";
+      toast.success(`${r.lidos} produtos lidos${r.ignorados ? `, ${r.ignorados} sem preço ou foto ficaram de fora` : ""}${resto}`, { duration: 9000 });
       setLinks("");
       setFiltro("");
       qc.invalidateQueries({ queryKey: ["produtos_importados", r.id] });
@@ -58,7 +61,7 @@ const ImportarLojas = () => {
         <h2 className="flex items-center gap-1.5 text-sm font-bold"><Link2 className="h-4 w-4" /> Importar uma loja</h2>
         <p className="text-xs text-[#7A6A5B]">
           Cola o link da loja. Se o site não deixar ler tudo, cola os links dos produtos, um por linha (até 50 de cada vez).
-          Lê até {MAXIMO} produtos. Nada aparece no site antes de publicares.
+          Lê {MAXIMO} produtos de cada vez; depois tocas em «Continuar». Nada aparece no site antes de publicares.
         </p>
         <textarea className={caixa} rows={2} value={links} onChange={(e) => { setLinks(e.target.value); setAEscolher(null); }} placeholder="www.lojaexemplo.co.ao" autoCapitalize="none" />
         <label className="block">
@@ -75,7 +78,7 @@ const ImportarLojas = () => {
           ) : (
             <>
               <button type="button" onClick={() => setAEscolher(primeiroLink)} disabled={!primeiroLink || !categorias.length || !lugares} className={`${botao} flex-1 border border-[#2B1A10] text-[#2B1A10]`}>
-                Escolher linhas
+                Escolher categorias
               </button>
               <button type="button" onClick={() => ler()} disabled={!primeiroLink || !categorias.length || !lugares} className={`${botao} flex-1 bg-[#2B1A10] text-white`}>
                 {filtro.trim() ? "Ler com as palavras" : "Ler tudo"}
