@@ -495,7 +495,7 @@ const Vitrine = ({ antes, lateral, anuncios = [] }: PropsPC) => {
 
   // No computador: banner do painel, secção, banner, secção…
   const seccoes: Intervalo[] = pc ? ([
-    ["vistos", secVistos], ["fio", secFio], ["blocos", secBlocos], ["livraria", secLivraria], ["video", secVideo],
+    ["vistos", secVistos], ["fio", secFio], ["blocos", secBlocos], ["video", secVideo],
     ["tema1", primeiro && tema(primeiro)], ["bolso", secBolso], ["tema2", segundo && tema(segundo)],
     ["montras", secMontras], ...resto.map((t) => [t.id, tema(t)]), ...v.tipos.map((t) => [t.c.id, secTipo(t)]),
   ] as [string, React.ReactNode][]).filter(([, el]) => !!el).map(([id, el]) => ({ id, el })) : [];
@@ -553,6 +553,7 @@ const Vitrine = ({ antes, lateral, anuncios = [] }: PropsPC) => {
       {pc ? data && (
         <>
           <div className="mt-8"><Kits products={products} cats={cats} /></div>
+          {secLivraria}
           {antes}
           <div className={lateral ? "grid grid-cols-[minmax(0,1fr)_300px] gap-5 mt-10" : "mt-10"}>
             <div className="min-w-0"><Feed products={products} cats={cats} lojas={todas} intervalos={intervalos} /></div>
