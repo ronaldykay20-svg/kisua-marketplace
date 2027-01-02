@@ -5,6 +5,7 @@ import { BadgeCheck, Check, Play, ShoppingCart, Volume2, VolumeX } from "lucide-
 import { supabase } from "@/integrations/supabase/client";
 import { kz, semExemplo } from "@/components/home/dados";
 import { useComprar } from "@/components/home/Cartao";
+import { useColunas } from "@/hooks/useColunas";
 
 // ─────────────────────────────────────────────────────────────────────────
 // História em vídeo de um vendedor, em grande, numa moldura, com o produto
@@ -94,11 +95,26 @@ const Bloco = ({ h }: { h: Historia }) => {
     if (!novo && v.paused) { parouComToque.current = false; v.play().catch(() => {}); }
   };
 
+  // No computador, mais produtos desta loja preenchem o lado do vídeo
+  const grande = typeof window !== "undefined" && window.innerWidth >= 768;
+  const [medir, cols] = useColunas(160, 12);
+  const { data: daLoja = [] } = useQuery({
+    queryKey: ["video_mais_da_loja", loja.id, p.id],
+    queryFn: async () => {
+      const { data } = await supabase.from("products").select("id,title,price,image_url").eq("seller_id", loja.id).eq("is_active", true).neq("id", p.id)
+        .order("sales_count", { ascending: false }).limit(8);
+      return (data || []) as { id: string; title: string; price: number; image_url: string | null }[];
+    },
+    enabled: grande && perto,
+    staleTime: 5 * 60 * 1000,
+  });
+  const quantos = Math.min(daLoja.length, cols || 4);
+
   const verProduto = () => navigate(`/produto/${p.id}`);
   const verLoja = () => navigate(`/vendedor/${loja.id}`);
 
   return (
-    <div className="md:grid md:grid-cols-[420px_1fr] md:gap-8 md:items-center">
+    <div className="md:grid md:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)] md:gap-6 md:items-stretch">
       {/* Moldura */}
       <div className="rounded-[6px] p-2 bg-white border border-[#F1E3CF] shadow-[0_20px_44px_-22px_rgba(74,40,18,0.55)]">
         <div className="rounded-[6px] p-[2px]" style={{ background: "linear-gradient(150deg,#F7B267,#F97316 45%,#F7D79B)" }}>
@@ -136,7 +152,7 @@ const Bloco = ({ h }: { h: Historia }) => {
       </div>
 
       {/* O produto que aparece no vídeo */}
-      <div className="relative z-10 mt-2.5 md:m-0">
+      <div className="relative z-10 mt-2.5 md:m-0 md:min-w-0 md:flex md:flex-col">
         <div className="rounded-[6px] bg-[#FBF6EF] p-3 md:p-6">
           <div className="flex gap-3 md:gap-5 items-center">
             <button onClick={verProduto} className="flex-shrink-0 w-[72px] h-[72px] md:w-[190px] md:h-[190px] rounded-[8px] overflow-hidden bg-white">
@@ -158,6 +174,24 @@ const Bloco = ({ h }: { h: Historia }) => {
             </button>
           </div>
           <button onClick={verLoja} className="mt-2.5 w-full text-[13.5px] font-semibold text-[#0053E2]">Ver a loja {semExemplo(loja.name)}</button>
+        </div>
+        <div ref={medir} className="hidden md:flex flex-col flex-1 mt-4">
+          {daLoja.length > 0 && (
+            <>
+              <p className="text-[17px] font-extrabold text-[#14100c] mb-2">Mais de {semExemplo(loja.name)}</p>
+              <div className="grid flex-1 gap-3" style={{ gridTemplateColumns: `repeat(${Math.max(quantos, 3)}, minmax(0, 1fr))` }}>
+                {daLoja.slice(0, quantos).map((x) => (
+                  <button key={x.id} onClick={() => navigate(`/produto/${x.id}`)} className="group flex flex-col min-w-0 rounded-[8px] border border-[#EFE7DC] bg-white p-2 text-left">
+                    <span className="relative block flex-1 min-h-[130px]">
+                      <img src={x.image_url || "/placeholder.svg"} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-contain transition-transform duration-300 group-hover:scale-105" />
+                    </span>
+                    <span className="block mt-1.5 text-[13px] truncate text-[#3a332e]">{x.title}</span>
+                    <span className="block text-[17px] font-extrabold text-[#14100c] whitespace-nowrap">{kz(x.price)}</span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>

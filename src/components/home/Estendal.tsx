@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { useColunas } from "@/hooks/useColunas";
 import Carro from "@/components/Carro";
 import { useComprar } from "@/components/home/Cartao";
 import Coracao from "@/components/home/Coracao";
@@ -63,7 +64,7 @@ const Etiqueta = ({ p, n, tom }: { p: P; n: number; tom: Tom }) => {
   const antes = p.old_price && p.old_price > p.price ? p.old_price : null;
   const desconto = antes ? Math.round((1 - p.price / antes) * 100) : p.discount_percent;
   return (
-    <div className="relative flex-shrink-0 w-[168px] md:w-[204px] px-1.5 pt-[26px] flex flex-col snap-start">
+    <div className="relative flex-shrink-0 w-[168px] md:w-[var(--w,204px)] px-1.5 pt-[26px] flex flex-col snap-start">
       <Corda />
       <Pendurado n={n}>
         <div data-produto role="link" tabIndex={0} onClick={abrir} onKeyDown={(e) => { if (e.key === "Enter" && e.target === e.currentTarget) abrir(); }}
@@ -100,6 +101,14 @@ const Estendal = ({ items, tom, fim }: {
   const antes = useRef(0);
   const parar = useRef(0);
 
+  // No computador cabem etiquetas inteiras, com setas para ver as outras
+  const grande = typeof window !== "undefined" && window.innerWidth >= 768;
+  const [medir, cols] = useColunas(196, 0);
+  const total = items.length + (fim ? 1 : 0);
+  const prender = useCallback((no: HTMLDivElement | null) => { el.current = no; arrasto(no); medir(no); }, [arrasto, medir]);
+  const passar = (d: number) => el.current?.scrollBy({ left: d * el.current.clientWidth, behavior: "smooth" });
+  const seta = "hidden md:flex absolute top-1/2 z-10 w-11 h-11 rounded-full bg-white border border-[#EADFD0] shadow-lg items-center justify-center text-[#2B1A10] hover:bg-[#FFF6EC]";
+
   const vento = (graus: number, dura: number) => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     el.current?.style.setProperty("--vento", `${graus}deg`);
@@ -110,8 +119,10 @@ const Estendal = ({ items, tom, fim }: {
   useEffect(() => () => window.clearTimeout(parar.current), []);
 
   return (
+    <div className="relative">
     <div
-      ref={(no) => { el.current = no; arrasto(no); }}
+      ref={prender}
+      style={grande && cols ? ({ "--w": `calc(100% / ${cols})` } as React.CSSProperties) : undefined}
       onScroll={(e) => {
         const x = e.currentTarget.scrollLeft;
         vento(Math.max(-6, Math.min(6, (antes.current - x) * 0.2)), 90);
@@ -123,7 +134,7 @@ const Estendal = ({ items, tom, fim }: {
         <Etiqueta key={p.id} p={p} n={n} tom={typeof tom === "function" ? tom(p) : tom} />
       ))}
       {fim && (
-        <div className="relative flex-shrink-0 w-[140px] md:w-[170px] px-1.5 pt-[26px] flex flex-col snap-start">
+        <div className="relative flex-shrink-0 w-[140px] md:w-[var(--w,170px)] px-1.5 pt-[26px] flex flex-col snap-start">
           <Corda />
           <Pendurado n={items.length}>
             <button onClick={fim.abrir} className="flex-1 flex flex-col items-center justify-center gap-3 px-3 text-center text-white" style={{ background: corFim, clipPath: FORMA }}>
@@ -132,6 +143,13 @@ const Estendal = ({ items, tom, fim }: {
             </button>
           </Pendurado>
         </div>
+      )}
+    </div>
+      {grande && cols > 0 && total > cols && (
+        <>
+          <button type="button" aria-label="Peças anteriores" onClick={() => passar(-1)} className={`${seta} -left-3`}><ChevronLeft className="w-5 h-5" /></button>
+          <button type="button" aria-label="Mais peças" onClick={() => passar(1)} className={`${seta} -right-3`}><ChevronRight className="w-5 h-5" /></button>
+        </>
       )}
     </div>
   );
